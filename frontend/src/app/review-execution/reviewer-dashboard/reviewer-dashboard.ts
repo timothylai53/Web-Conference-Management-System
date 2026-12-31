@@ -9,6 +9,7 @@ import { MatButtonModule } from '@angular/material/button';
 
 import { ReviewerService, ReviewAssignment } from '../reviewer.service';
 import { AuthService } from '../../services/auth.service';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-reviewer-dashboard',
@@ -50,7 +51,7 @@ export class ReviewerDashboardComponent implements OnInit {
 
   getReviewerIdAndLoadAssignments(): void {
     // Find reviewer record by user_id
-    this.http.get<any[]>('http://host.docker.internal:8080/api/reviewers').subscribe({
+    this.http.get<any[]>(`${environment.apiUrl}/reviewers`).subscribe({
       next: (reviewers) => {
         const reviewer = reviewers.find(r => r.user_id === this.currentUserId);
         if (reviewer && reviewer.reviewer_id) {

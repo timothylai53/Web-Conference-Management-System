@@ -1,12 +1,13 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class RoomService {
 
-  private api = 'http://host.docker.internal:8080/api/rooms';
+  private api = `${environment.apiUrl}/rooms`;
 
   constructor(private http: HttpClient) {}
 

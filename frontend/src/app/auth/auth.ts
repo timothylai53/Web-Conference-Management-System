@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { HttpClient, HttpClientModule } from '@angular/common/http';
 
 import { AuthService } from '../services/auth.service';
+import { environment } from '../../environments/environment';
 
 @Component({
   selector: 'app-auth',
@@ -53,7 +54,7 @@ export class AuthComponent {
 
     this.showError = false;
 
-    this.http.post('http://host.docker.internal:8080/api/auth/login', this.loginObj)
+    this.http.post(`${environment.apiUrl}/auth/login`, this.loginObj)
       .subscribe({
         next: (res: any) => {
 
@@ -118,7 +119,7 @@ export class AuthComponent {
       is_email_verified: false
     };
 
-    this.http.post('http://host.docker.internal:8080/api/auth/register', dbUser)
+    this.http.post(`${environment.apiUrl}/auth/register`, dbUser)
       .subscribe({
         next: () => {
           alert('Registration Successful! Please Sign In.');

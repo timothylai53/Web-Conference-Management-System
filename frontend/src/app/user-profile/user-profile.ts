@@ -6,6 +6,7 @@ import { CommonModule } from '@angular/common';
 
 // 引入 AuthService
 import { AuthService } from '../services/auth.service';
+import { environment } from '../../environments/environment';
 
 @Component({
   selector: 'app-user-profile',
@@ -57,7 +58,7 @@ export class UserProfileComponent implements OnInit {
     // Send only the edited fields; the backend keeps everything else (including the password)
     const updatedData = this.profileForm.value;
 
-    this.http.put(`http://host.docker.internal:8080/api/users/${this.currentUser.user_id}`, updatedData).subscribe({
+    this.http.put(`${environment.apiUrl}/users/${this.currentUser.user_id}`, updatedData).subscribe({
       next: (res: any) => {
         // The users endpoint has no role field, so keep the role from the login session
         const savedUser = { ...this.currentUser, ...res, role: this.currentUser.role };

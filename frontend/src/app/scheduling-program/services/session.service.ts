@@ -1,12 +1,13 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class SessionService {
 
-  private api = 'http://host.docker.internal:8080/api/sessions';
+  private api = `${environment.apiUrl}/sessions`;
 
   constructor(private http: HttpClient) {}
 
