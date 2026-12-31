@@ -54,19 +54,19 @@ export class UserProfileComponent implements OnInit {
   public onUpdate(): void {
     if (this.profileForm.invalid) return;
 
-    const updatedData = {
-      ...this.currentUser,
-      ...this.profileForm.value
-    };
+    // Send only the edited fields; the backend keeps everything else (including the password)
+    const updatedData = this.profileForm.value;
 
-    // 保持原本的 PUT 请求逻辑
     this.http.put(`http://host.docker.internal:8080/api/users/${this.currentUser.user_id}`, updatedData).subscribe({
       next: (res: any) => {
+        // The users endpoint has no role field, so keep the role from the login session
+        const savedUser = { ...this.currentUser, ...res, role: this.currentUser.role };
+
         // 1. 通知 AuthService 更新全局状态
-        this.authService.updateUser(res);
+        this.authService.updateUser(savedUser);
 
         // 2. 更新本地视图数据
-        this.currentUser = res;
+        this.currentUser = savedUser;
 
         // 3. 触发成功弹窗
         this.showSuccess = true;
