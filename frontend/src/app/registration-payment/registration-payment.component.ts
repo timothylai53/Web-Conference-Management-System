@@ -452,9 +452,9 @@ export class RegistrationPaymentComponent implements OnInit {
         this.showSuccess('Registration cancelled successfully.');
         this.cdr.detectChanges();
       },
-      error: (error) => {
+      error: (error: HttpErrorResponse) => {
         console.error('Cancellation failed:', error);
-        this.showError('Failed to cancel registration. Please try again.');
+        this.showError(error.error?.message || 'Failed to cancel registration. Please try again.');
         this.isProcessing = false;
       }
     });

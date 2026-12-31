@@ -131,11 +131,16 @@ public class RegistrationController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteRegistration(@PathVariable Long id, AuthUser currentUser) {
         Ownership.require(ownership.ownsRegistration(currentUser, id));
-        if (registrationRepository.existsById(id)) {
-            registrationRepository.deleteById(id);
-            return ResponseEntity.noContent().build();
-        } else {
+        Optional<Registration> registration = registrationRepository.findById(id);
+        if (registration.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
+        // A paid registration has a payment pointing at it; refunds go through the Chair
+        if ("paid".equals(registration.get().getPayment_status())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "A paid registration can't be cancelled here. Please contact the conference chair about a refund.");
+        }
+        registrationRepository.deleteById(id);
+        return ResponseEntity.noContent().build();
     }
 }

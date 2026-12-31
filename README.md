@@ -264,6 +264,8 @@ The backend decides the fee (`service/RegistrationPricing.java`); the page only 
 - When you register, the server sets you as the owner, the date (`registered_at`) and `pending` status. It also decides whether early bird applies.
 - Dietary requirements (optional, up to 255 characters) are saved with the registration in `dietary_requirements` and shown in your registration list. Older databases get the column automatically on the next backend start (`ddl-auto=update`).
 - `POST /api/payments` ignores any amount in the request. It charges the fee above in MYR, marks the registration `paid` and refuses a second payment (409). Only the Chair or Admin can change a payment status by hand.
+- You can cancel (delete) a registration only while it is unpaid; the page hides Cancel once it is paid and the API answers 409 with a message to contact the Chair about a refund.
+- Errors the API raises on purpose (409, 400, 404) carry a `message` field that the pages show.
 
 ### Running the backend unit tests
 
