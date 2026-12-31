@@ -259,7 +259,7 @@
                   <mat-card-content>
                     <div class="upload-area">
                       <input type="file" #fileInput (change)="onFileSelected($event)" 
-                             accept=".pdf,.doc,.docx" id="file-upload" style="display: none;">
+                             accept=".pdf,application/pdf" id="file-upload" style="display: none;">
                       <label for="file-upload" class="upload-label">
                         <mat-icon class="upload-icon">cloud_upload</mat-icon>
                         <p *ngIf="!uploadedFileName">Click to upload or drag and drop</p>
@@ -267,7 +267,7 @@
                           <mat-icon>check_circle</mat-icon>
                           {{ uploadedFileName }}
                         </p>
-                        <small>PDF, DOC, DOCX (Max 10MB)</small>
+                        <small>PDF only (Max 10MB)</small>
                       </label>
                     </div>
                   </mat-card-content>
@@ -436,7 +436,8 @@
                 <div class="file-details">
                   <strong>{{ selectedPaper.submission_file }}</strong>
                 </div>
-                <button mat-icon-button color="primary" matTooltip="Download File">
+                <button mat-icon-button color="primary" matTooltip="Download File"
+                        (click)="downloadSubmission(selectedPaper.submission_file)">
                   <mat-icon>download</mat-icon>
                 </button>
               </div>

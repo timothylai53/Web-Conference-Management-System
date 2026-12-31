@@ -120,10 +120,6 @@ export class PaperSubmissionService {
     return this.http.post(`${this.baseUrl}/files/upload`, formData);
   }
 
-  getFileUrl(filename: string): string {
-    return `${this.baseUrl}/files/${filename}`;
-  }
-
   // Author APIs
   getAllAuthors(): Observable<Author[]> {
     return this.http.get<Author[]>(`${this.baseUrl}/author`);

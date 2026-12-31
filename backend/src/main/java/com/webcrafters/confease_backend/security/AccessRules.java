@@ -44,7 +44,6 @@ public final class AccessRules {
             new Rule("GET", "/api/schedules/**", PUBLIC),
             new Rule("GET", "/api/events/**", PUBLIC),
             new Rule("GET", "/api/keywords/**", PUBLIC),
-            new Rule("GET", "/api/files/*", PUBLIC),
 
             // Admin: users, roles, reviewer approval, logs
             new Rule("GET,POST", "/api/users", ADMIN_ONLY),
@@ -93,7 +92,8 @@ public final class AccessRules {
             new Rule("GET", "/api/roles/**", ANY_USER),
             new Rule("GET", "/api/score-criteria/**", ANY_USER),
             new Rule("POST", "/api/files/upload", ANY_USER),
-            new Rule("DELETE", "/api/files/*", ANY_USER)
+            // FileController checks which paper or receipt the file belongs to
+            new Rule("GET,DELETE", "/api/files/*", ANY_USER)
     );
 
     private AccessRules() {
