@@ -37,7 +37,7 @@ ESLint's accessibility rules (`templateAccessibility` in `frontend/eslint.config
 
 ## Still open
 
-- **Home page script time.** It blocks the main thread for 0.6 s on desktop and about 2 s on the simulated phone. Most of that is Angular start-up plus the landing page's work, so lazy-loading the routes in `app.routes.ts` with `loadComponent` is the next step.
+- **Home page blocking time.** The routes are already lazy-loaded (`loadComponent` in `app.routes.ts`), and the first download is only about 105 KB. Most of the blocking time is one long rendering task, not script. A test build without the frosted-glass blur (`backdrop-filter`) on the landing page's floating cards cut it from 1.5–1.7 s to 0.3–1.1 s (two runs each, mobile preset; the scores moved from 51 to 54–55). Headless Edge renders on the CPU, so a phone with a GPU should do better, but dropping or reducing that blur is the main lever if the home page needs to be faster. That is a design call, so it is left as is. The floating animation now stops for people who turn on "reduce motion".
 - **Logged-in pages** (paper submission, reviewing, registration) were checked only by the lint rules, not by Lighthouse, because Lighthouse runs without a login.
 - **Colour contrast inside the app pages** was not measured, for the same reason.
 

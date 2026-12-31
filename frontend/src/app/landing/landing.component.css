@@ -384,3 +384,10 @@
     font-size: 2rem;
   }
 }
+
+/* The floating cards move forever; stop them for people who ask for less motion */
+@media (prefers-reduced-motion: reduce) {
+  .floating-card {
+    animation: none;
+  }
+}
