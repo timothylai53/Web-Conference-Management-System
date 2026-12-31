@@ -29,12 +29,22 @@ pipeline {
 
         stage('Build Backend') {
             steps {
-                echo 'Building Spring Boot Backend (JAR)...'
+                echo 'Building Spring Boot Backend (JAR) and running its unit tests...'
                 dir('backend') {
                     sh 'chmod +x mvnw'
-                    // 跳过测试进行打包，测试留到部署后的 Test 阶段跑 E2E
-                    sh './mvnw clean package -DskipTests'
+                    // Unit tests (MockMvc, no database) run here; a failure stops the pipeline.
+                    // The Playwright E2E tests are excluded and run in the Test stage with -Pe2e.
+                    sh './mvnw clean package'
                 }
+            }
+        }
+
+        stage('Frontend Tests & Build') {
+            steps {
+                echo 'Running Angular unit tests and a production build...'
+                // The "test" stage of frontend/Dockerfile builds the app and runs ng test,
+                // so the agent needs no Node install
+                sh 'docker build --target test -t confease-frontend-test ./frontend'
             }
         }
 
@@ -55,8 +65,8 @@ pipeline {
             steps {
                 echo 'Running Playwright E2E Tests...'
                 dir('backend') {
-                    // 执行测试。注意：如果测试失败，Jenkins 默认会在这里停止，除非 pom.xml 忽略了错误
-                    sh './mvnw test'
+                    // E2E tests against the deployed stack; a failure stops the pipeline before the push
+                    sh './mvnw test -Pe2e'
                 }
             }
         }
