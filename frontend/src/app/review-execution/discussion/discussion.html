@@ -5,30 +5,37 @@
     <p class="page-subtitle">Visible to the Chair and the reviewers of this paper only, never to the authors.</p>
   </div>
 
-  <div *ngIf="errorMessage" class="error-box" role="alert">{{ errorMessage }}</div>
+  @if (errorMessage) {
+    <div class="error-box" role="alert">{{ errorMessage }}</div>
+  }
 
-  <div class="chat-card" *ngIf="!errorMessage || messages.length">
-    <ol class="messages" aria-live="polite">
-      <li *ngFor="let m of messages" class="message" [class.mine]="isMine(m)">
-        <div class="meta">
-          <strong>{{ isMine(m) ? 'You' : m.participant_name }}</strong>
-          <time [attr.datetime]="m.posted_at">{{ m.posted_at | date:'medium' }}</time>
-        </div>
-        <p class="text">{{ m.message }}</p>
-      </li>
-      <li *ngIf="messages.length === 0" class="empty">No messages yet. Start the discussion below.</li>
-    </ol>
-
-    <form class="input-box" (ngSubmit)="send()">
-      <label for="discussion-message" class="visually-hidden">Message</label>
-      <textarea
-        id="discussion-message"
-        name="message"
-        rows="2"
-        [(ngModel)]="newMessage"
-        placeholder="Write to the other reviewers..."
+  @if (!errorMessage || messages.length) {
+    <div class="chat-card">
+      <ol class="messages" aria-live="polite">
+        @for (m of messages; track m) {
+          <li class="message" [class.mine]="isMine(m)">
+            <div class="meta">
+              <strong>{{ isMine(m) ? 'You' : m.participant_name }}</strong>
+              <time [attr.datetime]="m.posted_at">{{ m.posted_at | date:'medium' }}</time>
+            </div>
+            <p class="text">{{ m.message }}</p>
+          </li>
+        }
+        @if (messages.length === 0) {
+          <li class="empty">No messages yet. Start the discussion below.</li>
+        }
+      </ol>
+      <form class="input-box" (ngSubmit)="send()">
+        <label for="discussion-message" class="visually-hidden">Message</label>
+        <textarea
+          id="discussion-message"
+          name="message"
+          rows="2"
+          [(ngModel)]="newMessage"
+          placeholder="Write to the other reviewers..."
         (keydown.enter)="$event.preventDefault(); send()"></textarea>
-      <button type="submit" class="btn btn-primary" [disabled]="!newMessage.trim() || sending">Send</button>
-    </form>
-  </div>
+        <button type="submit" class="btn btn-primary" [disabled]="!newMessage.trim() || sending">Send</button>
+      </form>
+    </div>
+  }
 </div>

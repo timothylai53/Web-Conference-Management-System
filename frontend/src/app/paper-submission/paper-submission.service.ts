@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
@@ -71,9 +71,9 @@ export interface Rebuttal {
   providedIn: 'root'
 })
 export class PaperSubmissionService {
-  private baseUrl = `${environment.apiUrl}`;
+  http = inject(HttpClient);
 
-  constructor(public http: HttpClient) {}
+  private baseUrl = `${environment.apiUrl}`;
 
   // Conference APIs
   getConferences(): Observable<any[]> {

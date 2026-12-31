@@ -1,5 +1,5 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 
@@ -8,17 +8,17 @@ import { RoomService } from '../services/room.service';
 @Component({
   selector: 'app-room-manager',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [FormsModule, RouterModule],
   templateUrl: './room-manager.component.html',
   styleUrls: ['../schedule-view/schedule-view.component.css'],
   providers: [RoomService]
 })
 export class RoomManagerComponent implements OnInit {
+  private roomService = inject(RoomService);
+
 
   rooms: any[] = [];
   room: any = {};
-
-  constructor(private roomService: RoomService) {}
 
   ngOnInit(): void {
     this.loadRooms();

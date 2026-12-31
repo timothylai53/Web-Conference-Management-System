@@ -1,5 +1,5 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute, RouterModule } from '@angular/router';
 import { TrackService } from './track.service';
@@ -10,12 +10,18 @@ import { Conference } from '../conference/conference.model';
 @Component({
   selector: 'app-track-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [FormsModule, RouterModule],
   templateUrl: './track-form.html',
   styleUrl: './tracks.css',
   providers: [TrackService, ConferenceService]
 })
 export class TrackFormComponent implements OnInit {
+  private trackService = inject(TrackService);
+  private conferenceService = inject(ConferenceService);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private cdr = inject(ChangeDetectorRef);
+
   // Initialize with default values.
   // Note: conference_id is null initially to force the user to select (or default to first)
   track: Track = {
@@ -27,14 +33,6 @@ export class TrackFormComponent implements OnInit {
   conferences: Conference[] = [];
   isEditMode = false;
   errorMessage = '';
-
-  constructor(
-    private trackService: TrackService,
-    private conferenceService: ConferenceService,
-    private router: Router,
-    private route: ActivatedRoute,
-    private cdr: ChangeDetectorRef
-  ) {}
 
   ngOnInit(): void {
     // 1. Load Conferences for the Dropdown first

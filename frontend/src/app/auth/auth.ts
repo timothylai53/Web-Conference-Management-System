@@ -1,5 +1,5 @@
-import { Component, ChangeDetectorRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, ChangeDetectorRef, inject } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
@@ -10,11 +10,16 @@ import { environment } from '../../environments/environment';
 @Component({
   selector: 'app-auth',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   templateUrl: './auth.html',
   styleUrls: ['./auth.css']
 })
 export class AuthComponent {
+  private router = inject(Router);
+  private http = inject(HttpClient);
+  private cd = inject(ChangeDetectorRef);
+  private authService = inject(AuthService);
+
 
   isRegister = false;
   errorMessage = '';
@@ -35,13 +40,6 @@ export class AuthComponent {
     affiliation: '',
     country: ''
   };
-
-  constructor(
-    private router: Router,
-    private http: HttpClient,
-    private cd: ChangeDetectorRef,
-    private authService: AuthService
-  ) {}
 
   // ================= LOGIN =================
   onLogin(): void {

@@ -1,5 +1,5 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
@@ -8,11 +8,14 @@ import { environment } from '../../environments/environment';
 @Component({
   selector: 'app-reviewer-registration',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   templateUrl: './reviewer-registration.component.html',
   styleUrls: ['./reviewer-registration.component.css']
 })
 export class ReviewerRegistrationComponent {
+  private http = inject(HttpClient);
+  private router = inject(Router);
+
 
   reviewerData = {
     first_name: '',
@@ -31,11 +34,6 @@ export class ReviewerRegistrationComponent {
   showError = false;
   errorMessage = '';
   isSubmitting = false;
-
-  constructor(
-    private http: HttpClient,
-    private router: Router
-  ) {}
 
   onSubmit(): void {
     // Validation

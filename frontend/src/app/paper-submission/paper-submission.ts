@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PaperSubmissionService, Paper as PaperAPI, Track, Keyword, Author } from './paper-submission.service';
@@ -72,6 +72,10 @@ interface PaperDisplay {
   styleUrl: './paper-submission-material.css',
 })
 export class PaperSubmission implements OnInit {
+  private paperService = inject(PaperSubmissionService);
+  private cdr = inject(ChangeDetectorRef);
+  private files = inject(FileDownloadService);
+
   // View control
   currentView: 'dashboard' | 'wizard' | 'detail' = 'dashboard';
   currentStep = 0;
@@ -125,12 +129,6 @@ export class PaperSubmission implements OnInit {
   
   loading = false;
   errorMessage = '';
-
-  constructor(
-    private paperService: PaperSubmissionService,
-    private cdr: ChangeDetectorRef,
-    private files: FileDownloadService
-  ) {}
 
   downloadSubmission(filename: string): void {
     this.files.save(filename).subscribe({

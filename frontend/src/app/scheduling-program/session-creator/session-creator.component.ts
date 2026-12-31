@@ -1,5 +1,5 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 
@@ -9,21 +9,19 @@ import { RoomService } from '../services/room.service';
 @Component({
   selector: 'app-session-creator',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [FormsModule, RouterModule],
   templateUrl: './session-creator.component.html',
   styleUrls: ['../schedule-view/schedule-view.component.css'],
   providers: [SessionService, RoomService]
 })
 export class SessionCreatorComponent implements OnInit {
+  private sessionService = inject(SessionService);
+  private roomService = inject(RoomService);
+
 
   session: any = {};
   sessions: any[] = [];
   rooms: any[] = [];
-
-  constructor(
-    private sessionService: SessionService,
-    private roomService: RoomService
-  ) {}
 
   ngOnInit(): void {
     this.loadRooms();

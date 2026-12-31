@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { ConferenceService } from './conference.service';
@@ -14,16 +14,14 @@ import { AuthService } from '../services/auth.service';
   providers: [ConferenceService]
 })
 export class ConferenceComponent implements OnInit {
+  private conferenceService = inject(ConferenceService);
+  private cdr = inject(ChangeDetectorRef);
+  authService = inject(AuthService);
+
   conferences: Conference[] = [];
 
   // 1. Variable to track which conference to show in the modal
   selectedConference: Conference | null = null;
-
-  constructor(
-    private conferenceService: ConferenceService,
-    private cdr: ChangeDetectorRef,
-    public authService: AuthService
-  ) {}
 
   ngOnInit(): void {
     this.loadConferences();

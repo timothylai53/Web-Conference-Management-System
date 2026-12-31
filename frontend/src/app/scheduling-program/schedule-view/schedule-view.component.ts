@@ -1,5 +1,5 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject } from '@angular/core';
+
 import { RouterModule } from '@angular/router';
 import { SessionService } from '../services/session.service';
 import { RoomService } from '../services/room.service';
@@ -7,12 +7,15 @@ import { RoomService } from '../services/room.service';
 @Component({
   selector: 'app-schedule-view',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [RouterModule],
   templateUrl: './schedule-view.component.html',
   styleUrls: ['./schedule-view.component.css'],
   providers: [SessionService, RoomService]
 })
 export class ScheduleViewComponent implements OnInit {
+  private sessionService = inject(SessionService);
+  private roomService = inject(RoomService);
+
 
   sessions: any[] = [];
   rooms: any[] = [];
@@ -20,10 +23,7 @@ export class ScheduleViewComponent implements OnInit {
   weekDays: any[] = [];
   timeSlots: string[] = [];
 
-  constructor(
-    private sessionService: SessionService,
-    private roomService: RoomService
-  ) {
+  constructor() {
     this.initializeWeek();
     this.generateTimeSlots();
   }

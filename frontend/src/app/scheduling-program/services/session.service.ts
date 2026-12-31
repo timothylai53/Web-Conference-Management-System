@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
@@ -6,10 +6,10 @@ import { environment } from '../../../environments/environment';
   providedIn: 'root'
 })
 export class SessionService {
+  private http = inject(HttpClient);
+
 
   private api = `${environment.apiUrl}/sessions`;
-
-  constructor(private http: HttpClient) {}
 
   getSessions() {
     return this.http.get<any[]>(this.api);

@@ -1,8 +1,8 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { Router, RouterModule } from '@angular/router';
-import { CommonModule } from '@angular/common';
+
 
 // 引入 AuthService
 import { AuthService } from '../services/auth.service';
@@ -13,22 +13,20 @@ import { environment } from '../../environments/environment';
   templateUrl: './user-profile.html',
   styleUrls: ['./user-profile.css'],
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterModule]
+  imports: [ReactiveFormsModule, RouterModule]
 })
 export class UserProfileComponent implements OnInit {
+  private fb = inject(FormBuilder);
+  private http = inject(HttpClient);
+  private router = inject(Router);
+  private cd = inject(ChangeDetectorRef);
+  authService = inject(AuthService);
+
   // --- 关键修改：显式添加 public 关键字 ---
   // 这将解决 "Private member is not accessible" 错误，让 HTML 能够访问它们
   public profileForm!: FormGroup;
   public currentUser: any;
-  public showSuccess = false; // 控制成功消息显示
-
-  constructor(
-    private fb: FormBuilder,
-    private http: HttpClient,
-    private router: Router,
-    private cd: ChangeDetectorRef,
-    public authService: AuthService // 建议设为 public，以防 HTML 需要直接调用
-  ) {}
+  public showSuccess = false;
 
   ngOnInit(): void {
     const user = localStorage.getItem('currentUser');

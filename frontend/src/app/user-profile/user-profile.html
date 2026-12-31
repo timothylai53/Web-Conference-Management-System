@@ -3,13 +3,15 @@
   <div class="background-blob blob-1"></div>
   <div class="background-blob blob-2"></div>
 
-  <div class="success-overlay" *ngIf="showSuccess">
-    <div class="success-card">
-      <div class="success-icon"><i class="bi bi-check-lg"></i></div>
-      <h4>Synced Successfully</h4>
-      <p>Your scholar profile is now up to date.</p>
+  @if (showSuccess) {
+    <div class="success-overlay">
+      <div class="success-card">
+        <div class="success-icon"><i class="bi bi-check-lg"></i></div>
+        <h4>Synced Successfully</h4>
+        <p>Your scholar profile is now up to date.</p>
+      </div>
     </div>
-  </div>
+  }
 
   <div class="glass-container">
     <div class="glass-card">
@@ -31,73 +33,66 @@
       </div>
 
       <div class="profile-body">
-        <form *ngIf="profileForm" [formGroup]="profileForm" (ngSubmit)="onUpdate()">
-
-          <div class="form-grid">
-            <div class="form-group span-half">
-              <label for="profile-first-name">First Name</label>
-              <div class="input-wrapper">
-                <i class="bi bi-person-fill icon"></i>
-                <input id="profile-first-name" type="text" formControlName="first_name" placeholder="Ex: Loh">
+        @if (profileForm) {
+          <form [formGroup]="profileForm" (ngSubmit)="onUpdate()">
+            <div class="form-grid">
+              <div class="form-group span-half">
+                <label for="profile-first-name">First Name</label>
+                <div class="input-wrapper">
+                  <i class="bi bi-person-fill icon"></i>
+                  <input id="profile-first-name" type="text" formControlName="first_name" placeholder="Ex: Loh">
+                </div>
+              </div>
+              <div class="form-group span-half">
+                <label for="profile-last-name">Last Name</label>
+                <div class="input-wrapper">
+                  <i class="bi bi-person-fill icon"></i>
+                  <input id="profile-last-name" type="text" formControlName="last_name" placeholder="Ex: Jia Ping">
+                </div>
+              </div>
+              <div class="form-group span-full">
+                <label for="profile-email">Academic Email</label>
+                <div class="input-wrapper locked">
+                  <i class="bi bi-envelope-fill icon"></i>
+                  <input id="profile-email" type="email" formControlName="email" readonly>
+                  <span class="lock-indicator"><i class="bi bi-lock-fill"></i></span>
+                </div>
               </div>
             </div>
-
-            <div class="form-group span-half">
-              <label for="profile-last-name">Last Name</label>
-              <div class="input-wrapper">
-                <i class="bi bi-person-fill icon"></i>
-                <input id="profile-last-name" type="text" formControlName="last_name" placeholder="Ex: Jia Ping">
+            <div class="divider">
+              <span>Academic Profile</span>
+            </div>
+            <div class="form-grid">
+              <div class="form-group span-full">
+                <label for="profile-affiliation">Institution / Affiliation</label>
+                <div class="input-wrapper">
+                  <i class="bi bi-building-fill icon"></i>
+                  <input id="profile-affiliation" type="text" formControlName="affiliation" placeholder="University Name">
+                </div>
+              </div>
+              <div class="form-group span-half">
+                <label for="profile-country">Country</label>
+                <div class="input-wrapper">
+                  <i class="bi bi-globe-americas icon"></i>
+                  <input id="profile-country" type="text" formControlName="country" placeholder="Malaysia">
+                </div>
+              </div>
+              <div class="form-group span-half">
+                <label for="profile-orcid">ORCID ID</label>
+                <div class="input-wrapper">
+                  <i class="bi bi-fingerprint icon"></i>
+                  <input id="profile-orcid" type="text" formControlName="orcid" placeholder="0000-0000-...">
+                </div>
               </div>
             </div>
-
-            <div class="form-group span-full">
-              <label for="profile-email">Academic Email</label>
-              <div class="input-wrapper locked">
-                <i class="bi bi-envelope-fill icon"></i>
-                <input id="profile-email" type="email" formControlName="email" readonly>
-                <span class="lock-indicator"><i class="bi bi-lock-fill"></i></span>
-              </div>
+            <div class="form-actions">
+              <button type="submit" class="btn-update" [disabled]="profileForm.invalid || profileForm.pristine">
+                <span>Save Changes</span>
+                <i class="bi bi-arrow-right-short"></i>
+              </button>
             </div>
-          </div>
-
-          <div class="divider">
-            <span>Academic Profile</span>
-          </div>
-
-          <div class="form-grid">
-            <div class="form-group span-full">
-              <label for="profile-affiliation">Institution / Affiliation</label>
-              <div class="input-wrapper">
-                <i class="bi bi-building-fill icon"></i>
-                <input id="profile-affiliation" type="text" formControlName="affiliation" placeholder="University Name">
-              </div>
-            </div>
-
-            <div class="form-group span-half">
-              <label for="profile-country">Country</label>
-              <div class="input-wrapper">
-                <i class="bi bi-globe-americas icon"></i>
-                <input id="profile-country" type="text" formControlName="country" placeholder="Malaysia">
-              </div>
-            </div>
-
-            <div class="form-group span-half">
-              <label for="profile-orcid">ORCID ID</label>
-              <div class="input-wrapper">
-                <i class="bi bi-fingerprint icon"></i>
-                <input id="profile-orcid" type="text" formControlName="orcid" placeholder="0000-0000-...">
-              </div>
-            </div>
-          </div>
-
-          <div class="form-actions">
-            <button type="submit" class="btn-update" [disabled]="profileForm.invalid || profileForm.pristine">
-              <span>Save Changes</span>
-              <i class="bi bi-arrow-right-short"></i>
-            </button>
-          </div>
-
-        </form>
+          </form>
+        }
       </div>
     </div>
   </div>
