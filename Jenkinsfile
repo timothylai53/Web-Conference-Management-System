@@ -21,6 +21,14 @@ pipeline {
     stages {
         stage('Cleanup') {
             steps {
+                // docker-compose.yml needs MYSQL_ROOT_PASSWORD from .env. The CI stack is wiped
+                // every build, so random values are fine and no Jenkins credential is needed.
+                sh '''
+                  if [ ! -f .env ]; then
+                    echo "MYSQL_ROOT_PASSWORD=$(head -c 16 /dev/urandom | od -An -tx1 | tr -dc 0-9a-f)" > .env
+                    echo "APP_AUTH_SECRET=$(head -c 32 /dev/urandom | od -An -tx1 | tr -dc 0-9a-f)" >> .env
+                  fi
+                '''
                 echo 'Cleaning up old images and containers...'
                 // 强制停止旧容器并移除，防止端口占用或旧镜像残留
                 sh 'docker compose down --volumes --remove-orphans || true'
