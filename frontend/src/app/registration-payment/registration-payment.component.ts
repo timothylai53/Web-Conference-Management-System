@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpClientModule, HttpErrorResponse } from '@angular/common/http';
 import { RouterModule } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 interface Conference {
   conference_id: number;
@@ -53,7 +54,7 @@ interface InvoiceDisplay {
   styleUrls: ['./registration-payment.component.css']
 })
 export class RegistrationPaymentComponent implements OnInit {
-  private readonly API_BASE_URL = 'http://host.docker.internal:8080/api';
+  private readonly API_BASE_URL = `${environment.apiUrl}`;
 
   conferences: Conference[] = [];
   invoices: InvoiceDisplay[] = [];

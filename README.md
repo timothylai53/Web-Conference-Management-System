@@ -88,7 +88,16 @@ docker pull sinrou0410/confease-backend:v1.0.0
 
 ## Running it
 
-The images and `docker-compose.yml` on `main` are configured for the Jenkins environment, which uses `host.docker.internal` networking. To run locally, you may need to point the frontend and backend at `localhost`.
+The images and `docker-compose.yml` on `main` are configured for the Jenkins environment, which uses `host.docker.internal` networking.
+
+The frontend reads the backend address from one place:
+
+| File | Used by | API address |
+|------|---------|-------------|
+| `frontend/src/environments/environment.ts` | `ng build` (Docker image, Jenkins) | `http://host.docker.internal:8080/api` |
+| `frontend/src/environments/environment.development.ts` | `npm start` / `ng serve`, `ng test` | `http://localhost:8080/api` |
+
+So for local development, run the backend on port 8080 and start the frontend with `cd frontend && npm start`.
 
 ```bash
 docker-compose up --build -d

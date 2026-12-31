@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
+import { environment } from '../../environments/environment';
 
 @Component({
   selector: 'app-review-setup',
@@ -29,7 +30,7 @@ export class ReviewSetupComponent implements OnInit {
   }
 
   loadReviewers() {
-    this.http.get<any[]>('http://host.docker.internal:8080/api/reviewers')
+    this.http.get<any[]>(`${environment.apiUrl}/reviewers`)
       .subscribe({
         next: (data) => {
           this.reviewers = data;
@@ -41,7 +42,7 @@ export class ReviewSetupComponent implements OnInit {
   }
 
   loadPapers() {
-    this.http.get<any[]>('http://host.docker.internal:8080/api/papers')
+    this.http.get<any[]>(`${environment.apiUrl}/papers`)
       .subscribe({
         next: (data) => {
           // Filter only submitted papers
@@ -54,7 +55,7 @@ export class ReviewSetupComponent implements OnInit {
   }
 
   loadAssignments() {
-    this.http.get<any[]>('http://host.docker.internal:8080/api/review-assignments')
+    this.http.get<any[]>(`${environment.apiUrl}/review-assignments`)
       .subscribe({
         next: (data) => {
           this.assignments = data;
@@ -142,7 +143,7 @@ export class ReviewSetupComponent implements OnInit {
       status: 'Pending'
     };
 
-    this.http.post('http://host.docker.internal:8080/api/review-assignments', payload)
+    this.http.post(`${environment.apiUrl}/review-assignments`, payload)
       .subscribe({
         next: () => {
           const reviewerName = selectedReviewer.user?.first_name || 'Reviewer';
@@ -195,7 +196,7 @@ export class ReviewSetupComponent implements OnInit {
       status: 'Pending'
     };
 
-    this.http.post('http://host.docker.internal:8080/api/review-assignments', payload)
+    this.http.post(`${environment.apiUrl}/review-assignments`, payload)
       .subscribe({
         next: () => {
           alert(`Successfully assigned "${this.selectedPaper.title}" to ${this.selectedReviewer.user?.first_name || 'Reviewer'}`);
@@ -221,7 +222,7 @@ export class ReviewSetupComponent implements OnInit {
     const paper = this.papers.find(p => p.paper_id === paperId);
     if (paper) {
       paper.status = status;
-      this.http.put(`http://host.docker.internal:8080/api/papers/${paperId}`, { ...paper, status })
+      this.http.put(`${environment.apiUrl}/papers/${paperId}`, { ...paper, status })
         .subscribe({
           next: () => console.log('Paper status updated'),
           error: (err) => console.error('Error updating paper status:', err)
@@ -234,7 +235,7 @@ export class ReviewSetupComponent implements OnInit {
       return;
     }
 
-    this.http.delete(`http://host.docker.internal:8080/api/review-assignments/${assignmentId}`)
+    this.http.delete(`${environment.apiUrl}/review-assignments/${assignmentId}`)
       .subscribe({
         next: () => {
           alert('Assignment removed successfully');

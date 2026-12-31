@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
 export interface ReviewPayload {
   assignmentId: number;
@@ -17,7 +18,7 @@ export interface ReviewPayload {
 })
 export class ReviewService {
 
-  private API = 'http://host.docker.internal:8080/api/reviews';
+  private API = `${environment.apiUrl}/reviews`;
 
   constructor(private http: HttpClient) {}
 

@@ -9,6 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { environment } from '../../../environments/environment';
 
 @Component({
   standalone: true,
@@ -92,7 +93,7 @@ export class GradingComponent implements OnInit {
   // =====================
   getFileDownloadUrl(): string {
     if (this.paper && this.paper.submission_file) {
-      return `http://host.docker.internal:8080/api/files/${this.paper.submission_file}`;
+      return `${environment.apiUrl}/files/${this.paper.submission_file}`;
     }
     return '';
   }
@@ -104,14 +105,14 @@ export class GradingComponent implements OnInit {
     this.loading = true;
 
     // Get assignment details
-    this.http.get<any>(`http://host.docker.internal:8080/api/review-assignments/${this.assignmentId}`)
+    this.http.get<any>(`${environment.apiUrl}/review-assignments/${this.assignmentId}`)
       .subscribe({
         next: (assignment) => {
           this.assignment = assignment;
 
           // Load paper details
           if (assignment.paper_id) {
-            this.http.get<any>(`http://host.docker.internal:8080/api/papers/${assignment.paper_id}`)
+            this.http.get<any>(`${environment.apiUrl}/papers/${assignment.paper_id}`)
               .subscribe({
                 next: (paper) => {
                   this.paper = paper;
@@ -153,7 +154,7 @@ export class GradingComponent implements OnInit {
       reviewed_at: new Date()
     };
 
-    this.http.post('http://host.docker.internal:8080/api/reviews', payload)
+    this.http.post(`${environment.apiUrl}/reviews`, payload)
       .subscribe({
         next: (response) => {
           console.log('Review submitted:', response);

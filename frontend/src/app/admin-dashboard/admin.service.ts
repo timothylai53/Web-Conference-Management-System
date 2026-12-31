@@ -2,12 +2,13 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { ActivityLog } from './admin.model';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AdminService {
-  private apiUrl = 'http://host.docker.internal:8080/api/log-activities';
+  private apiUrl = `${environment.apiUrl}/log-activities`;
 
   constructor(private http: HttpClient) {}
 

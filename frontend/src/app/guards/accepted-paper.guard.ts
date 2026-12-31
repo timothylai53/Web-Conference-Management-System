@@ -4,6 +4,7 @@ import { CanActivateFn } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { map, catchError } from 'rxjs/operators';
 import { of } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 export const acceptedPaperGuard: CanActivateFn = (route, state) => {
   const http = inject(HttpClient);
@@ -22,7 +23,7 @@ export const acceptedPaperGuard: CanActivateFn = (route, state) => {
   const userId = user.user_id;
 
   // Check if user has accepted papers
-  return http.get<boolean>(`http://host.docker.internal:8080/api/papers/user/${userId}/has-accepted`).pipe(
+  return http.get<boolean>(`${environment.apiUrl}/papers/user/${userId}/has-accepted`).pipe(
     map(hasAccepted => {
       if (hasAccepted) {
         return true;

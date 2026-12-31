@@ -1,13 +1,14 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class DiscussionService {
 
-  private API = 'http://host.docker.internal:8080/api/discussions';
+  private API = `${environment.apiUrl}/discussions`;
 
   constructor(private http: HttpClient) {}
 

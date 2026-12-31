@@ -2,12 +2,13 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Track } from './track.model';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class TrackService {
-  private apiUrl = 'http://host.docker.internal:8080/api/tracks';
+  private apiUrl = `${environment.apiUrl}/tracks`;
 
   constructor(private http: HttpClient) { }
 

@@ -2,12 +2,13 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Conference } from './conference.model';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class ConferenceService {
-  private apiUrl = 'http://host.docker.internal:8080/api/conferences';
+  private apiUrl = `${environment.apiUrl}/conferences`;
 
   constructor(private http: HttpClient) { }
 

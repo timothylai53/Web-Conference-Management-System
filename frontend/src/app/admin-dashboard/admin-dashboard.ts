@@ -5,6 +5,7 @@ import { HttpClient, HttpClientModule } from '@angular/common/http';
 import { AdminService } from './admin.service';
 import { ActivityLog } from './admin.model';
 import { AuthService } from '../services/auth.service';
+import { environment } from '../../environments/environment';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -46,7 +47,7 @@ export class AdminDashboard implements OnInit {
   }
 
   loadPendingApplications(): void {
-    this.http.get<any[]>('http://host.docker.internal:8080/api/reviewer-applications/pending')
+    this.http.get<any[]>(`${environment.apiUrl}/reviewer-applications/pending`)
       .subscribe({
         next: (data) => {
           this.pendingApplications = data;
@@ -65,7 +66,7 @@ export class AdminDashboard implements OnInit {
     if (!confirm('Approve this reviewer application?')) return;
 
     this.http.post(
-      `http://host.docker.internal:8080/api/reviewer-applications/approve/${appId}`,
+      `${environment.apiUrl}/reviewer-applications/approve/${appId}`,
       null,
       { params: { adminUserId: currentUser.user_id.toString() } }
     ).subscribe({
@@ -90,7 +91,7 @@ export class AdminDashboard implements OnInit {
     if (!reason) return;
 
     this.http.post(
-      `http://host.docker.internal:8080/api/reviewer-applications/reject/${appId}`,
+      `${environment.apiUrl}/reviewer-applications/reject/${appId}`,
       { reason },
       { params: { adminUserId: currentUser.user_id.toString() } }
     ).subscribe({

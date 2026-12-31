@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { HttpClient, HttpClientModule } from '@angular/common/http';
+import { environment } from '../../environments/environment';
 
 @Component({
   selector: 'app-reviewer-registration',
@@ -60,7 +61,7 @@ export class ReviewerRegistrationComponent {
     // Prepare data (remove confirmPassword)
     const { confirmPassword, ...applicationData } = this.reviewerData;
 
-    this.http.post('http://host.docker.internal:8080/api/reviewer-applications/submit', applicationData)
+    this.http.post(`${environment.apiUrl}/reviewer-applications/submit`, applicationData)
       .subscribe({
         next: (response: any) => {
           alert('✅ Application submitted successfully!\n\nYour reviewer application is pending admin approval. You will be notified once it has been reviewed.');
