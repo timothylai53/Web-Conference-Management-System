@@ -269,7 +269,7 @@ The backend decides the fee (`service/RegistrationPricing.java`); the page only 
 
 ### Running the backend unit tests
 
-The API tests (`backend/src/test/java/com/webcrafters/confease_backend/controller/`) use MockMvc with mocked repositories, so they need no database. A plain `./mvnw test` runs them and leaves out the Playwright E2E tests (see [the CI section](#2-automated-e2e-testing-playwright--allure)):
+The API tests (`backend/src/test/java/com/webcrafters/confease_backend/controller/`) use MockMvc with mocked repositories, so they need no database. `ConfEaseBackendApplicationTests` starts the whole application against an in-memory H2 database (profile `test`), which catches wiring and query mistakes the sliced tests can't. A plain `./mvnw test` runs them and leaves out the Playwright E2E tests (see [the CI section](#2-automated-e2e-testing-playwright--allure)):
 
 ```bash
 cd backend

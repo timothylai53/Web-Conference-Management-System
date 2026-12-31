@@ -41,7 +41,7 @@ pipeline {
                 echo 'Building Spring Boot Backend (JAR) and running its unit tests...'
                 dir('backend') {
                     sh 'chmod +x mvnw'
-                    // Unit tests (MockMvc, no database) run here; a failure stops the pipeline.
+                    // Unit tests (MockMvc, plus one full-context test on in-memory H2; no MySQL needed) run here; a failure stops the pipeline.
                     // The Playwright E2E tests are excluded and run in the Test stage with -Pe2e.
                     sh './mvnw clean package'
                 }

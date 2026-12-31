@@ -54,6 +54,12 @@
 			<artifactId>spring-boot-starter-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<!-- In-memory database for the full-context test (ConfEaseBackendApplicationTests) -->
+		<dependency>
+			<groupId>com.h2database</groupId>
+			<artifactId>h2</artifactId>
+			<scope>test</scope>
+		</dependency>
 
 		<dependency>
 			<groupId>com.microsoft.playwright</groupId>
@@ -116,6 +122,8 @@
 					</excludes>
 					<argLine>
 						-javaagent:"${settings.localRepository}/org/aspectj/aspectjweaver/${aspectj.version}/aspectjweaver-${aspectj.version}.jar"
+						<!-- The Allure weaver also weaves Spring Data classes; on Java 17+ it needs this to define them -->
+						--add-opens java.base/java.lang=ALL-UNNAMED
 					</argLine>
 					<systemPropertyVariables>
 						<allure.results.directory>${project.build.directory}/allure-results</allure.results.directory>
