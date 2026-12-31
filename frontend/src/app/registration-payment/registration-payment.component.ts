@@ -24,6 +24,7 @@ interface Registration {
   early_bird: boolean;
   payment_status: 'pending' | 'paid' | 'cancelled';
   registered_at: string;
+  dietary_requirements?: string | null;
 }
 
 interface Payment {
@@ -44,6 +45,7 @@ interface InvoiceDisplay {
   registration_date: string;
   payment_date: string | null;
   conference_id?: number;
+  dietary_requirements?: string | null;
 }
 
 @Component({
@@ -220,7 +222,8 @@ export class RegistrationPaymentComponent implements OnInit {
         receipt: payment?.receipt_file || null,
         registration_date: this.formatDate(registrationDate),
         payment_date: paymentDate ? this.formatDate(paymentDate) : null,
-        conference_id: reg.conference_id
+        conference_id: reg.conference_id,
+        dietary_requirements: reg.dietary_requirements ?? null
       };
     });
   }
@@ -308,7 +311,8 @@ export class RegistrationPaymentComponent implements OnInit {
     const registrationData = {
       conference_id: conferenceId,
       registration_type: this.registrationType,
-      early_bird: this.earlyBird
+      early_bird: this.earlyBird,
+      dietary_requirements: this.dietaryRequirements.trim() || null
     };
 
     console.log('Sending to backend:', registrationData);
@@ -336,7 +340,8 @@ export class RegistrationPaymentComponent implements OnInit {
             receipt: null,
             registration_date: this.formatDate(new Date()),
             payment_date: null,
-            conference_id: conferenceId
+            conference_id: conferenceId,
+            dietary_requirements: response.dietary_requirements ?? null
           };
 
           this.invoices.unshift(newInvoice);

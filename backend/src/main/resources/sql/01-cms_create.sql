@@ -327,6 +327,7 @@ CREATE TABLE registration (
                               early_bird BOOLEAN DEFAULT FALSE,
                               payment_status ENUM('pending','paid','cancelled') DEFAULT 'pending',
                               registered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                              dietary_requirements VARCHAR(255),
                               FOREIGN KEY (user_id) REFERENCES user(user_id),
                               FOREIGN KEY (conference_id) REFERENCES conference(conference_id)
 ) ENGINE=InnoDB;

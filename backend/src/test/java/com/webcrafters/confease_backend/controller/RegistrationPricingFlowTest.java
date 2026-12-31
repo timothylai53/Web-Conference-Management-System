@@ -157,5 +157,46 @@ class RegistrationPricingFlowTest {
                 .andExpect(jsonPath("$.student").value(100.0))
                 .andExpect(jsonPath("$.attendee").value(250.0))
                 .andExpect(jsonPath("$.earlyBirdDiscount").value(30.0));
+    }
+
+    // The form asked for dietary requirements but they were never stored
+    @Test
+    void aRegistrationKeepsItsDietaryRequirements() throws Exception {
+        conferenceStartsInDays(60);
+        Registration saved = createRegistration(
+                "{\"conference_id\":1,\"registration_type\":\"student\",\"dietary_requirements\":\"  Vegetarian, no nuts  \"}");
+
+        assertThat(saved.getDietary_requirements()).isEqualTo("Vegetarian, no nuts");
+    }
+
+    @Test
+    void blankDietaryRequirementsAreStoredAsNone() throws Exception {
+        conferenceStartsInDays(60);
+        Registration saved = createRegistration(
+                "{\"conference_id\":1,\"registration_type\":\"student\",\"dietary_requirements\":\"   \"}");
+
+        assertThat(saved.getDietary_requirements()).isNull();
+    }
+
+    @Test
+    void overlongDietaryRequirementsAreRefused() throws Exception {
+        conferenceStartsInDays(60);
+        mvc.perform(post("/api/registrations").header("Authorization", user())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"conference_id\":1,\"dietary_requirements\":\"" + "x".repeat(256) + "\"}"))
+                .andExpect(status().isBadRequest());
+        verify(registrationRepository, never()).save(any());
+    }
+
+    @Test
+    void theOwnerCanChangeTheirDietaryRequirements() throws Exception {
+        Registration existing = registration("student", false, "pending");
+        when(registrationRepository.findById(20L)).thenReturn(Optional.of(existing));
+        when(registrationRepository.save(any(Registration.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        mvc.perform(put("/api/registrations/20").header("Authorization", user())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"dietary_requirements\":\"Halal\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dietary_requirements").value("Halal"));
     }
 }
