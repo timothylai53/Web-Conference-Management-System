@@ -11,9 +11,10 @@ pipeline {
 
     environment {
         DOCKER_HUB_USER = 'sinrou0410'
-        // 确保这里的名字与你的 docker-compose.yml 中的服务名保持逻辑一致
-        BACKEND_IMAGE = 'assignment-3-pipeline-backend'
-        FRONTEND_IMAGE = 'assignment-3-pipeline-frontend'
+        // The images docker compose builds: must match "image:" in docker-compose.yml
+        // (PipelineConfigTest checks this)
+        BACKEND_IMAGE = 'sinrou0410/confease-backend:v1.0'
+        FRONTEND_IMAGE = 'sinrou0410/confease-frontend:v1.0'
 
         RELEASE_VERSION = "${params.RELEASE_VERSION}"
     }
@@ -85,16 +86,16 @@ pipeline {
             script {
                     // Backend
                     sh """
-                      docker tag ${BACKEND_IMAGE}:latest ${DOCKER_HUB_USER}/confease-backend:${RELEASE_VERSION}
-                      docker tag ${BACKEND_IMAGE}:latest ${DOCKER_HUB_USER}/confease-backend:latest
+                      docker tag ${BACKEND_IMAGE} ${DOCKER_HUB_USER}/confease-backend:${RELEASE_VERSION}
+                      docker tag ${BACKEND_IMAGE} ${DOCKER_HUB_USER}/confease-backend:latest
                       docker push ${DOCKER_HUB_USER}/confease-backend:${RELEASE_VERSION}
                       docker push ${DOCKER_HUB_USER}/confease-backend:latest
                     """
 
                     // Frontend
                     sh """
-                      docker tag ${FRONTEND_IMAGE}:latest ${DOCKER_HUB_USER}/confease-frontend:${RELEASE_VERSION}
-                      docker tag ${FRONTEND_IMAGE}:latest ${DOCKER_HUB_USER}/confease-frontend:latest
+                      docker tag ${FRONTEND_IMAGE} ${DOCKER_HUB_USER}/confease-frontend:${RELEASE_VERSION}
+                      docker tag ${FRONTEND_IMAGE} ${DOCKER_HUB_USER}/confease-frontend:latest
                       docker push ${DOCKER_HUB_USER}/confease-frontend:${RELEASE_VERSION}
                       docker push ${DOCKER_HUB_USER}/confease-frontend:latest
                     """
