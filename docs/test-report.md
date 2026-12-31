@@ -4,8 +4,8 @@ Run on 2026-12-31 on `main`, Windows 11, JDK 25 building for Java 21, Node 22.
 
 | Suite | Command | Tests | Passed | Failed |
 |-------|---------|-------|--------|--------|
-| Backend unit and API tests (JUnit 5, MockMvc) | `cd backend && ./mvnw test` | 88 | 88 | 0 |
-| Frontend unit tests (Vitest) | `cd frontend && npm run test:ci` | 37 | 37 | 0 |
+| Backend unit and API tests (JUnit 5, MockMvc) | `cd backend && ./mvnw test` | 96 | 96 | 0 |
+| Frontend unit tests (Vitest) | `cd frontend && npm run test:ci` | 41 | 41 | 0 |
 | Frontend lint (ESLint, incl. accessibility rules) | `cd frontend && npm run lint` | 0 errors | | 256 warnings * |
 | Backend E2E (Playwright) | `cd backend && ./mvnw test -Pe2e` | 4 | not run here † | |
 
@@ -14,7 +14,7 @@ Run on 2026-12-31 on `main`, Windows 11, JDK 25 building for Java 21, Node 22.
 
 Accessibility and performance results are in [accessibility.md](accessibility.md).
 
-## Backend (88)
+## Backend (96)
 
 The API tests start the Spring MVC layer with mocked repositories, so they need no database.
 
@@ -25,6 +25,7 @@ The API tests start the Spring MVC layer with mocked repositories, so they need 
 | `controller.PaperControllerTest` | 8 | A paper is always submitted by the logged-in user; authors see, amend and delete only their own papers, reviewers only assigned ones; changing the status keeps the rest of the paper |
 | `controller.FileControllerTest` | 7 | Downloads need a login; uploads must really be PDF/PNG/JPEG (checked by content) and are named by type; a paper file is for its owner, the Chair and assigned reviewers, a receipt for its owner and the Chair; only the owner deletes; unreferenced files are Admin only |
 | `controller.ReviewAccessTest` | 5 | Reviewers see and submit reviews only for papers assigned to them |
+| `controller.DiscussionAccessTest` | 8 | Only the Chair and the paper's assigned reviewers read or post; authors are kept out; the server signs and dates posts; empty messages are refused; only the poster edits; listing everything is for the Chair |
 | `controller.ReviewDecisionTest` | 3 | Submitting a review marks the assignment reviewed; the paper is accepted when most reviewers accept; a tie leaves it under review |
 | `controller.RegistrationPaymentAccessTest` | 6 | A registration is always for the logged-in user; users list, change and pay only their own registrations and see only their own payments; an Admin sees all payments |
 | `controller.RegistrationPricingFlowTest` | 6 | Anyone logged in can see the price list; a new registration is pending and dated by the server; early bird is refused close to the conference; the payment amount comes from the server; an attendee can't mark their own registration paid; no second payment |
@@ -36,7 +37,7 @@ The API tests start the Spring MVC layer with mocked repositories, so they need 
 | `DatabaseInitConfigTest` | 4 | Backend start-up doesn't run the schema scripts (data survives restarts); Docker seeds a new database from the SQL folder; the DB healthcheck pings over TCP; the opt-in reset includes every table |
 | `config.OpenApiConfigTest` | 2 | The Swagger docs describe the API and the Bearer login token |
 
-## Frontend (37)
+## Frontend (41)
 
 | Spec | Tests | What it checks |
 |------|-------|----------------|
@@ -52,10 +53,10 @@ The API tests start the Spring MVC layer with mocked repositories, so they need 
 | `shared/status.spec.ts` | 3 | Status values and labels match the database |
 | `app.spec.ts` | 2 | Header, page outlet and footer render |
 | `admin-dashboard/admin-dashboard.spec.ts` | 1 | Lists pending reviewer applications |
-| 7 more specs | 7 | Each page or service is created without errors (paper submission, review execution, grading, discussion, reviewer dashboard, tracks, session service) |
+| `review-execution/discussion/discussion.spec.ts` | 5 | Loads the paper's thread with names ("You" for your own); posts only the paper and message; skips empty messages; follows the route to another paper; explains a 403 |
+| 6 more specs | 6 | Each page or service is created without errors (paper submission, review execution, grading, reviewer dashboard, tracks, session service) |
 
 ## Gaps
 
-- The 7 "is created" specs only show that the page starts; their behaviour is covered by the E2E tests at most.
-- The discussion page doesn't work end to end yet: it sends fields that the discussion entity doesn't have. No test covers it.
+- The 6 "is created" specs only show that the page starts; their behaviour is covered by the E2E tests at most.
 - `ConfEaseBackendApplicationTests` has its only test commented out (it would need a database), so nothing starts the full Spring context outside the E2E run.

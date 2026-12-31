@@ -69,6 +69,10 @@ export const routes: Routes = [
         loadComponent: () => import('./review-execution/grading/grading').then(m => m.GradingComponent)
       },
       {
+        path: 'discussion/:paperId',
+        loadComponent: () => import('./review-execution/discussion/discussion').then(m => m.DiscussionComponent)
+      },
+      {
         path: '',
         redirectTo: 'dashboard',
         pathMatch: 'full'

@@ -1,29 +1,160 @@
-.chat-box {
-  border: 1px solid #ddd;
+/* Matches the reviewer dashboard: light page, white card, blue primary button */
+.page-container {
+  padding: 48px 40px;
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  min-height: 100vh;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  color: #0f172a;
+}
+
+.page-header {
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid #e2e8f0;
+}
+
+.back-link {
+  color: #1d4ed8;
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.back-link:hover {
+  text-decoration: underline;
+}
+
+.page-title {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #0a1628;
+  margin: 8px 0 0;
+}
+
+.page-subtitle {
+  color: #475569;
+  margin: 6px 0 0;
+}
+
+.error-box {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  padding: 12px 16px;
   border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+.chat-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
   display: flex;
   flex-direction: column;
-  height: 300px;
+  max-width: 860px;
 }
 
 .messages {
-  flex: 1;
-  padding: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 20px;
+  max-height: 55vh;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .message {
-  margin-bottom: 8px;
+  max-width: 80%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  align-self: flex-start;
+}
+
+.message.mine {
+  background: #dbeafe;
+  align-self: flex-end;
+}
+
+.meta {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 0.85rem;
+}
+
+.meta time {
+  color: #475569;
+}
+
+.text {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  color: #475569;
+  text-align: center;
+  padding: 24px 0;
 }
 
 .input-box {
   display: flex;
-  gap: 6px;
-  padding: 8px;
-  border-top: 1px solid #ddd;
+  gap: 10px;
+  padding: 14px;
+  border-top: 1px solid #e2e8f0;
 }
 
-input {
+.input-box textarea {
   flex: 1;
-  padding: 6px;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+}
+
+.input-box textarea:focus {
+  outline: 2px solid #3b82f6;
+  outline-offset: 1px;
+}
+
+.btn {
+  padding: 10px 22px;
+  border-radius: 8px;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #fff;
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .page-container {
+    padding: 24px 16px;
+  }
+
+  .message {
+    max-width: 100%;
+  }
 }
