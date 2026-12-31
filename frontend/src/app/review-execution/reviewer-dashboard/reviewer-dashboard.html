@@ -22,10 +22,10 @@
         <th mat-header-cell *matHeaderCellDef> Status </th>
         <td mat-cell *matCellDef="let paper">
           <span class="status-badge" [ngClass]="{
-            'status-completed': paper.status === 'Completed',
-            'status-pending': paper.status !== 'Completed'
+            'status-completed': isStatus(paper.status, AssignmentStatus.REVIEWED),
+            'status-pending': !isStatus(paper.status, AssignmentStatus.REVIEWED)
           }">
-            {{ paper.status }}
+            {{ statusLabel(paper.status) }}
           </span>
         </td>
       </ng-container>

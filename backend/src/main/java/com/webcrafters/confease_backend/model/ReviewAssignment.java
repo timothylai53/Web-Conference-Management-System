@@ -34,5 +34,5 @@ public class ReviewAssignment {
     public void setDue_date(Date due_date) { this.due_date = due_date; }
 
     public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
+    public void setStatus(String status) { this.status = Status.assignment(status); }
 }

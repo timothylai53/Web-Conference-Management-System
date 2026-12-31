@@ -116,8 +116,10 @@
           <label class="form-label">Decision *</label>
           <select [(ngModel)]="recommendation" required class="form-select">
             <option value="">Select a decision</option>
-            <option value="Accepted">Accepted</option>
-            <option value="Rejected">Rejected</option>
+            <option value="accept">Accept</option>
+            <option value="minor_revision">Minor revision</option>
+            <option value="major_revision">Major revision</option>
+            <option value="reject">Reject</option>
           </select>
         </div>
 

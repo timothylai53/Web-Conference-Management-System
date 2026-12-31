@@ -70,7 +70,7 @@ class PaperControllerTest {
         ArgumentCaptor<Paper> saved = ArgumentCaptor.forClass(Paper.class);
         verify(paperRepository).save(saved.capture());
         assertThat(saved.getValue().getSubmitted_by()).isEqualTo(OTHER_AUTHOR);
-        assertThat(saved.getValue().getStatus()).isEqualTo("Submitted");
+        assertThat(saved.getValue().getStatus()).isEqualTo("submitted");
     }
 
     @Test
@@ -139,5 +139,23 @@ class PaperControllerTest {
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/papers/1").header("Authorization", as(8, "Reviewer")))
                 .andExpect(status().isForbidden());
+    }
+
+    // The Chair's review setup changes only the status; the rest of the paper must stay
+    @Test
+    void changingTheStatusKeepsTheRestOfThePaper() throws Exception {
+        Paper paper = paperOwnedBy(OWNER);
+        paper.setStatus("submitted");
+        when(paperRepository.findById(1L)).thenReturn(Optional.of(paper));
+        when(paperRepository.save(any(Paper.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        mvc.perform(put("/api/papers/1").header("Authorization", as(2L, "Chair"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"Under Review\",\"submitted_by\":99}"))
+                .andExpect(status().isOk());
+
+        assertThat(paper.getTitle()).isEqualTo("Paper");
+        assertThat(paper.getStatus()).isEqualTo("under_review");
+        assertThat(paper.getSubmitted_by()).isEqualTo(OWNER);
     }
 }

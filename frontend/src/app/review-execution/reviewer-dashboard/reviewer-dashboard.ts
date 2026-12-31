@@ -10,6 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { ReviewerService, ReviewAssignment } from '../reviewer.service';
 import { AuthService } from '../../services/auth.service';
 import { environment } from '../../../environments/environment';
+import { AssignmentStatus, isStatus, statusLabel } from '../../shared/status';
 
 @Component({
   selector: 'app-reviewer-dashboard',
@@ -26,6 +27,10 @@ import { environment } from '../../../environments/environment';
   providers: [ReviewerService]
 })
 export class ReviewerDashboardComponent implements OnInit {
+  readonly AssignmentStatus = AssignmentStatus;
+  readonly isStatus = isStatus;
+  readonly statusLabel = statusLabel;
+
 
   papers: ReviewAssignment[] = [];
   displayedColumns = ['paperTitle', 'status', 'dueDate', 'action'];

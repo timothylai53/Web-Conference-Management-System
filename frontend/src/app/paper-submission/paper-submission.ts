@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { PaperSubmissionService, Paper as PaperAPI, Track, Keyword, Author } from './paper-submission.service';
 import { FileDownloadService } from '../services/file-download.service';
+import { PaperStatus, isStatus, statusLabel } from '../shared/status';
 
 // Angular Material imports
 import { MatCardModule } from '@angular/material/card';
@@ -229,7 +230,7 @@ export class PaperSubmission implements OnInit {
             submission_file: paper.submission_file,
             file_type: paper.file_type,
             version: paper.version,
-            status: paper.status || 'Submitted',
+            status: paper.status || PaperStatus.SUBMITTED,
             submitted_at: paper.submitted_at,
             last_updated: paper.last_updated,
             submitted_by: paper.submitted_by
@@ -491,7 +492,7 @@ export class PaperSubmission implements OnInit {
         submission_file: uploadedFilename, // Use server-generated filename
         file_type: this.fileInfo.file_type,
         version: this.fileInfo.version,
-        status: 'Submitted',
+        status: PaperStatus.SUBMITTED,
         submitted_by: userId, // Use actual logged-in user ID
         submitted_at: new Date(),
         last_updated: new Date()
@@ -630,8 +631,12 @@ export class PaperSubmission implements OnInit {
     alert('Camera-ready upload feature coming soon for Paper ID: ' + paperId);
   }
 
+  readonly PaperStatus = PaperStatus;
+  readonly isStatus = isStatus;
+  readonly statusLabel = statusLabel;
+
   getStatusClass(status: string): string {
-    return 'status-' + status.toLowerCase().replace(/\s+/g, '-');
+    return 'status-' + (status || '').toLowerCase().replace(/[\s_]+/g, '-');
   }
 
   getConferenceName(conferenceId?: number): string {

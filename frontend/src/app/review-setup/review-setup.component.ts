@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { environment } from '../../environments/environment';
+import { AssignmentStatus, PaperStatus, isStatus, statusLabel } from '../shared/status';
 
 @Component({
   selector: 'app-review-setup',
@@ -13,6 +14,11 @@ import { environment } from '../../environments/environment';
   styleUrls: ['./review-setup.component.css']
 })
 export class ReviewSetupComponent implements OnInit {
+  readonly PaperStatus = PaperStatus;
+  readonly AssignmentStatus = AssignmentStatus;
+  readonly isStatus = isStatus;
+  readonly statusLabel = statusLabel;
+
 
   reviewers: any[] = [];
   papers: any[] = [];
@@ -46,7 +52,7 @@ export class ReviewSetupComponent implements OnInit {
       .subscribe({
         next: (data) => {
           // Filter only submitted papers
-          this.papers = data.filter(p => p.status === 'Submitted' || p.status === 'Under Review');
+          this.papers = data.filter(p => isStatus(p.status, PaperStatus.SUBMITTED) || isStatus(p.status, PaperStatus.UNDER_REVIEW));
           console.log('Papers loaded:', this.papers);
           console.log('First paper:', this.papers[0]);
         },
@@ -108,7 +114,7 @@ export class ReviewSetupComponent implements OnInit {
     return this.assignments.some(
       a => a.paper_id === paperId &&
            a.reviewer_id === reviewerId &&
-           (a.status === 'Pending' || a.status === 'In Progress')
+           isStatus(a.status, AssignmentStatus.PENDING)
     );
   }
 
@@ -140,7 +146,7 @@ export class ReviewSetupComponent implements OnInit {
       reviewer_id: paper.selectedReviewerId,
       assigned_at: new Date().toISOString(),
       due_date: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(), // 14 days from now
-      status: 'Pending'
+      status: AssignmentStatus.PENDING
     };
 
     this.http.post(`${environment.apiUrl}/review-assignments`, payload)
@@ -150,7 +156,7 @@ export class ReviewSetupComponent implements OnInit {
           alert(`Successfully assigned "${paper.title}" to ${reviewerName}`);
 
           // Update paper status to Under Review
-          this.updatePaperStatus(paper.paper_id, 'Under Review');
+          this.updatePaperStatus(paper.paper_id, PaperStatus.UNDER_REVIEW);
 
           // Reload assignments
           this.loadAssignments();
@@ -180,7 +186,7 @@ export class ReviewSetupComponent implements OnInit {
     const existingAssignment = this.assignments.find(
       a => a.paper_id === this.selectedPaper.paper_id &&
            a.reviewer_id === this.selectedReviewer.reviewer_id &&
-           (a.status === 'Pending' || a.status === 'In Progress')
+           isStatus(a.status, AssignmentStatus.PENDING)
     );
 
     if (existingAssignment) {
@@ -193,7 +199,7 @@ export class ReviewSetupComponent implements OnInit {
       reviewer_id: this.selectedReviewer.reviewer_id,
       assigned_at: new Date(),
       due_date: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000), // 14 days from now
-      status: 'Pending'
+      status: AssignmentStatus.PENDING
     };
 
     this.http.post(`${environment.apiUrl}/review-assignments`, payload)
@@ -202,7 +208,7 @@ export class ReviewSetupComponent implements OnInit {
           alert(`Successfully assigned "${this.selectedPaper.title}" to ${this.selectedReviewer.user?.first_name || 'Reviewer'}`);
 
           // Update paper status to Under Review
-          this.updatePaperStatus(this.selectedPaper.paper_id, 'Under Review');
+          this.updatePaperStatus(this.selectedPaper.paper_id, PaperStatus.UNDER_REVIEW);
 
           // Reload assignments
           this.loadAssignments();
