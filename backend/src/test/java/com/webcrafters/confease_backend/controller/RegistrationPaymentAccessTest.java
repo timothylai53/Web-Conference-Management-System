@@ -5,6 +5,7 @@ import com.webcrafters.confease_backend.model.Registration;
 import com.webcrafters.confease_backend.repository.*;
 import com.webcrafters.confease_backend.security.Ownership;
 import com.webcrafters.confease_backend.security.TokenService;
+import com.webcrafters.confease_backend.service.RegistrationPricing;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,7 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest({RegistrationController.class, PaymentController.class})
-@Import({TokenService.class, Ownership.class})
+@Import({TokenService.class, Ownership.class, RegistrationPricing.class})
 class RegistrationPaymentAccessTest {
 
     @Autowired
@@ -37,6 +38,8 @@ class RegistrationPaymentAccessTest {
     private RegistrationRepository registrationRepository;
     @MockitoBean
     private PaymentRepository paymentRepository;
+    @MockitoBean
+    private ConferenceRepository conferenceRepository;
     @MockitoBean
     private PaperRepository paperRepository;
     @MockitoBean

@@ -28,7 +28,11 @@ public class Registration {
     public void setConference_id(Long conference_id) { this.conference_id = conference_id; }
 
     public String getRegistration_type() { return registration_type; }
-    public void setRegistration_type(String registration_type) { this.registration_type = registration_type; }
+    // ENUM('author','attendee','student'); the registration form used to send "professional"
+    public void setRegistration_type(String registration_type) {
+        String type = Status.normalise(registration_type);
+        this.registration_type = "professional".equals(type) ? "attendee" : type;
+    }
 
     public Boolean getEarly_bird() { return early_bird; }
     public void setEarly_bird(Boolean early_bird) { this.early_bird = early_bird; }

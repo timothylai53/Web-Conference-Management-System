@@ -37,8 +37,8 @@
           name="registrationType"
           (change)="calculatePrice()"
           required>
-          <option value="student">Student Registration - RM 100</option>
-          <option value="professional">Professional Registration - RM 250</option>
+          <option value="student">Student Registration - RM {{ prices.student }}</option>
+          <option value="attendee">Professional Registration - RM {{ prices.attendee }}</option>
         </select>
       </div>
 
@@ -53,8 +53,8 @@
             name="earlyBird"
             id="earlyBird">
           <label class="checkbox-label" for="earlyBird">
-            Early Bird Discount (-RM 30)
-            <span class="discount-note">Available for registrations completed 30 days before conference</span>
+            Early Bird Discount (-RM {{ prices.earlyBirdDiscount }})
+            <span class="discount-note">Available for registrations completed {{ prices.earlyBirdDays }} days before conference</span>
           </label>
         </div>
       </div>
