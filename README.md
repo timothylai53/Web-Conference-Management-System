@@ -264,11 +264,11 @@ The backend decides the fee (`service/RegistrationPricing.java`); the page only 
 
 ### Running the backend unit tests
 
-The API tests (`backend/src/test/java/com/webcrafters/confease_backend/controller/`) use MockMvc with mocked repositories, so they need no database:
+The API tests (`backend/src/test/java/com/webcrafters/confease_backend/controller/`) use MockMvc with mocked repositories, so they need no database. A plain `./mvnw test` runs them and leaves out the Playwright E2E tests (see [the CI section](#2-automated-e2e-testing-playwright--allure)):
 
 ```bash
 cd backend
-./mvnw test -Dtest='*ControllerTest,*AccessTest,TokenServiceTest,AccessRulesTest'
+./mvnw test
 ```
 
 ## Screenshots
@@ -322,6 +322,8 @@ The app was hosted on a DigitalOcean droplet (Ubuntu 22.04) with Docker Compose,
 </details>
 
 ## API endpoints
+
+With the backend running, interactive API docs are at **http://localhost:8080/swagger-ui.html** (OpenAPI JSON at `/v3/api-docs`). To try protected endpoints there, call `POST /api/auth/login` with a demo account, copy the `token` from the response, click **Authorize** and paste it.
 
 <details>
 <summary>All REST endpoints (27 resources)</summary>
