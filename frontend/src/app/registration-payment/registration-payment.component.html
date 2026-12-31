@@ -194,11 +194,13 @@
                 [disabled]="isProcessing">
                 Pay Now
               </button>
+              <!-- Paid registrations can't be cancelled here (refunds go through the Chair) -->
               <button
+                *ngIf="invoice.status === 'pending'"
                 class="btn-cancel"
                 (click)="cancelRegistration(invoice.id)"
-                [disabled]="isProcessing || invoice.status === 'cancelled'">
-                {{ invoice.status === 'cancelled' ? 'Cancelled' : 'Cancel' }}
+                [disabled]="isProcessing">
+                Cancel
               </button>
             </div>
           </td>

@@ -131,7 +131,8 @@ class RegistrationPricingFlowTest {
         mvc.perform(post("/api/payments").header("Authorization", user())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"registration_id\":20}"))
-                .andExpect(status().isConflict());
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("This registration is already paid"));
         verify(paymentRepository, never()).save(any());
     }
 
@@ -157,7 +158,8 @@ class RegistrationPricingFlowTest {
                 .andExpect(jsonPath("$.student").value(100.0))
                 .andExpect(jsonPath("$.attendee").value(250.0))
                 .andExpect(jsonPath("$.earlyBirdDiscount").value(30.0));
-    }
+    }
+
 
     // The form asked for dietary requirements but they were never stored
     @Test
@@ -198,5 +200,26 @@ class RegistrationPricingFlowTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"dietary_requirements\":\"Halal\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.dietary_requirements").value("Halal"));
+    }
+
+    // Deleting a paid registration hit the payment's foreign key and returned 500
+    @Test
+    void aPaidRegistrationCannotBeCancelled() throws Exception {
+        when(registrationRepository.findById(20L)).thenReturn(Optional.of(registration("student", false, "paid")));
+
+        mvc.perform(delete("/api/registrations/20").header("Authorization", user()))
+                .andExpect(status().isConflict())
+                // the page shows this text, so it must be in the response
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("contact the conference chair")));
+        verify(registrationRepository, never()).deleteById(any());
+    }
+
+    @Test
+    void anUnpaidRegistrationCanBeCancelledByItsOwner() throws Exception {
+        when(registrationRepository.findById(20L)).thenReturn(Optional.of(registration("student", false, "pending")));
+
+        mvc.perform(delete("/api/registrations/20").header("Authorization", user()))
+                .andExpect(status().isNoContent());
+        verify(registrationRepository).deleteById(20L);
     }
 }
