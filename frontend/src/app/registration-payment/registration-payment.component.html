@@ -11,8 +11,8 @@
     <form (ngSubmit)="submitRegistration()" #registrationForm="ngForm">
       <!-- Conference Selection -->
       <div class="form-group">
-        <label class="form-label">Select Conference</label>
-        <select
+        <label for="reg-conference" class="form-label">Select Conference</label>
+        <select id="reg-conference"
           class="form-select"
           [(ngModel)]="selectedConferenceId"
           name="conference"
@@ -30,8 +30,8 @@
 
       <!-- Registration Type -->
       <div class="form-group">
-        <label class="form-label">Registration Type</label>
-        <select
+        <label for="reg-registration-type" class="form-label">Registration Type</label>
+        <select id="reg-registration-type"
           class="form-select"
           [(ngModel)]="registrationType"
           name="registrationType"
@@ -61,8 +61,8 @@
 
       <!-- Dietary Requirements -->
       <div class="form-group">
-        <label class="form-label">Dietary Requirements (Optional)</label>
-        <input
+        <label for="reg-dietaryRequirements" class="form-label">Dietary Requirements (Optional)</label>
+        <input id="reg-dietaryRequirements"
           type="text"
           class="form-input"
           [(ngModel)]="dietaryRequirements"
@@ -176,7 +176,7 @@
           </td>
           <td class="amount-cell">{{ formatCurrency(invoice.amount) }}</td>
           <td>
-              <span *ngIf="invoice.receipt" class="receipt-link" (click)="downloadReceipt(invoice.receipt)">
+              <span *ngIf="invoice.receipt" class="receipt-link" role="button" tabindex="0" (click)="downloadReceipt(invoice.receipt)" (keydown.enter)="downloadReceipt(invoice.receipt)">
                  Download
               </span>
             <span *ngIf="!invoice.receipt" class="no-receipt">
@@ -228,8 +228,8 @@
 </div>
 
 <!-- Payment Modal -->
-<div *ngIf="showPaymentModal" class="modal-overlay" (click)="closePaymentModal()">
-  <div class="payment-modal" (click)="$event.stopPropagation()">
+<div *ngIf="showPaymentModal" class="modal-overlay" tabindex="-1" (click)="$event.target === $event.currentTarget && closePaymentModal()" (keydown.escape)="closePaymentModal()">
+  <div class="payment-modal" role="dialog" aria-modal="true">
     <div class="modal-content">
       <div class="modal-header">
         <h3>Complete Payment</h3>
@@ -291,9 +291,9 @@
 
         <!-- File Upload -->
         <div class="form-group">
-          <label class="form-label">Upload Payment Receipt</label>
+          <label for="reg-receipt-file" class="form-label">Upload Payment Receipt</label>
           <div class="file-upload">
-            <input
+            <input id="reg-receipt-file"
               type="file"
               (change)="onReceiptSelected($event)"
               accept=".pdf,.jpg,.jpeg,.png">
@@ -305,7 +305,7 @@
           <div *ngIf="receiptFile" class="file-preview">
             <div class="file-icon"></div>
             <div class="file-name">{{ receiptFile.name }}</div>
-            <div class="file-remove" (click)="receiptFile = null">✕</div>
+            <div class="file-remove" role="button" tabindex="0" aria-label="Remove receipt" (click)="receiptFile = null" (keydown.enter)="receiptFile = null">✕</div>
           </div>
         </div>
 

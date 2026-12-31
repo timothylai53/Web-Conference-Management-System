@@ -26,7 +26,7 @@ import { CommonModule } from '@angular/common';
         </div>
 
         <div class="footer-col">
-          <h4 class="col-title">Platform</h4>
+          <h2 class="col-title">Platform</h2>
           <ul class="link-list">
             <li><a href="#">Find Conferences</a></li>
             <li><a href="#">Submit Abstract</a></li>
@@ -36,7 +36,7 @@ import { CommonModule } from '@angular/common';
         </div>
 
         <div class="footer-col">
-          <h4 class="col-title">Resources</h4>
+          <h2 class="col-title">Resources</h2>
           <ul class="link-list">
             <li><a href="#">Help Center</a></li>
             <li><a href="#">API Documentation</a></li>
@@ -46,7 +46,7 @@ import { CommonModule } from '@angular/common';
         </div>
 
         <div class="footer-col">
-          <h4 class="col-title">Legal</h4>
+          <h2 class="col-title">Legal</h2>
           <ul class="link-list">
             <li><a href="#">Privacy Policy</a></li>
             <li><a href="#">Terms of Service</a></li>
@@ -113,7 +113,7 @@ import { CommonModule } from '@angular/common';
     .footer-desc {
       line-height: 1.6;
       margin-bottom: 24px;
-      color: #64748b; /* --text-secondary */
+      color: #94a3b8; /* lighter than --text-secondary for contrast on the dark footer */
     }
 
     /* Social Links */
@@ -147,6 +147,7 @@ import { CommonModule } from '@angular/common';
       color: white;
       font-size: 1rem;
       font-weight: 600;
+      margin-top: 0;
       margin-bottom: 20px;
       letter-spacing: -0.01em;
     }

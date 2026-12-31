@@ -75,14 +75,14 @@
 
       <div class="form-section">
         <h4 class="section-title">Scoring Criteria</h4>
-        <div *ngFor="let c of scoreCriteria" class="form-group">
-          <label class="form-label">{{ c.name }} (0-10)</label>
-          <input type="number" [(ngModel)]="c.score" (ngModelChange)="onScoreChange()" min="0" max="10" class="form-input" />
+        <div *ngFor="let c of scoreCriteria; let ci = index" class="form-group">
+          <label [attr.for]="'review-score-' + ci" class="form-label">{{ c.name }} (0-10)</label>
+          <input [id]="'review-score-' + ci" type="number" [(ngModel)]="c.score" (ngModelChange)="onScoreChange()" min="0" max="10" class="form-input" />
         </div>
 
         <div class="form-group">
-          <label class="form-label">Overall Score (Auto-calculated)</label>
-          <input type="number" [value]="overallScore" readonly class="form-input readonly-input" />
+          <label for="review-overall-score" class="form-label">Overall Score (Auto-calculated)</label>
+          <input id="review-overall-score" type="number" [value]="overallScore" readonly class="form-input readonly-input" />
           <small class="text-muted">Calculated as: (Sum of all criteria × 2.5)</small>
         </div>
       </div>
@@ -93,15 +93,15 @@
         <h4 class="section-title">Comments</h4>
         
         <div class="form-group">
-          <label class="form-label">Comments to Author</label>
-          <textarea rows="4" [(ngModel)]="commentsToAuthor" 
+          <label for="review-commentsToAuthor" class="form-label">Comments to Author</label>
+          <textarea id="review-commentsToAuthor" rows="4" [(ngModel)]="commentsToAuthor" 
                     placeholder="Provide constructive feedback for the author" 
                     class="form-textarea"></textarea>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Comments to Chair (Private)</label>
-          <textarea rows="3" [(ngModel)]="commentsToChair"
+          <label for="review-commentsToChair" class="form-label">Comments to Chair (Private)</label>
+          <textarea id="review-commentsToChair" rows="3" [(ngModel)]="commentsToChair"
                     placeholder="Internal comments for the chair" 
                     class="form-textarea"></textarea>
         </div>
@@ -113,8 +113,8 @@
         <h4 class="section-title">Recommendation</h4>
         
         <div class="form-group">
-          <label class="form-label">Decision *</label>
-          <select [(ngModel)]="recommendation" required class="form-select">
+          <label for="review-recommendation" class="form-label">Decision *</label>
+          <select id="review-recommendation" [(ngModel)]="recommendation" required class="form-select">
             <option value="">Select a decision</option>
             <option value="accept">Accept</option>
             <option value="minor_revision">Minor revision</option>
@@ -124,8 +124,8 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label">Confidence Level (1-5, optional)</label>
-          <input type="number" [(ngModel)]="confidence" min="1" max="5"
+          <label for="review-confidence" class="form-label">Confidence Level (1-5, optional)</label>
+          <input id="review-confidence" type="number" [(ngModel)]="confidence" min="1" max="5"
                  placeholder="1=Low, 5=High" class="form-input" />
         </div>
       </div>

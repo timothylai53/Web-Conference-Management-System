@@ -17,8 +17,8 @@
     <form (ngSubmit)="saveSession()" class="session-form">
       <div class="form-row">
         <div class="form-group">
-          <label>Session Title *</label>
-          <input
+          <label for="session-title">Session Title *</label>
+          <input id="session-title"
             type="text"
             [(ngModel)]="session.title"
             name="title"
@@ -29,8 +29,8 @@
         </div>
 
         <div class="form-group">
-          <label>Room *</label>
-          <select [(ngModel)]="session.room_id" name="room_id" class="form-control" required>
+          <label for="session-room-id">Room *</label>
+          <select id="session-room-id" [(ngModel)]="session.room_id" name="room_id" class="form-control" required>
             <option value="">Select a room</option>
             <option *ngFor="let r of rooms" [value]="r.room_id">
               {{ r.name }}
@@ -41,8 +41,8 @@
 
       <div class="form-row">
         <div class="form-group">
-          <label>Start Time *</label>
-          <input
+          <label for="session-start-time">Start Time *</label>
+          <input id="session-start-time"
             type="datetime-local"
             [(ngModel)]="session.start_time"
             name="start_time"
@@ -52,8 +52,8 @@
         </div>
 
         <div class="form-group">
-          <label>End Time *</label>
-          <input
+          <label for="session-end-time">End Time *</label>
+          <input id="session-end-time"
             type="datetime-local"
             [(ngModel)]="session.end_time"
             name="end_time"

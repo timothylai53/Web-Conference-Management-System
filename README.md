@@ -65,7 +65,7 @@ Running the tests yourself:
 | Frontend unit tests | `cd frontend && npm run test:ci` | nothing else running |
 | Frontend lint | `cd frontend && npm run lint` | nothing else running |
 
-ESLint (`frontend/eslint.config.js`) fails the build on errors such as unused code. Older patterns still in the pages (constructor injection, `*ngIf`, `any`) and the accessibility rules are reported as warnings for now.
+ESLint (`frontend/eslint.config.js`) fails the build on errors such as unused code and accessibility problems (unlabelled inputs, mouse-only controls). Older patterns still in the pages (constructor injection, `*ngIf`, `any`) are reported as warnings for now.
 
 The E2E classes live in `backend/src/test/java/.../e2e/` and are skipped by a plain `mvn test`; the `e2e` Maven profile turns them on.
 
@@ -313,6 +313,8 @@ cd backend
 ## Architecture and database
 
 [docs/architecture.md](docs/architecture.md) has diagrams of the system layers, the login and request flow, the database (ER diagram) and the CI pipeline.
+
+[docs/accessibility.md](docs/accessibility.md) has the Lighthouse results (accessibility and SEO 100 on the public pages) and what was fixed.
 
 ## Deployment architecture
 
