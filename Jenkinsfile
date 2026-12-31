@@ -41,8 +41,8 @@ pipeline {
 
         stage('Frontend Tests & Build') {
             steps {
-                echo 'Running Angular unit tests and a production build...'
-                // The "test" stage of frontend/Dockerfile builds the app and runs ng test,
+                echo 'Running ESLint, Angular unit tests and a production build...'
+                // The "test" stage of frontend/Dockerfile builds the app, then runs ng lint and ng test,
                 // so the agent needs no Node install
                 sh 'docker build --target test -t confease-frontend-test ./frontend'
             }

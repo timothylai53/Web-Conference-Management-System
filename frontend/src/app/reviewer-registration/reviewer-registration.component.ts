@@ -63,7 +63,7 @@ export class ReviewerRegistrationComponent {
 
     this.http.post(`${environment.apiUrl}/reviewer-applications/submit`, applicationData)
       .subscribe({
-        next: (response: any) => {
+        next: () => {
           alert('✅ Application submitted successfully!\n\nYour reviewer application is pending admin approval. You will be notified once it has been reviewed.');
           this.router.navigate(['/']);
         },

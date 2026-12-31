@@ -1,6 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router'; // Import this
-import { of } from 'rxjs'; // Import this
 
 // 1. Correct the Import Name
 import { TracksComponent } from './tracks';

@@ -16,9 +16,9 @@ import { environment } from '../../environments/environment';
 })
 export class AuthComponent {
 
-  isRegister: boolean = false;
-  errorMessage: string = '';
-  showError: boolean = false;
+  isRegister = false;
+  errorMessage = '';
+  showError = false;
 
   // ---------- LOGIN MODEL ----------
   loginObj: any = {

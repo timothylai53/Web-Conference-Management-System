@@ -20,7 +20,7 @@ export class UserProfileComponent implements OnInit {
   // 这将解决 "Private member is not accessible" 错误，让 HTML 能够访问它们
   public profileForm!: FormGroup;
   public currentUser: any;
-  public showSuccess: boolean = false; // 控制成功消息显示
+  public showSuccess = false; // 控制成功消息显示
 
   constructor(
     private fb: FormBuilder,

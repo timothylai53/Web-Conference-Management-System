@@ -11,8 +11,8 @@ import { RouterModule } from '@angular/router';
   styleUrls: ['./admin-dashboard.css']
 })
 export class AdminFormComponent {
-  userName: string = '';
-  email: string = '';
+  userName = '';
+  email = '';
 
   submitForm() {
     // Logic to handle form submission, like API calls
