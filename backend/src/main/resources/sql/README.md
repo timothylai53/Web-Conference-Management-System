@@ -47,7 +47,7 @@ Without Docker (for example a local MySQL), create and seed the database by runn
 
 ```bash
 # Connect to database
-docker-compose exec db mysql -uroot -proot12345 cmsdb
+docker-compose exec db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" cmsdb'
 
 # Check tables
 SHOW TABLES;

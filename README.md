@@ -102,6 +102,27 @@ docker pull sinrou0410/confease-backend:v1.0.0
 
 ## Running it
 
+You need:
+
+| Tool | Version | For |
+|------|---------|-----|
+| Docker Desktop (with Compose) | any recent | the whole stack in containers |
+| Java (JDK) | 21 or newer | building and running the backend outside Docker (`./mvnw` downloads Maven itself) |
+| Node.js | 20.19 or newer (22 LTS works) | the frontend outside Docker |
+| MySQL | 8 | only when running the backend outside Docker |
+
+### Secrets: the `.env` file
+
+`docker-compose.yml` reads the database password and the login-token secret from a `.env` file next to it, which git ignores. Create it once:
+
+```bash
+cp .env.example .env
+```
+
+Then set `MYSQL_ROOT_PASSWORD` (and preferably `APP_AUTH_SECRET`) in `.env`. Compose refuses to start without `MYSQL_ROOT_PASSWORD`. Jenkins writes its own `.env` with random values on each build.
+
+### With Docker
+
 The images and `docker-compose.yml` on `main` are configured for the Jenkins environment, which uses `host.docker.internal` networking.
 
 The frontend reads the backend address from one place:
@@ -111,8 +132,6 @@ The frontend reads the backend address from one place:
 | `frontend/src/environments/environment.ts` | `ng build` (Docker image, Jenkins) | `http://host.docker.internal:8080/api` |
 | `frontend/src/environments/environment.development.ts` | `npm start` / `ng serve`, `ng test` | `http://localhost:8080/api` |
 
-So for local development, run the backend on port 8080 and start the frontend with `cd frontend && npm start`.
-
 ```bash
 docker-compose up --build -d
 ```
@@ -120,6 +139,21 @@ docker-compose up --build -d
 Frontend: http://localhost:4200 · Backend: http://localhost:8080
 
 The database is created and seeded from `backend/src/main/resources/sql/` the first time the `mysql_data` volume is created; after that your data is kept across restarts. To start again from the seed data, run `docker-compose down -v` and then `docker-compose up -d`. See [the SQL folder's README](backend/src/main/resources/sql/README.md) for details and for running without Docker.
+
+### Without Docker (local development)
+
+1. Create and seed the `cmsdb` database in your local MySQL (see [the SQL folder's README](backend/src/main/resources/sql/README.md)).
+2. Start the backend on port 8080, pointing it at your MySQL:
+
+   ```bash
+   cd backend
+   export SPRING_DATASOURCE_URL='jdbc:mysql://localhost:3306/cmsdb?allowPublicKeyRetrieval=true&useSSL=false'
+   export SPRING_DATASOURCE_PASSWORD='your-mysql-password'
+   ./mvnw spring-boot:run
+   ```
+
+   In PowerShell use `$env:SPRING_DATASOURCE_URL="..."` and `$env:SPRING_DATASOURCE_PASSWORD="..."`, then `.\mvnw spring-boot:run`. The user is `root` unless you set `SPRING_DATASOURCE_USERNAME`.
+3. Start the frontend: `cd frontend && npm install && npm start`, then open http://localhost:4200. It talks to `http://localhost:8080/api`.
 
 <details>
 <summary>Running the published images one container at a time</summary>
@@ -195,7 +229,7 @@ docker rm confease-backend confease-frontend
 - The backend checks the token on every `/api/**` request (`security/AuthInterceptor`). Without a valid token you get **401**; with the wrong role, or someone else's data, **403**. When the frontend gets a 401 it logs out and opens the login page.
 - Who may call what is one table in `security/AccessRules.java`. Browsing conferences, schedules, tracks and keywords, logging in, registering and applying as a reviewer stay public. Anything not listed there is Admin-only.
 - Ownership rules (`security/Ownership.java`): authors only see and change their own papers, registrations and payments; reviewers only see their own assignments and the papers assigned to them; Chair and Admin see everything they manage. The owner of a new paper or registration always comes from the token, never from the request body.
-- Tokens are signed with `APP_AUTH_SECRET` and last 8 hours (`APP_AUTH_TOKEN_HOURS`). Set the secret to a long random value (for Docker, put `APP_AUTH_SECRET=...` in a `.env` file next to `docker-compose.yml`). If it is not set, the backend picks a random one at start-up and everyone has to log in again after a restart.
+- Tokens are signed with `APP_AUTH_SECRET` and last 8 hours (`APP_AUTH_TOKEN_HOURS`). Set the secret to a long random value (for Docker, put `APP_AUTH_SECRET=...` in `.env`; see [the `.env` file](#secrets-the-env-file)). If it is not set, the backend picks a random one at start-up and everyone has to log in again after a restart.
 
 ### Uploaded files
 

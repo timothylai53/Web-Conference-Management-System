@@ -3,20 +3,17 @@ services:
   db:
     image: mysql:8.1
     environment:
-      # Root password for full database access
-      MYSQL_ROOT_PASSWORD: root12345
+      # Root password, read from the .env file next to this one (copy .env.example)
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env - see .env.example}
       # Name of the database to be created on startup
       MYSQL_DATABASE: cmsdb
-      # Optional: Application-specific user credentials
-      MYSQL_USER: appuser
-      MYSQL_PASSWORD: apppassword
     ports:
       - "3307:3306" # Maps host port 3307 to container port 3306
     healthcheck:
       # Ensures the database is fully ready before other services start.
       # Ping over TCP: during first-time setup MySQL runs with networking off, so this
       # only passes once the seed scripts below have finished.
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot12345"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD"]
       interval: 10s
       timeout: 5s
       # First start also runs the seed scripts, so allow up to ~2 minutes
@@ -41,8 +38,8 @@ services:
       # Database connection string using the service name 'db' as the hostname
       SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/cmsdb?allowPublicKeyRetrieval=true&useSSL=false
       SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: root12345
-      # Signs login tokens; set it in a .env file next to this one (see README)
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env - see .env.example}
+      # Signs login tokens; set it in .env (see README)
       APP_AUTH_SECRET: ${APP_AUTH_SECRET:-}
     depends_on:
       db:

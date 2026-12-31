@@ -7,3 +7,6 @@ ajcore.*.txt
 
 # IDE settings
 .idea/
+
+# Local secrets for docker-compose (see .env.example)
+.env
