@@ -13,17 +13,20 @@ services:
     ports:
       - "3307:3306" # Maps host port 3307 to container port 3306
     healthcheck:
-      # Ensures the database is fully ready before other services start
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot12345"]
+      # Ensures the database is fully ready before other services start.
+      # Ping over TCP: during first-time setup MySQL runs with networking off, so this
+      # only passes once the seed scripts below have finished.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot12345"]
       interval: 10s
       timeout: 5s
-      retries: 5
+      # First start also runs the seed scripts, so allow up to ~2 minutes
+      retries: 10
       start_period: 20s
     volumes:
       # Persists database data even if the container is deleted
       - mysql_data:/var/lib/mysql
-      # Automatically executes SQL scripts in this folder during first initialization
-      - ./backend/sql:/docker-entrypoint-initdb.d
+      # Runs these SQL scripts (schema + seed data) only when the mysql_data volume is first created
+      - ./backend/src/main/resources/sql:/docker-entrypoint-initdb.d
 
   # --- Backend Service (Spring Boot) ---
   backend:
