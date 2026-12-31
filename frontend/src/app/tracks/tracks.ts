@@ -22,7 +22,7 @@ export class TracksComponent implements OnInit {
   allTracks: Track[] = [];        // Always holds EVERYTHING
   displayedTracks: Track[] = [];  // Holds what is currently visible
   conferencesList: Conference[] = []; // For the dropdown menu
-  conferencesMap: Map<number, string> = new Map();
+  conferencesMap = new Map<number, string>();
 
   // Filter State
   selectedConferenceId: number | string = 'all'; // Default to 'all'

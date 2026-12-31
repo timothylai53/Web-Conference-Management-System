@@ -6,7 +6,7 @@ import { map, catchError } from 'rxjs/operators';
 import { of } from 'rxjs';
 import { environment } from '../../environments/environment';
 
-export const acceptedPaperGuard: CanActivateFn = (route, state) => {
+export const acceptedPaperGuard: CanActivateFn = () => {
   const http = inject(HttpClient);
   const router = inject(Router);
 

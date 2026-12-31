@@ -18,8 +18,9 @@ COPY . .
 RUN npm run build -- --configuration production
 
 # --- Test stage (only built on request: docker build --target test frontend) ---
-# Jenkins runs the Angular unit tests here; the normal image build skips this stage
+# Jenkins runs ESLint and the Angular unit tests here; the normal image build skips this stage
 FROM build AS test
+RUN npm run lint
 RUN npm run test:ci
 
 # --- Stage 2: Runtime Environment (Nginx) ---

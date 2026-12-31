@@ -62,22 +62,22 @@ export class RegistrationPaymentComponent implements OnInit {
   selectedConferenceId: number | string | null = null;
   registrationType: 'student' | 'attendee' = 'student';
   prices: PriceList = DEFAULT_PRICES;
-  earlyBird: boolean = false;
-  dietaryRequirements: string = '';
-  registrationPrice: number = 0;
+  earlyBird = false;
+  dietaryRequirements = '';
+  registrationPrice = 0;
 
-  showPaymentModal: boolean = false;
+  showPaymentModal = false;
   currentStep: 1 | 2 | 3 = 1;
   selectedInvoiceId: number | null = null;
-  selectedInvoiceAmount: number = 0;
+  selectedInvoiceAmount = 0;
 
   receiptFile: File | null = null;
-  paymentMethod: string = 'bank_transfer';
+  paymentMethod = 'bank_transfer';
 
-  isLoading: boolean = true;
-  isProcessing: boolean = false;
-  errorMessage: string = '';
-  successMessage: string = '';
+  isLoading = true;
+  isProcessing = false;
+  errorMessage = '';
+  successMessage = '';
 
   constructor(
     private http: HttpClient,
@@ -288,9 +288,6 @@ export class RegistrationPaymentComponent implements OnInit {
       return;
     }
 
-    const user = JSON.parse(currentUser);
-    const userId = user.user_id;
-
     this.isProcessing = true;
 
     const conferenceId = Number(this.selectedConferenceId);
@@ -357,7 +354,7 @@ export class RegistrationPaymentComponent implements OnInit {
             : 'Registration successful. Please proceed with payment.');
           this.cdr.detectChanges();
         },
-        error: (error) => {
+        error: () => {
           this.isProcessing = false;
         }
       });
@@ -420,7 +417,7 @@ export class RegistrationPaymentComponent implements OnInit {
       .subscribe({
         // The server marks the registration paid when it records the payment
         next: () => this.handlePaymentSuccess(),
-        error: (error) => {
+        error: () => {
           this.isProcessing = false;
         }
       });
@@ -586,7 +583,7 @@ export class RegistrationPaymentComponent implements OnInit {
     console.log('=== DATE DEBUG INFO ===');
     console.log('Current invoices:', this.invoices);
 
-    this.invoices.forEach((invoice, index) => {
+    this.invoices.forEach((invoice) => {
       console.log(`Invoice #${invoice.id}:`);
       console.log(`  Conference: ${invoice.conference_name}`);
       console.log(`  Registration date: ${invoice.registration_date}`);

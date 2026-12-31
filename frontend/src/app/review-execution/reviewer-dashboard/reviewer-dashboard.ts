@@ -34,7 +34,7 @@ export class ReviewerDashboardComponent implements OnInit {
 
   papers: ReviewAssignment[] = [];
   displayedColumns = ['paperTitle', 'status', 'dueDate', 'action'];
-  currentUserId: number = 0;
+  currentUserId = 0;
 
   constructor(
     private reviewerService: ReviewerService,

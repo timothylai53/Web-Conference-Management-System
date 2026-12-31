@@ -349,7 +349,7 @@ export class PaperSubmission implements OnInit {
           alert('Please add at least one author');
           return false;
         }
-        for (let author of this.authors) {
+        for (const author of this.authors) {
           if (!author.first_name.trim() || !author.email.trim()) {
             alert('Please fill in author first name and email');
             return false;
@@ -423,7 +423,7 @@ export class PaperSubmission implements OnInit {
       return response.filename; // Return the server-generated filename
     } catch (error) {
       console.error('File upload error:', error);
-      throw new Error('Failed to upload file');
+      throw new Error('Failed to upload file', { cause: error });
     }
   }
 
@@ -471,7 +471,7 @@ export class PaperSubmission implements OnInit {
     try {
       // If this is an amendment, use the amendment endpoint
       if (this.isAmendment && this.amendingPaperId) {
-        await this.submitAmendment(userId);
+        await this.submitAmendment();
         return;
       }
       
@@ -549,7 +549,7 @@ export class PaperSubmission implements OnInit {
     }
   }
 
-  async submitAmendment(userId: number) {
+  async submitAmendment() {
     try {
       // Step 1: Upload new file if provided
       let uploadedFilename = '';

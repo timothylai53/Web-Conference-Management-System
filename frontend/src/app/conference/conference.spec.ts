@@ -6,7 +6,6 @@ import { ConferenceComponent } from './conference';
 import { environment } from '../../environments/environment';
 
 describe('ConferenceComponent', () => {
-  let component: ConferenceComponent;
   let fixture: ComponentFixture<ConferenceComponent>;
   let httpMock: HttpTestingController;
 
@@ -17,7 +16,6 @@ describe('ConferenceComponent', () => {
     }).compileComponents();
 
     fixture = TestBed.createComponent(ConferenceComponent);
-    component = fixture.componentInstance;
     httpMock = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
   });
