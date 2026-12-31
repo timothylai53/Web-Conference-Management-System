@@ -1,5 +1,7 @@
 package com.webcrafters.confease_backend.controller;
 
+import com.webcrafters.confease_backend.security.Ownership;
+import com.webcrafters.confease_backend.security.AuthUser;
 import com.webcrafters.confease_backend.model.Paper;
 import com.webcrafters.confease_backend.repository.PaperRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +20,9 @@ public class PaperController {
     @Autowired
     private PaperRepository paperRepository;
 
+    @Autowired
+    private Ownership ownership;
+
     // Get all papers
     @GetMapping
     public ResponseEntity<List<Paper>> getAllPapers() {
@@ -27,9 +32,10 @@ public class PaperController {
 
     // Get paper by ID
     @GetMapping("/{id}")
-    public ResponseEntity<Paper> getPaperById(@PathVariable Long id) {
+    public ResponseEntity<Paper> getPaperById(@PathVariable Long id, AuthUser currentUser) {
         Optional<Paper> paper = paperRepository.findById(id);
         if (paper.isPresent()) {
+            Ownership.require(ownership.canViewPaper(currentUser, paper.get()));
             return ResponseEntity.ok(paper.get());
         } else {
             return ResponseEntity.notFound().build();
@@ -38,7 +44,10 @@ public class PaperController {
 
     // Create a new paper
     @PostMapping
-    public ResponseEntity<Paper> createPaper(@RequestBody Paper paper) {
+    public ResponseEntity<Paper> createPaper(@RequestBody Paper paper, AuthUser currentUser) {
+        // A new paper always belongs to the caller and starts as Submitted
+        paper.setSubmitted_by(currentUser.userId());
+        paper.setStatus("Submitted");
         Paper savedPaper = paperRepository.save(paper);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedPaper);
     }
@@ -70,8 +79,10 @@ public class PaperController {
 
     // Delete a paper
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deletePaper(@PathVariable Long id) {
-        if (paperRepository.existsById(id)) {
+    public ResponseEntity<Void> deletePaper(@PathVariable Long id, AuthUser currentUser) {
+        Optional<Paper> paper = paperRepository.findById(id);
+        if (paper.isPresent()) {
+            Ownership.require(ownership.ownsPaper(currentUser, paper.get()));
             paperRepository.deleteById(id);
             return ResponseEntity.noContent().build();
         } else {
@@ -81,14 +92,16 @@ public class PaperController {
 
     // Get papers by user ID (author's own papers)
     @GetMapping("/user/{userId}")
-    public ResponseEntity<List<Paper>> getPapersByUserId(@PathVariable Long userId) {
+    public ResponseEntity<List<Paper>> getPapersByUserId(@PathVariable Long userId, AuthUser currentUser) {
+        Ownership.require(currentUser.isSelfOr(userId, AuthUser.CHAIR));
         List<Paper> papers = paperRepository.findBySubmittedBy(userId);
         return ResponseEntity.ok(papers);
     }
 
     // Check if user has any accepted papers
     @GetMapping("/user/{userId}/has-accepted")
-    public ResponseEntity<Boolean> userHasAcceptedPaper(@PathVariable Long userId) {
+    public ResponseEntity<Boolean> userHasAcceptedPaper(@PathVariable Long userId, AuthUser currentUser) {
+        Ownership.require(currentUser.isSelfOr(userId, AuthUser.CHAIR));
         List<Paper> papers = paperRepository.findBySubmittedBy(userId);
         boolean hasAccepted = papers.stream()
                 .anyMatch(paper -> "accepted".equalsIgnoreCase(paper.getStatus()) 
@@ -98,10 +111,11 @@ public class PaperController {
 
     // Amend and resubmit a rejected paper
     @PostMapping("/{id}/amend")
-    public ResponseEntity<Paper> amendPaper(@PathVariable Long id, @RequestBody Paper amendedPaper) {
+    public ResponseEntity<Paper> amendPaper(@PathVariable Long id, @RequestBody Paper amendedPaper, AuthUser currentUser) {
         Optional<Paper> optionalPaper = paperRepository.findById(id);
         if (optionalPaper.isPresent()) {
             Paper paper = optionalPaper.get();
+            Ownership.require(ownership.ownsPaper(currentUser, paper));
             
             // Check if paper is rejected
             if (!"Rejected".equalsIgnoreCase(paper.getStatus())) {

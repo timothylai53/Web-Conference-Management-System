@@ -42,6 +42,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/cmsdb?allowPublicKeyRetrieval=true&useSSL=false
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: root12345
+      # Signs login tokens; set it in a .env file next to this one (see README)
+      APP_AUTH_SECRET: ${APP_AUTH_SECRET:-}
     depends_on:
       db:
         # Wait for the DB to pass the healthcheck before starting the backend

@@ -1,5 +1,7 @@
 package com.webcrafters.confease_backend.controller;
 
+import com.webcrafters.confease_backend.security.Ownership;
+import com.webcrafters.confease_backend.security.AuthUser;
 import com.webcrafters.confease_backend.model.Reviewer;
 import com.webcrafters.confease_backend.model.ReviewAssignment;
 import com.webcrafters.confease_backend.model.Paper;
@@ -26,11 +28,14 @@ public class ReviewerController {
     private final ReviewAssignmentRepository reviewAssignmentRepository;
     private final PaperRepository paperRepository;
     private final UserRepository userRepository;
+    private final Ownership ownership;
 
     public ReviewerController(ReviewerService reviewerService, 
                             ReviewAssignmentRepository reviewAssignmentRepository,
                             PaperRepository paperRepository,
-                            UserRepository userRepository) {
+                            UserRepository userRepository,
+                            Ownership ownership) {
+        this.ownership = ownership;
         this.reviewerService = reviewerService;
         this.reviewAssignmentRepository = reviewAssignmentRepository;
         this.paperRepository = paperRepository;
@@ -91,7 +96,8 @@ public class ReviewerController {
     }
 
     @GetMapping("/{reviewerId}/assignments")
-    public ResponseEntity<List<Map<String, Object>>> getAssignmentsByReviewer(@PathVariable Long reviewerId) {
+    public ResponseEntity<List<Map<String, Object>>> getAssignmentsByReviewer(@PathVariable Long reviewerId, AuthUser currentUser) {
+        Ownership.require(ownership.isReviewer(currentUser, reviewerId));
         List<ReviewAssignment> assignments = reviewAssignmentRepository.findByReviewerId(reviewerId);
         
         List<Map<String, Object>> result = assignments.stream().map(assignment -> {

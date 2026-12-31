@@ -1,5 +1,11 @@
 package com.webcrafters.confease_backend.controller;
 
+import java.util.stream.Collectors;
+import java.util.Set;
+import com.webcrafters.confease_backend.repository.RegistrationRepository;
+import com.webcrafters.confease_backend.model.Registration;
+import com.webcrafters.confease_backend.security.Ownership;
+import com.webcrafters.confease_backend.security.AuthUser;
 import com.webcrafters.confease_backend.model.Payment;
 import com.webcrafters.confease_backend.repository.PaymentRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,18 +24,34 @@ public class PaymentController {
     @Autowired
     private PaymentRepository paymentRepository;
 
+    @Autowired
+    private RegistrationRepository registrationRepository;
+
+    @Autowired
+    private Ownership ownership;
+
     // Get all payments
     @GetMapping
-    public ResponseEntity<List<Payment>> getAllPayments() {
+    // Admin and Chair see every payment; everyone else only payments for their own registrations
+    public ResponseEntity<List<Payment>> getAllPayments(AuthUser currentUser) {
         List<Payment> payments = paymentRepository.findAll();
+        if (!currentUser.hasAnyRole(AuthUser.CHAIR)) {
+            Set<Long> ownRegistrations = registrationRepository.findByUser_id(currentUser.userId()).stream()
+                    .map(Registration::getRegistration_id)
+                    .collect(Collectors.toSet());
+            payments = payments.stream()
+                    .filter(p -> ownRegistrations.contains(p.getRegistration_id()))
+                    .collect(Collectors.toList());
+        }
         return ResponseEntity.ok(payments);
     }
 
     // Get payment by ID
     @GetMapping("/{id}")
-    public ResponseEntity<Payment> getPaymentById(@PathVariable Long id) {
+    public ResponseEntity<Payment> getPaymentById(@PathVariable Long id, AuthUser currentUser) {
         Optional<Payment> payment = paymentRepository.findById(id);
         if (payment.isPresent()) {
+            Ownership.require(ownership.ownsRegistration(currentUser, payment.get().getRegistration_id()));
             return ResponseEntity.ok(payment.get());
         } else {
             return ResponseEntity.notFound().build();
@@ -38,7 +60,8 @@ public class PaymentController {
 
     // Create a new payment
     @PostMapping
-    public ResponseEntity<Payment> createPayment(@RequestBody Payment payment) {
+    public ResponseEntity<Payment> createPayment(@RequestBody Payment payment, AuthUser currentUser) {
+        Ownership.require(ownership.ownsRegistration(currentUser, payment.getRegistration_id()));
         Payment savedPayment = paymentRepository.save(payment);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedPayment);
     }

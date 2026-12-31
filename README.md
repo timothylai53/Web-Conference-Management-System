@@ -175,13 +175,21 @@ docker rm confease-backend confease-frontend
 - API responses never contain `password_hash`; it is accepted in request bodies only.
 - The seed users in `backend/src/main/resources/sql/` still hold plain-text passwords. Each one is replaced with a hash the first time that user logs in, so the demo logins above keep working.
 
+### Logins and access control
+
+- `POST /api/auth/login` returns a signed token next to the user. The frontend keeps it in `localStorage` and `authInterceptor` sends it as `Authorization: Bearer <token>` on every API call.
+- The backend checks the token on every `/api/**` request (`security/AuthInterceptor`). Without a valid token you get **401**; with the wrong role, or someone else's data, **403**. When the frontend gets a 401 it logs out and opens the login page.
+- Who may call what is one table in `security/AccessRules.java`. Browsing conferences, schedules, tracks and keywords, logging in, registering and applying as a reviewer stay public. Anything not listed there is Admin-only.
+- Ownership rules (`security/Ownership.java`): authors only see and change their own papers, registrations and payments; reviewers only see their own assignments and the papers assigned to them; Chair and Admin see everything they manage. The owner of a new paper or registration always comes from the token, never from the request body.
+- Tokens are signed with `APP_AUTH_SECRET` and last 8 hours (`APP_AUTH_TOKEN_HOURS`). Set the secret to a long random value (for Docker, put `APP_AUTH_SECRET=...` in a `.env` file next to `docker-compose.yml`). If it is not set, the backend picks a random one at start-up and everyone has to log in again after a restart.
+
 ### Running the backend unit tests
 
 The API tests (`backend/src/test/java/com/webcrafters/confease_backend/controller/`) use MockMvc with mocked repositories, so they need no database:
 
 ```bash
 cd backend
-./mvnw test -Dtest='*ControllerTest'
+./mvnw test -Dtest='*ControllerTest,*AccessTest,TokenServiceTest,AccessRulesTest'
 ```
 
 ## Screenshots
@@ -239,11 +247,13 @@ The app was hosted on a DigitalOcean droplet (Ubuntu 22.04) with Docker Compose,
 <details>
 <summary>All REST endpoints (27 resources)</summary>
 
+All paths below live under `/api` (for example `http://localhost:8080/api/papers`) and, apart from the public ones listed in [Logins and access control](#logins-and-access-control), need an `Authorization: Bearer <token>` header.
+
 #### 1. Auth
 
 | Operation        | HTTP Method | Endpoint        | URL                               | Description                           |
 |-----------------|------------|----------------|----------------------------------|---------------------------------------|
-| Login           | POST       | /auth/login    | http://localhost:8080/auth/login  | Authenticate a user and return user info (without password) |
+| Login           | POST       | /auth/login    | http://localhost:8080/auth/login  | Authenticate a user and return user info (without password) and a login token |
 | Register        | POST       | /auth/register | http://localhost:8080/auth/register | Register a new user and assign default "Author" role         |
 
 #### 2. Author
@@ -326,11 +336,11 @@ The app was hosted on a DigitalOcean droplet (Ubuntu 22.04) with Docker Compose,
 #### 10. Discussion
 | Operation           | HTTP Method | Endpoint         | URL                              | Description                   |
 |--------------------|------------|----------------|---------------------------------|-------------------------------|
-| Create Discussion   | POST       | /discussion    | http://localhost:8080/discussion | Add a new discussion          |
-| Get All Discussions | GET        | /discussion    | http://localhost:8080/discussion | Retrieve all discussions      |
-| Get Discussion by ID| GET        | /discussion/{id}| http://localhost:8080/discussion/{id} | Retrieve a discussion by ID  |
-| Update Discussion   | PUT        | /discussion/{id}| http://localhost:8080/discussion/{id} | Update an existing discussion |
-| Delete Discussion   | DELETE     | /discussion/{id}| http://localhost:8080/discussion/{id} | Delete a discussion by ID     |
+| Create Discussion   | POST       | /discussions    | http://localhost:8080/api/discussions | Add a new discussion          |
+| Get All Discussions | GET        | /discussions    | http://localhost:8080/api/discussions | Retrieve all discussions      |
+| Get Discussion by ID| GET        | /discussions/{id}| http://localhost:8080/api/discussions/{id} | Retrieve a discussion by ID  |
+| Update Discussion   | PUT        | /discussions/{id}| http://localhost:8080/api/discussions/{id} | Update an existing discussion |
+| Delete Discussion   | DELETE     | /discussions/{id}| http://localhost:8080/api/discussions/{id} | Delete a discussion by ID     |
 
 #### 11. Room
 | Operation       | HTTP Method | Endpoint     | URL                                | Description                    |
@@ -459,8 +469,8 @@ The app was hosted on a DigitalOcean droplet (Ubuntu 22.04) with Docker Compose,
 | Submit Reviewer Application      | POST       | /reviewer-applications/submit    | http://localhost:8080/reviewer-applications/submit | Submit a new reviewer application          |
 | Get All Pending Applications     | GET        | /reviewer-applications/pending   | http://localhost:8080/reviewer-applications/pending | Retrieve all pending applications (Admin only) |
 | Get All Applications             | GET        | /reviewer-applications/all       | http://localhost:8080/reviewer-applications/all | Retrieve all applications (Admin only)     |
-| Approve Application              | POST       | /reviewer-applications/approve/{id} | http://localhost:8080/reviewer-applications/approve/{id}?adminUserId={adminUserId} | Approve a pending application and create user account |
-| Reject Application               | POST       | /reviewer-applications/reject/{id} | http://localhost:8080/reviewer-applications/reject/{id}?adminUserId={adminUserId} | Reject a pending application with reason   |
+| Approve Application              | POST       | /reviewer-applications/approve/{id} | http://localhost:8080/api/reviewer-applications/approve/{id} | Approve a pending application and create user account (the approving admin comes from the token) |
+| Reject Application               | POST       | /reviewer-applications/reject/{id} | http://localhost:8080/api/reviewer-applications/reject/{id} | Reject a pending application with reason   |
 
 #### 24. Review Scores
 

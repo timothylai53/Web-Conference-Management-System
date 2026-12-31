@@ -1,5 +1,7 @@
 package com.webcrafters.confease_backend.controller;
 
+import com.webcrafters.confease_backend.security.Ownership;
+import com.webcrafters.confease_backend.security.AuthUser;
 import com.webcrafters.confease_backend.model.Review;
 import com.webcrafters.confease_backend.model.ReviewAssignment;
 import com.webcrafters.confease_backend.model.Paper;
@@ -28,6 +30,9 @@ public class ReviewController {
     @Autowired
     private PaperRepository paperRepository;
 
+    @Autowired
+    private Ownership ownership;
+
     // Get all reviews
     @GetMapping
     public ResponseEntity<List<Review>> getAllReviews() {
@@ -48,7 +53,8 @@ public class ReviewController {
 
     // Create a new review
     @PostMapping
-    public ResponseEntity<Review> createReview(@RequestBody Review review) {
+    public ResponseEntity<Review> createReview(@RequestBody Review review, AuthUser currentUser) {
+        Ownership.require(ownership.ownsAssignment(currentUser, review.getAssignment_id()));
         Review savedReview = reviewRepository.save(review);
         
         // Update the assignment status to "Completed"
@@ -109,10 +115,12 @@ public class ReviewController {
 
     // Update an existing review
     @PutMapping("/{id}")
-    public ResponseEntity<Review> updateReview(@PathVariable Long id, @RequestBody Review reviewDetails) {
+    public ResponseEntity<Review> updateReview(@PathVariable Long id, @RequestBody Review reviewDetails, AuthUser currentUser) {
         Optional<Review> optionalReview = reviewRepository.findById(id);
         if (optionalReview.isPresent()) {
             Review review = optionalReview.get();
+            Ownership.require(ownership.ownsAssignment(currentUser, review.getAssignment_id()));
+            Ownership.require(ownership.ownsAssignment(currentUser, reviewDetails.getAssignment_id()));
             // Update fields
             review.setAssignment_id(reviewDetails.getAssignment_id());
             review.setReviewer_id(reviewDetails.getReviewer_id());

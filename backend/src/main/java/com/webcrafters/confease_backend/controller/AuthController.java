@@ -1,5 +1,6 @@
 package com.webcrafters.confease_backend.controller;
 
+import com.webcrafters.confease_backend.security.TokenService;
 import com.webcrafters.confease_backend.model.User;
 import com.webcrafters.confease_backend.model.UserRole;
 import com.webcrafters.confease_backend.model.Role;
@@ -33,6 +34,9 @@ public class AuthController {
 
     @Autowired
     private PasswordService passwordService;
+
+    @Autowired
+    private TokenService tokenService;
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody Map<String, String> loginRequest) {
@@ -93,6 +97,7 @@ public class AuthController {
         userMap.put("orcid", user.getOrcid());
         
         response.put("user", userMap);
+        response.put("token", tokenService.issue(user.getUser_id(), roleName));
         return ResponseEntity.ok(response);
     }
 

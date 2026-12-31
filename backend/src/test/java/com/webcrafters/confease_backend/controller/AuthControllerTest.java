@@ -4,6 +4,8 @@ import com.webcrafters.confease_backend.model.User;
 import com.webcrafters.confease_backend.repository.RoleRepository;
 import com.webcrafters.confease_backend.repository.UserRepository;
 import com.webcrafters.confease_backend.repository.UserRoleRepository;
+import com.webcrafters.confease_backend.security.AuthUser;
+import com.webcrafters.confease_backend.security.TokenService;
 import com.webcrafters.confease_backend.service.PasswordService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -27,13 +29,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AuthController.class)
-@Import(PasswordService.class)
+@Import({PasswordService.class, TokenService.class})
 class AuthControllerTest {
 
     private final BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();
 
     @Autowired
     private MockMvc mvc;
+
+    @Autowired
+    private TokenService tokens;
 
     @MockitoBean
     private UserRepository userRepository;
@@ -131,5 +136,21 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"author@test.com\",\"password\":\"anything\"}"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void loginReturnsASignedTokenCarryingTheUsersRole() throws Exception {
+        when(userRepository.findByEmail("author@test.com"))
+                .thenReturn(Optional.of(user(bcrypt.encode("secret123"))));
+        when(userRoleRepository.findByUserId(anyLong())).thenReturn(List.of());
+
+        String body = mvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"author@test.com\",\"password\":\"secret123\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        String token = com.jayway.jsonpath.JsonPath.read(body, "$.token");
+        assertThat(tokens.verify(token)).contains(new AuthUser(7L, "Author"));
     }
 }

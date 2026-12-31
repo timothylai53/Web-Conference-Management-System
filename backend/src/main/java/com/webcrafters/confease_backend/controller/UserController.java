@@ -1,5 +1,7 @@
 package com.webcrafters.confease_backend.controller;
 
+import com.webcrafters.confease_backend.security.Ownership;
+import com.webcrafters.confease_backend.security.AuthUser;
 import com.webcrafters.confease_backend.model.User;
 import com.webcrafters.confease_backend.repository.UserRepository;
 import com.webcrafters.confease_backend.service.PasswordService;
@@ -28,7 +30,8 @@ public class UserController {
 
     // GET /users/{id} — view user by ID
     @GetMapping("/{id}")
-    public ResponseEntity<User> getUserById(@PathVariable Long id) {
+    public ResponseEntity<User> getUserById(@PathVariable Long id, AuthUser currentUser) {
+        Ownership.require(currentUser.isSelfOr(id));
         return userRepository.findById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -48,7 +51,8 @@ public class UserController {
     // page can save without resending the password. Timestamps are never taken from the client.
     @PutMapping("/{id}")
     public ResponseEntity<User> updateUser(
-            @PathVariable Long id, @RequestBody User updatedUser) {
+            @PathVariable Long id, @RequestBody User updatedUser, AuthUser currentUser) {
+        Ownership.require(currentUser.isSelfOr(id));
 
         return userRepository.findById(id)
                 .map(existingUser -> {

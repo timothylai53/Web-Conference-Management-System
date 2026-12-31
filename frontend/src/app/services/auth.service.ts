@@ -19,6 +19,7 @@ export interface User {
   providedIn: 'root'
 })
 export class AuthService {
+  static readonly TOKEN_KEY = 'authToken';
   private readonly API_URL = `${environment.apiUrl}`;
   private currentUserSubject = new BehaviorSubject<User | null>(null);
   public currentUser$ = this.currentUserSubject.asObservable();
@@ -32,12 +33,11 @@ export class AuthService {
   }
 
   login(email: string, password: string): Observable<any> {
-    return this.http.post<{ user: User }>(`${this.API_URL}/auth/login`, { email, password })
+    return this.http.post<{ user: User; token?: string }>(`${this.API_URL}/auth/login`, { email, password })
       .pipe(
         tap(response => {
           if (response && response.user) {
-            localStorage.setItem('currentUser', JSON.stringify(response.user));
-            this.currentUserSubject.next(response.user);
+            this.loginSuccess(response.user, response.token);
           }
         })
       );
@@ -57,6 +57,7 @@ export class AuthService {
 
   logout(): void {
     localStorage.removeItem('currentUser');
+    localStorage.removeItem(AuthService.TOKEN_KEY);
     this.currentUserSubject.next(null);
   }
 
@@ -68,7 +69,15 @@ export class AuthService {
     return this.currentUserSubject.value !== null;
   }
 
-  loginSuccess(user: User): void {
+  // The token from /auth/login is sent with every API call by authInterceptor
+  getToken(): string | null {
+    return localStorage.getItem(AuthService.TOKEN_KEY);
+  }
+
+  loginSuccess(user: User, token?: string): void {
+    if (token) {
+      localStorage.setItem(AuthService.TOKEN_KEY, token);
+    }
     localStorage.setItem('currentUser', JSON.stringify(user));
     this.currentUserSubject.next(user);
   }
