@@ -85,4 +85,8 @@ export class ReviewerDashboardComponent implements OnInit {
   reviewPaper(assignmentId: number): void {
     this.router.navigate(['/review-execution/grading', assignmentId]);
   }
+
+  discussPaper(paperId: number): void {
+    this.router.navigate(['/review-execution/discussion', paperId]);
+  }
 }

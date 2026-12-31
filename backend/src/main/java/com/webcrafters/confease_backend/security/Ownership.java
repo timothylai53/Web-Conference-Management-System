@@ -44,6 +44,16 @@ public class Ownership {
                 .anyMatch(a -> reviewerId.equals(a.getReviewer_id()));
     }
 
+    /** Chair/Admin, or a reviewer assigned to this paper. Authors are left out: it is the reviewers' discussion. */
+    public boolean canDiscussPaper(AuthUser user, Long paperId) {
+        if (user.hasAnyRole(CHAIR)) {
+            return true;
+        }
+        Long reviewerId = reviewerIdOf(user);
+        return reviewerId != null && paperId != null && reviewAssignmentRepository.findByPaperId(paperId).stream()
+                .anyMatch(a -> reviewerId.equals(a.getReviewer_id()));
+    }
+
     public boolean ownsRegistration(AuthUser user, Long registrationId) {
         if (user.isAdmin()) {
             return true;

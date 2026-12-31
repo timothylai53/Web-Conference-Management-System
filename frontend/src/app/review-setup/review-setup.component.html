@@ -136,6 +136,9 @@
             </span>
           </td>
           <td>
+            <a class="btn btn-sm btn-secondary" [routerLink]="['/review-execution/discussion', a.paper_id]">
+              Discussion
+            </a>
             <button class="btn btn-sm btn-danger" (click)="removeAssignment(a.assignment_id)">
               Remove
             </button>

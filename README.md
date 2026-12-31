@@ -423,13 +423,17 @@ All paths below live under `/api` (for example `http://localhost:8080/api/papers
 | Delete Session    | DELETE     | /sessions/{id} | http://localhost:8080/sessions/{id}| Delete a session            |
 
 #### 10. Discussion
+
+The reviewers' private discussion of a paper. Only the Chair (and Admin) and the reviewers assigned to that paper can read or post; authors never see it. The server records who posted and when. In the app it opens from **Discuss** on the reviewer dashboard, or **Discussion** on the review setup page, at `/review-execution/discussion/{paperId}`.
+
 | Operation           | HTTP Method | Endpoint         | URL                              | Description                   |
 |--------------------|------------|----------------|---------------------------------|-------------------------------|
-| Create Discussion   | POST       | /discussions    | http://localhost:8080/api/discussions | Add a new discussion          |
-| Get All Discussions | GET        | /discussions    | http://localhost:8080/api/discussions | Retrieve all discussions      |
-| Get Discussion by ID| GET        | /discussions/{id}| http://localhost:8080/api/discussions/{id} | Retrieve a discussion by ID  |
-| Update Discussion   | PUT        | /discussions/{id}| http://localhost:8080/api/discussions/{id} | Update an existing discussion |
-| Delete Discussion   | DELETE     | /discussions/{id}| http://localhost:8080/api/discussions/{id} | Delete a discussion by ID     |
+| Get a Paper's Thread | GET      | /discussions/paper/{paperId} | http://localhost:8080/api/discussions/paper/{paperId} | Messages for one paper, oldest first, with each poster's name |
+| Post a Message      | POST       | /discussions    | http://localhost:8080/api/discussions | Body `{ "paper_id": 3, "message": "..." }`; empty messages are refused |
+| Get All Discussions | GET        | /discussions    | http://localhost:8080/api/discussions | Every message (Chair/Admin only) |
+| Get Discussion by ID| GET        | /discussions/{id}| http://localhost:8080/api/discussions/{id} | One message |
+| Edit a Message      | PUT        | /discussions/{id}| http://localhost:8080/api/discussions/{id} | Change the text of your own message |
+| Delete a Message    | DELETE     | /discussions/{id}| http://localhost:8080/api/discussions/{id} | Its poster, or the Chair/Admin |
 
 #### 11. Room
 | Operation       | HTTP Method | Endpoint     | URL                                | Description                    |

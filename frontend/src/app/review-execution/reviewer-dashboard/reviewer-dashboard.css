@@ -99,6 +99,17 @@
   box-shadow: var(--shadow-sm);
 }
 
+.btn-secondary {
+  background: white;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  margin-left: 8px;
+}
+
+.btn-secondary:hover {
+  background: #eff6ff;
+}
+
 .btn-primary:hover {
   background: linear-gradient(135deg, var(--primary-hover) 0%, #1e40af 100%);
   box-shadow: var(--shadow-md);
