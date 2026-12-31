@@ -183,8 +183,8 @@ VALUES
 -- ----------------------------
 INSERT INTO payment (registration_id, amount, currency, status, paid_at)
 VALUES
-    (1, 450.00, 'USD', 'paid', '2025-05-01 09:00:00'),
-    (3, 300.00, 'USD', 'paid', '2025-05-03 10:00:00');
+    (1, 450.00, 'MYR', 'paid', '2025-05-01 09:00:00'),
+    (3, 300.00, 'MYR', 'paid', '2025-05-03 10:00:00');
 
 -- ----------------------------
 -- 23. Insert Keyword

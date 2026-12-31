@@ -6,6 +6,7 @@ import { RouterModule } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { FileDownloadService } from '../services/file-download.service';
+import { DEFAULT_PRICES, PriceList, priceFor } from './registration-pricing';
 
 interface Conference {
   conference_id: number;
@@ -19,12 +20,10 @@ interface Registration {
   registration_id: number;
   user_id: number;
   conference_id: number;
-  registration_type: 'student' | 'professional';
+  registration_type: string;
   early_bird: boolean;
-  dietary_requirements: string;
   payment_status: 'pending' | 'paid' | 'cancelled';
-  amount: number;
-  created_at: string;
+  registered_at: string;
 }
 
 interface Payment {
@@ -61,7 +60,8 @@ export class RegistrationPaymentComponent implements OnInit {
   invoices: InvoiceDisplay[] = [];
 
   selectedConferenceId: number | string | null = null;
-  registrationType: 'student' | 'professional' = 'student';
+  registrationType: 'student' | 'attendee' = 'student';
+  prices: PriceList = DEFAULT_PRICES;
   earlyBird: boolean = false;
   dietaryRequirements: string = '';
   registrationPrice: number = 0;
@@ -86,7 +86,15 @@ export class RegistrationPaymentComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.registrationPrice = this.registrationType === 'student' ? 100 : 250;
+    this.calculatePrice();
+    this.http.get<PriceList>(`${this.API_BASE_URL}/registrations/prices`).subscribe({
+      next: (prices) => {
+        this.prices = prices;
+        this.calculatePrice();
+        this.cdr.detectChanges();
+      },
+      error: () => console.warn('Using default prices')
+    });
     this.loadAllData();
   }
 
@@ -176,23 +184,15 @@ export class RegistrationPaymentComponent implements OnInit {
         status = 'paid';
       }
 
-      let amount = 0;
-      if (payment?.amount) {
-        amount = payment.amount;
-      } else if (reg.amount) {
-        amount = reg.amount;
-      } else {
-        const isStudent = reg.registration_type === 'student';
-        const baseAmount = isStudent ? 100 : 250;
-        amount = reg.early_bird ? baseAmount - 30 : baseAmount;
-      }
+      // What was paid, or what the server will charge
+      const amount = payment?.amount ?? priceFor(this.prices, reg.registration_type, reg.early_bird);
 
       let registrationDate = new Date();
       let paymentDate = null;
 
-      if (reg.created_at) {
+      if (reg.registered_at) {
         try {
-          registrationDate = new Date(reg.created_at);
+          registrationDate = new Date(reg.registered_at);
           if (isNaN(registrationDate.getTime())) {
             registrationDate = new Date();
           }
@@ -242,8 +242,7 @@ export class RegistrationPaymentComponent implements OnInit {
   }
 
   calculatePrice(): void {
-    let basePrice = this.registrationType === 'student' ? 100 : 250;
-    this.registrationPrice = this.earlyBird ? basePrice - 30 : basePrice;
+    this.registrationPrice = priceFor(this.prices, this.registrationType, this.earlyBird);
   }
 
   onConferenceSelect(): void {
@@ -308,15 +307,11 @@ export class RegistrationPaymentComponent implements OnInit {
 
     const conferenceTitle = selectedConference.title;
 
+    // The server sets the owner, date, payment status and whether early bird applies
     const registrationData = {
-      user_id: userId,  // Add user_id to registration
       conference_id: conferenceId,
       registration_type: this.registrationType,
-      early_bird: this.earlyBird,
-      dietary_requirements: this.dietaryRequirements,
-      payment_status: 'pending',
-      amount: this.registrationPrice,
-      created_at: new Date().toISOString()
+      early_bird: this.earlyBird
     };
 
     console.log('Sending to backend:', registrationData);
@@ -333,12 +328,14 @@ export class RegistrationPaymentComponent implements OnInit {
       .subscribe({
         next: (response) => {
           console.log('✅ Registration successful:', response);
+          const amount = priceFor(this.prices, response.registration_type, response.early_bird);
+          const earlyBirdRefused = this.earlyBird && !response.early_bird;
 
           const newInvoice: InvoiceDisplay = {
             id: response.registration_id,
             conference_name: conferenceTitle,
             status: 'pending',
-            amount: this.registrationPrice,
+            amount: amount,
             receipt: null,
             registration_date: this.formatDate(new Date()),
             payment_date: null,
@@ -347,7 +344,7 @@ export class RegistrationPaymentComponent implements OnInit {
 
           this.invoices.unshift(newInvoice);
           this.selectedInvoiceId = response.registration_id;
-          this.selectedInvoiceAmount = this.registrationPrice;
+          this.selectedInvoiceAmount = amount;
 
           this.receiptFile = null;
           this.paymentMethod = 'bank_transfer';
@@ -355,7 +352,9 @@ export class RegistrationPaymentComponent implements OnInit {
           this.currentStep = 2;
           this.showPaymentModal = true;
           this.isProcessing = false;
-          this.showSuccess('Registration successful. Please proceed with payment.');
+          this.showSuccess(earlyBirdRefused
+            ? `Registration successful. Early bird is only for registrations ${this.prices.earlyBirdDays} days before the conference, so the full fee applies.`
+            : 'Registration successful. Please proceed with payment.');
           this.cdr.detectChanges();
         },
         error: (error) => {
@@ -391,12 +390,9 @@ export class RegistrationPaymentComponent implements OnInit {
       return;
     }
 
-    const invoice = this.invoices[invoiceIndex];
-    const paymentAmount = invoice.amount;
-
     // Store the receipt first; the payment keeps the server's file name
     this.files.upload(this.receiptFile).subscribe({
-      next: (storedName) => this.recordPayment(paymentAmount, storedName),
+      next: (storedName) => this.recordPayment(storedName),
       error: (error: HttpErrorResponse) => {
         this.showError(error.error?.error || 'Receipt upload failed. Use a PDF, JPG or PNG file.');
         this.isProcessing = false;
@@ -404,10 +400,9 @@ export class RegistrationPaymentComponent implements OnInit {
     });
   }
 
-  private recordPayment(paymentAmount: number, receiptFile: string): void {
+  private recordPayment(receiptFile: string): void {
     const paymentData = {
       registration_id: this.selectedInvoiceId,
-      amount: paymentAmount,
       payment_method: this.paymentMethod,
       receipt_file: receiptFile,
       paid_at: new Date().toISOString()
@@ -423,28 +418,8 @@ export class RegistrationPaymentComponent implements OnInit {
         })
       )
       .subscribe({
-        next: (paymentResponse) => {
-          // Update registration status
-          this.http.put(`${this.API_BASE_URL}/registrations/${this.selectedInvoiceId}`, {
-            payment_status: 'paid'
-          }).pipe(
-            catchError((error) => {
-              console.error('Status update error:', error);
-              // Continue anyway - payment was successful
-              return throwError(() => error);
-            })
-          ).subscribe({
-            next: () => {
-              // Success path
-              this.handlePaymentSuccess();
-            },
-            error: () => {
-              // Even if status update fails, payment was recorded
-              // Just reload data silently
-              this.handlePaymentSuccess();
-            }
-          });
-        },
+        // The server marks the registration paid when it records the payment
+        next: () => this.handlePaymentSuccess(),
         error: (error) => {
           this.isProcessing = false;
         }

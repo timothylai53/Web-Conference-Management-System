@@ -1,3 +1,6 @@
 
 # Files users upload (papers, receipts); never commit them
 backend/uploads/
+
+# AspectJ weaver crash dumps
+ajcore.*.txt

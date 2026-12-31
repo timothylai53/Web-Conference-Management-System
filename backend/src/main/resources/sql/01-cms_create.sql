@@ -339,7 +339,7 @@ CREATE TABLE payment (
                          payment_id BIGINT PRIMARY KEY AUTO_INCREMENT,
                          registration_id BIGINT NOT NULL,
                          amount DECIMAL(10,2),
-                         currency VARCHAR(10) DEFAULT 'USD',
+                         currency VARCHAR(10) DEFAULT 'MYR',
                          receipt_file VARCHAR(255),
                          status ENUM('pending','paid','failed') DEFAULT 'pending',
                          paid_at TIMESTAMP NULL,

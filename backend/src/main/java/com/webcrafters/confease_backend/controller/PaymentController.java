@@ -8,6 +8,7 @@ import com.webcrafters.confease_backend.security.Ownership;
 import com.webcrafters.confease_backend.security.AuthUser;
 import com.webcrafters.confease_backend.model.Payment;
 import com.webcrafters.confease_backend.repository.PaymentRepository;
+import com.webcrafters.confease_backend.service.RegistrationPricing;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,6 +30,9 @@ public class PaymentController {
 
     @Autowired
     private Ownership ownership;
+
+    @Autowired
+    private RegistrationPricing pricing;
 
     // Get all payments
     @GetMapping
@@ -62,7 +66,25 @@ public class PaymentController {
     @PostMapping
     public ResponseEntity<Payment> createPayment(@RequestBody Payment payment, AuthUser currentUser) {
         Ownership.require(ownership.ownsRegistration(currentUser, payment.getRegistration_id()));
+        Registration registration = registrationRepository.findById(payment.getRegistration_id()).orElse(null);
+        if (registration == null) {
+            return ResponseEntity.notFound().build();
+        }
+        if ("paid".equals(registration.getPayment_status())) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+        }
+
+        // The amount is never taken from the request
+        payment.setAmount(pricing.amountFor(registration));
+        payment.setCurrency(RegistrationPricing.CURRENCY);
+        payment.setStatus("paid");
+        if (payment.getPaid_at() == null) {
+            payment.setPaid_at(new java.sql.Timestamp(System.currentTimeMillis()));
+        }
         Payment savedPayment = paymentRepository.save(payment);
+
+        registration.setPayment_status("paid");
+        registrationRepository.save(registration);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedPayment);
     }
 

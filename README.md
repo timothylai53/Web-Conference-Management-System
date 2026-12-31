@@ -201,6 +201,19 @@ Statuses are MySQL ENUMs, and MySQL rejects any other value. Use the shared cons
 
 The backend constants are in `model/Status.java` and the frontend ones in `src/app/shared/status.ts`. The entity setters convert older spellings ("Under Review", "Completed", "Accepted") to these values. The frontend shows them with `statusLabel()` and compares them with `isStatus()`. When every reviewer of a paper has finished, the majority recommendation decides accepted or rejected; a tie leaves the paper under review for the Chair.
 
+### Registration fees
+
+The backend decides the fee (`service/RegistrationPricing.java`); the page only shows it, using `GET /api/registrations/prices`.
+
+| Registration type | Fee |
+|---|---|
+| `student` | RM 100 |
+| `attendee` (shown as "Professional") or `author` | RM 250 |
+| Early bird (registered at least 30 days before the conference's `start_date`) | RM 30 off |
+
+- When you register, the server sets you as the owner, the date (`registered_at`) and `pending` status. It also decides whether early bird applies.
+- `POST /api/payments` ignores any amount in the request. It charges the fee above in MYR, marks the registration `paid` and refuses a second payment (409). Only the Chair or Admin can change a payment status by hand.
+
 ### Running the backend unit tests
 
 The API tests (`backend/src/test/java/com/webcrafters/confease_backend/controller/`) use MockMvc with mocked repositories, so they need no database:
