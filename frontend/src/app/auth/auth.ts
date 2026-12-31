@@ -67,7 +67,7 @@ export class AuthComponent {
           if (user && (user.email || user.user_id)) {
 
             // Save login state
-            this.authService.loginSuccess(user);
+            this.authService.loginSuccess(user, res?.token);
 
             // Role-based redirect
             const role = user.role;

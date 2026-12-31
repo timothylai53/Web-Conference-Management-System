@@ -68,7 +68,6 @@ export class AdminDashboard implements OnInit {
     this.http.post(
       `${environment.apiUrl}/reviewer-applications/approve/${appId}`,
       null,
-      { params: { adminUserId: currentUser.user_id.toString() } }
     ).subscribe({
       next: (response: any) => {
         alert(response.message);
@@ -93,7 +92,6 @@ export class AdminDashboard implements OnInit {
     this.http.post(
       `${environment.apiUrl}/reviewer-applications/reject/${appId}`,
       { reason },
-      { params: { adminUserId: currentUser.user_id.toString() } }
     ).subscribe({
       next: (response: any) => {
         alert(response.message);

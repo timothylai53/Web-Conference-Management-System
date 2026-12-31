@@ -30,4 +30,16 @@ describe('AuthService', () => {
     expect(req.request.method).toBe('POST');
     req.flush({ user: { user_id: 1, first_name: 'A', last_name: 'B', email: 'author@test.com' } });
   });
+
+  it('keeps the login token until logout', () => {
+    service.login('author@test.com', 'secret').subscribe();
+    httpMock.expectOne(`${environment.apiUrl}/auth/login`)
+      .flush({ user: { user_id: 1, first_name: 'A', last_name: 'B', email: 'author@test.com' }, token: 'abc.def' });
+
+    expect(service.getToken()).toBe('abc.def');
+
+    service.logout();
+    expect(service.getToken()).toBeNull();
+    expect(localStorage.getItem('authToken')).toBeNull();
+  });
 });

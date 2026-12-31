@@ -1,5 +1,6 @@
 package com.webcrafters.confease_backend.controller;
 
+import com.webcrafters.confease_backend.security.AuthUser;
 import com.webcrafters.confease_backend.model.*;
 import com.webcrafters.confease_backend.repository.*;
 import com.webcrafters.confease_backend.service.PasswordService;
@@ -96,7 +97,7 @@ public class ReviewerApplicationController {
     @PostMapping("/approve/{id}")
     public ResponseEntity<?> approveApplication(
             @PathVariable Long id,
-            @RequestParam Long adminUserId) {
+            AuthUser currentUser) {
         try {
             Optional<ReviewerApplication> appOpt = applicationRepository.findById(id);
             if (!appOpt.isPresent()) {
@@ -149,7 +150,7 @@ public class ReviewerApplicationController {
             // Update application status
             app.setStatus(ReviewerApplication.ApplicationStatus.approved);
             app.setReviewed_at(LocalDateTime.now());
-            app.setReviewed_by(adminUserId);
+            app.setReviewed_by(currentUser.userId());
             applicationRepository.save(app);
 
             return ResponseEntity.ok(Map.of(
@@ -167,8 +168,8 @@ public class ReviewerApplicationController {
     @PostMapping("/reject/{id}")
     public ResponseEntity<?> rejectApplication(
             @PathVariable Long id,
-            @RequestParam Long adminUserId,
-            @RequestBody Map<String, String> body) {
+            @RequestBody Map<String, String> body,
+            AuthUser currentUser) {
         try {
             Optional<ReviewerApplication> appOpt = applicationRepository.findById(id);
             if (!appOpt.isPresent()) {
@@ -185,7 +186,7 @@ public class ReviewerApplicationController {
 
             app.setStatus(ReviewerApplication.ApplicationStatus.rejected);
             app.setReviewed_at(LocalDateTime.now());
-            app.setReviewed_by(adminUserId);
+            app.setReviewed_by(currentUser.userId());
             app.setRejection_reason(body.get("reason"));
             applicationRepository.save(app);
 

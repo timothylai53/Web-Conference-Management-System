@@ -1,5 +1,7 @@
 package com.webcrafters.confease_backend.controller;
 
+import com.webcrafters.confease_backend.security.Ownership;
+import com.webcrafters.confease_backend.security.AuthUser;
 import com.webcrafters.confease_backend.model.ReviewAssignment;
 import com.webcrafters.confease_backend.repository.ReviewAssignmentRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +20,9 @@ public class ReviewAssignmentController {
     @Autowired
     private ReviewAssignmentRepository reviewAssignmentRepository;
 
+    @Autowired
+    private Ownership ownership;
+
     // Get all review assignments
     @GetMapping
     public ResponseEntity<List<ReviewAssignment>> getAllReviewAssignments() {
@@ -27,7 +32,8 @@ public class ReviewAssignmentController {
 
     // Get review assignment by ID
     @GetMapping("/{id}")
-    public ResponseEntity<ReviewAssignment> getReviewAssignmentById(@PathVariable Long id) {
+    public ResponseEntity<ReviewAssignment> getReviewAssignmentById(@PathVariable Long id, AuthUser currentUser) {
+        Ownership.require(ownership.ownsAssignment(currentUser, id));
         Optional<ReviewAssignment> assignment = reviewAssignmentRepository.findById(id);
         if (assignment.isPresent()) {
             return ResponseEntity.ok(assignment.get());
@@ -38,7 +44,8 @@ public class ReviewAssignmentController {
 
     // Get review assignments by reviewer ID
     @GetMapping("/reviewer/{reviewerId}")
-    public ResponseEntity<List<ReviewAssignment>> getReviewAssignmentsByReviewer(@PathVariable Long reviewerId) {
+    public ResponseEntity<List<ReviewAssignment>> getReviewAssignmentsByReviewer(@PathVariable Long reviewerId, AuthUser currentUser) {
+        Ownership.require(ownership.isReviewer(currentUser, reviewerId));
         List<ReviewAssignment> assignments = reviewAssignmentRepository.findByReviewerId(reviewerId);
         return ResponseEntity.ok(assignments);
     }

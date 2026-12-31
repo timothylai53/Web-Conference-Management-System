@@ -2,6 +2,7 @@ package com.webcrafters.confease_backend.controller;
 
 import com.webcrafters.confease_backend.model.User;
 import com.webcrafters.confease_backend.repository.UserRepository;
+import com.webcrafters.confease_backend.security.TokenService;
 import com.webcrafters.confease_backend.service.PasswordService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -25,7 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(UserController.class)
-@Import(PasswordService.class)
+@Import({PasswordService.class, TokenService.class})
 class UserControllerTest {
 
     private static final Timestamp CREATED = Timestamp.valueOf("2025-01-01 10:00:00");
@@ -35,8 +36,15 @@ class UserControllerTest {
     @Autowired
     private MockMvc mvc;
 
+    @Autowired
+    private TokenService tokens;
+
     @MockitoBean
     private UserRepository userRepository;
+
+    private String as(long userId, String role) {
+        return "Bearer " + tokens.issue(userId, role);
+    }
 
     private User existingUser() {
         User u = new User();
@@ -54,7 +62,7 @@ class UserControllerTest {
     void listingUsersNeverIncludesPasswords() throws Exception {
         when(userRepository.findAll()).thenReturn(List.of(existingUser()));
 
-        mvc.perform(get("/api/users"))
+        mvc.perform(get("/api/users").header("Authorization", as(1, "Admin")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].email").value("author@test.com"))
                 .andExpect(jsonPath("$[0].password_hash").doesNotExist());
@@ -64,7 +72,7 @@ class UserControllerTest {
     void gettingOneUserNeverIncludesThePassword() throws Exception {
         when(userRepository.findById(7L)).thenReturn(Optional.of(existingUser()));
 
-        mvc.perform(get("/api/users/7"))
+        mvc.perform(get("/api/users/7").header("Authorization", as(7, "Author")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.password_hash").doesNotExist());
     }
@@ -77,7 +85,7 @@ class UserControllerTest {
         when(userRepository.findById(7L)).thenReturn(Optional.of(existing));
         when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        mvc.perform(put("/api/users/7")
+        mvc.perform(put("/api/users/7").header("Authorization", as(7, "Author"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"user_id\":7,\"email\":\"author@test.com\",\"first_name\":\"New\","
                                 + "\"last_name\":\"Name\",\"affiliation\":\"UUM\",\"role\":\"Author\"}"))
@@ -98,7 +106,7 @@ class UserControllerTest {
         when(userRepository.findById(7L)).thenReturn(Optional.of(existingUser()));
         when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        mvc.perform(put("/api/users/7")
+        mvc.perform(put("/api/users/7").header("Authorization", as(7, "Author"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"password_hash\":\"newSecret456\"}"))
                 .andExpect(status().isOk());
@@ -112,7 +120,7 @@ class UserControllerTest {
     void creatingAUserStoresAHash() throws Exception {
         when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        mvc.perform(post("/api/users")
+        mvc.perform(post("/api/users").header("Authorization", as(1, "Admin"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"x@test.com\",\"password_hash\":\"secret123\"}"))
                 .andExpect(status().isOk())
@@ -121,5 +129,55 @@ class UserControllerTest {
         ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(saved.capture());
         assertThat(bcrypt.matches("secret123", saved.getValue().getPassword_hash())).isTrue();
+    }
+
+    @Test
+    void listingUsersWithoutLoggingInIsRejected() throws Exception {
+        mvc.perform(get("/api/users")).andExpect(status().isUnauthorized());
+        verify(userRepository, never()).findAll();
+    }
+
+    @Test
+    void listingUsersWithAForgedTokenIsRejected() throws Exception {
+        mvc.perform(get("/api/users").header("Authorization", "Bearer abc.def"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void listingUsersIsForAdminsOnly() throws Exception {
+        mvc.perform(get("/api/users").header("Authorization", as(7, "Author")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/users").header("Authorization", as(2, "Chair")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void aUserCannotReadSomeoneElsesProfile() throws Exception {
+        when(userRepository.findById(7L)).thenReturn(Optional.of(existingUser()));
+
+        mvc.perform(get("/api/users/7").header("Authorization", as(8, "Author")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void aUserCannotChangeSomeoneElsesProfile() throws Exception {
+        when(userRepository.findById(7L)).thenReturn(Optional.of(existingUser()));
+
+        mvc.perform(put("/api/users/7").header("Authorization", as(8, "Author"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password_hash\":\"hijacked\"}"))
+                .andExpect(status().isForbidden());
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void anAdminCanChangeAnyProfile() throws Exception {
+        when(userRepository.findById(7L)).thenReturn(Optional.of(existingUser()));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        mvc.perform(put("/api/users/7").header("Authorization", as(1, "Admin"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"first_name\":\"Fixed\"}"))
+                .andExpect(status().isOk());
     }
 }
