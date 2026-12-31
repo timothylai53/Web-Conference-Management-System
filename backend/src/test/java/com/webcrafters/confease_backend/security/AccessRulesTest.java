@@ -90,6 +90,12 @@ class AccessRulesTest {
         assertThat(check("POST", "/api/registrations", AUTHOR)).isEqualTo(ALLOW);
         assertThat(check("GET", "/api/payments", AUTHOR)).isEqualTo(ALLOW);
         assertThat(check("POST", "/api/files/upload", AUTHOR)).isEqualTo(ALLOW);
+        assertThat(check("GET", "/api/files/abc.pdf", AUTHOR)).isEqualTo(ALLOW);
+    }
+
+    @Test
+    void uploadedFilesAreNotPublic() {
+        assertThat(check("GET", "/api/files/abc.pdf", null)).isEqualTo(UNAUTHENTICATED);
     }
 
     @Test

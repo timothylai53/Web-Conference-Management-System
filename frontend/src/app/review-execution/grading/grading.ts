@@ -10,6 +10,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { environment } from '../../../environments/environment';
+import { FileDownloadService } from '../../services/file-download.service';
 
 @Component({
   standalone: true,
@@ -64,7 +65,8 @@ export class GradingComponent implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    private http: HttpClient
+    private http: HttpClient,
+    private files: FileDownloadService
   ) {}
 
   ngOnInit(): void {
@@ -91,11 +93,12 @@ export class GradingComponent implements OnInit {
   // =====================
   // FILE DOWNLOAD
   // =====================
-  getFileDownloadUrl(): string {
-    if (this.paper && this.paper.submission_file) {
-      return `${environment.apiUrl}/files/${this.paper.submission_file}`;
+  downloadPaper(): void {
+    if (this.paper?.submission_file) {
+      this.files.save(this.paper.submission_file).subscribe({
+        error: () => alert('Could not download the paper.')
+      });
     }
-    return '';
   }
 
   // =====================

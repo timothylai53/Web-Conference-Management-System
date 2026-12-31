@@ -12,4 +12,7 @@ import java.util.List;
 public interface PaperRepository extends JpaRepository<Paper, Long> {
     @Query("SELECT p FROM Paper p WHERE p.submitted_by = :userId")
     List<Paper> findBySubmittedBy(@Param("userId") Long userId);
+
+    @Query("SELECT p FROM Paper p WHERE p.submission_file = :filename")
+    List<Paper> findBySubmissionFile(@Param("filename") String filename);
 }

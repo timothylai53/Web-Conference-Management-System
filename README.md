@@ -183,6 +183,12 @@ docker rm confease-backend confease-frontend
 - Ownership rules (`security/Ownership.java`): authors only see and change their own papers, registrations and payments; reviewers only see their own assignments and the papers assigned to them; Chair and Admin see everything they manage. The owner of a new paper or registration always comes from the token, never from the request body.
 - Tokens are signed with `APP_AUTH_SECRET` and last 8 hours (`APP_AUTH_TOKEN_HOURS`). Set the secret to a long random value (for Docker, put `APP_AUTH_SECRET=...` in a `.env` file next to `docker-compose.yml`). If it is not set, the backend picks a random one at start-up and everyone has to log in again after a restart.
 
+### Uploaded files
+
+- Papers must be PDFs; payment receipts can be PDF, PNG or JPEG. The backend checks the file's first bytes, not its name, and stores it under a random name in `backend/uploads/` (`APP_UPLOAD_DIR` changes the folder).
+- Files are not public. The frontend downloads them through `FileDownloadService`, which sends the login token, so a plain link to `/api/files/...` will not work.
+- `backend/uploads/` is git-ignored; uploaded papers and receipts never go into the repository.
+
 ### Running the backend unit tests
 
 The API tests (`backend/src/test/java/com/webcrafters/confease_backend/controller/`) use MockMvc with mocked repositories, so they need no database:
@@ -375,9 +381,9 @@ All paths below live under `/api` (for example `http://localhost:8080/api/papers
 
 | Operation      | HTTP Method | Endpoint         | URL                                 | Description                     |
 |---------------|------------|-----------------|------------------------------------|---------------------------------|
-| Upload File    | POST       | /files/upload   | http://localhost:8080/files/upload | Upload a file (PDF, DOC, etc.) |
-| Serve File     | GET        | /files/{filename}| http://localhost:8080/files/{filename} | Serve/download a file by filename |
-| Delete File    | DELETE     | /files/{filename}| http://localhost:8080/files/{filename} | Delete a file                  |
+| Upload File    | POST       | /files/upload   | http://localhost:8080/api/files/upload | Upload a PDF, PNG or JPEG (checked by content); returns the stored file name |
+| Serve File     | GET        | /files/{filename}| http://localhost:8080/api/files/{filename} | Download a file: paper files for the owner, Chair and assigned reviewers; receipts for the registration owner and Chair; anything else Admin only |
+| Delete File    | DELETE     | /files/{filename}| http://localhost:8080/api/files/{filename} | Delete a file (owner of the paper or registration it belongs to, or Admin) |
 
 #### 15. Keywords
 

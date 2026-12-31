@@ -1,0 +1,3 @@
+
+# Files users upload (papers, receipts); never commit them
+backend/uploads/

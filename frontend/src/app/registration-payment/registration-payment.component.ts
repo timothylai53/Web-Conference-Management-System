@@ -5,6 +5,7 @@ import { HttpClient, HttpClientModule, HttpErrorResponse } from '@angular/common
 import { RouterModule } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { FileDownloadService } from '../services/file-download.service';
 
 interface Conference {
   conference_id: number;
@@ -80,7 +81,8 @@ export class RegistrationPaymentComponent implements OnInit {
 
   constructor(
     private http: HttpClient,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private files: FileDownloadService
   ) {}
 
   ngOnInit(): void {
@@ -391,13 +393,23 @@ export class RegistrationPaymentComponent implements OnInit {
 
     const invoice = this.invoices[invoiceIndex];
     const paymentAmount = invoice.amount;
-    const conferenceTitle = invoice.conference_name;
 
+    // Store the receipt first; the payment keeps the server's file name
+    this.files.upload(this.receiptFile).subscribe({
+      next: (storedName) => this.recordPayment(paymentAmount, storedName),
+      error: (error: HttpErrorResponse) => {
+        this.showError(error.error?.error || 'Receipt upload failed. Use a PDF, JPG or PNG file.');
+        this.isProcessing = false;
+      }
+    });
+  }
+
+  private recordPayment(paymentAmount: number, receiptFile: string): void {
     const paymentData = {
       registration_id: this.selectedInvoiceId,
       amount: paymentAmount,
       payment_method: this.paymentMethod,
-      receipt_file: this.receiptFile.name,
+      receipt_file: receiptFile,
       paid_at: new Date().toISOString()
     };
 
@@ -480,36 +492,13 @@ export class RegistrationPaymentComponent implements OnInit {
     this.resetForm();
   }
 
+  // Downloads the receipt the user uploaded with their payment
   downloadReceipt(receiptFileName: string): void {
-    if (receiptFileName === 'submitted' || receiptFileName) {
-      const invoice = this.invoices.find(i => i.id === this.selectedInvoiceId);
-      if (!invoice) return;
-
-      const receiptContent = `
-        Conference Registration Receipt
-        ===============================
-        Registration ID: #${invoice.id}
-        Conference: ${invoice.conference_name}
-        Amount: ${this.formatCurrency(invoice.amount)}
-        Status: ${invoice.status}
-        Payment Date: ${invoice.payment_date || 'N/A'}
-        Registration Date: ${invoice.registration_date}
-
-        Thank you for your registration!
-      `;
-
-      const blob = new Blob([receiptContent], { type: 'text/plain' });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `receipt-${invoice.id}.txt`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
-
-      this.showSuccess('Receipt download started.');
-    }
+    this.files.save(receiptFileName).subscribe({
+      next: () => this.showSuccess('Receipt download started.'),
+      // Payments made before receipts were stored only kept the original file name
+      error: () => this.showError('This receipt file is not available.')
+    });
   }
 
   getStatusBadgeClass(status: string): string {

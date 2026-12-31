@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { PaperSubmissionService, Paper as PaperAPI, Track, Keyword, Author } from './paper-submission.service';
+import { FileDownloadService } from '../services/file-download.service';
 
 // Angular Material imports
 import { MatCardModule } from '@angular/material/card';
@@ -127,8 +128,18 @@ export class PaperSubmission implements OnInit {
 
   constructor(
     private paperService: PaperSubmissionService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private files: FileDownloadService
   ) {}
+
+  downloadSubmission(filename: string): void {
+    this.files.save(filename).subscribe({
+      error: () => {
+        this.errorMessage = 'Could not download the file.';
+        this.cdr.detectChanges();
+      }
+    });
+  }
 
   ngOnInit() {
     console.log('[ngOnInit] Paper Submission component initialized');
@@ -385,10 +396,15 @@ export class PaperSubmission implements OnInit {
         this.errorMessage = 'File size exceeds 10MB limit';
         return;
       }
+      // The server only accepts real PDFs
+      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+        this.errorMessage = 'Please upload your paper as a PDF';
+        return;
+      }
       
       this.fileInfo.submission_file = file;
       this.uploadedFileName = file.name;
-      this.fileInfo.file_type = file.type.includes('pdf') ? 'PDF' : 'DOC';
+      this.fileInfo.file_type = 'PDF';
       this.errorMessage = '';
     }
   }
