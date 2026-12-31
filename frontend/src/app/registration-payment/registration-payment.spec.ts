@@ -1,21 +1,58 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { RegistrationPaymentComponent } from './registration-payment.component';
+import { environment } from '../../environments/environment';
 
 describe('RegistrationPaymentComponent', () => {
   let component: RegistrationPaymentComponent;
   let fixture: ComponentFixture<RegistrationPaymentComponent>;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
+    localStorage.clear();
+    localStorage.setItem('currentUser', JSON.stringify({ user_id: 8 }));
     await TestBed.configureTestingModule({
-      declarations: [RegistrationPaymentComponent]
+      imports: [RegistrationPaymentComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
     }).compileComponents();
 
     fixture = TestBed.createComponent(RegistrationPaymentComponent);
     component = fixture.componentInstance;
+    httpMock = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('shows the fees from the server', () => {
+    httpMock.expectOne(`${environment.apiUrl}/registrations/prices`).flush({
+      currency: 'MYR', student: 120, attendee: 300, author: 300, earlyBirdDiscount: 40, earlyBirdDays: 30
+    });
+
+    component.registrationType = 'attendee';
+    component.earlyBird = true;
+    component.calculatePrice();
+
+    expect(component.registrationPrice).toBe(260);
+  });
+
+  it('lists the user\'s registrations with what was paid', () => {
+    httpMock.expectOne(`${environment.apiUrl}/registrations/prices`).flush({
+      currency: 'MYR', student: 100, attendee: 250, author: 250, earlyBirdDiscount: 30, earlyBirdDays: 30
+    });
+    httpMock.expectOne(`${environment.apiUrl}/conferences`).flush([{ conference_id: 1, title: 'Smart Computing 2025' }]);
+    httpMock.expectOne(`${environment.apiUrl}/registrations/user/8`).flush([{
+      registration_id: 4, user_id: 8, conference_id: 1, registration_type: 'attendee',
+      early_bird: false, payment_status: 'paid', registered_at: '2026-12-31T06:22:01Z'
+    }]);
+    httpMock.expectOne(`${environment.apiUrl}/payments`).flush([{
+      payment_id: 3, registration_id: 4, amount: 250, receipt_file: 'r.pdf', payment_method: 'bank_transfer', paid_at: '2026-12-31T06:22:18Z'
+    }]);
+
+    expect(component.invoices.length).toBe(1);
+    expect(component.invoices[0].conference_name).toBe('Smart Computing 2025');
+    expect(component.invoices[0].amount).toBe(250);
+    expect(component.invoices[0].status).toBe('paid');
+    expect(component.invoices[0].receipt).toBe('r.pdf');
   });
 });

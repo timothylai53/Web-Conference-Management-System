@@ -17,6 +17,11 @@ COPY . .
 # Execute the build command (generates the 'dist' folder)
 RUN npm run build -- --configuration production
 
+# --- Test stage (only built on request: docker build --target test frontend) ---
+# Jenkins runs the Angular unit tests here; the normal image build skips this stage
+FROM build AS test
+RUN npm run test:ci
+
 # --- Stage 2: Runtime Environment (Nginx) ---
 # Use a lightweight Nginx image to serve the static assets
 FROM nginx:alpine

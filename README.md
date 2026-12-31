@@ -46,14 +46,25 @@ The pipeline runs on every push to the `testing` branch.
 | ------------------ | ------------------------------------------------- | --------- |
 | Checkout SCM       | Pulls the latest code from GitHub.                | ✅ Success |
 | Cleanup            | Wipes old Docker containers and volumes.          | ✅ Success |
-| Build Backend      | Packages Spring Boot into a production-ready JAR. | ✅ Success |
+| Build Backend      | Runs the backend unit tests, then packages the JAR. | ✅ Success |
+| Frontend Tests & Build | Builds the `test` stage of `frontend/Dockerfile`: production build plus the Angular unit tests. | (new) |
 | Deploy             | Spins up the full stack for testing.              | ✅ Success |
-| Test               | Runs Playwright E2E automation scripts.           | ✅ Success |
+| Test               | Runs the Playwright E2E tests (`./mvnw test -Pe2e`). | ✅ Success |
 | Push to Docker Hub | Tags and pushes images (v1.0.0 & build-93).       | ✅ Success |
 
 #### 2. Automated E2E Testing (Playwright + Allure)
 
-We prioritize system-level reliability. Instead of basic unit tests, we use Playwright to simulate real user journeys.
+Unit tests run first and stop the pipeline if any fail; the Playwright tests then simulate real user journeys against the deployed stack.
+
+Running the tests yourself:
+
+| What | Command | Needs |
+|------|---------|-------|
+| Backend unit tests | `cd backend && ./mvnw test` | nothing else running |
+| Backend E2E (Playwright) | `cd backend && ./mvnw test -Pe2e` | the full stack up (`docker-compose up -d`) |
+| Frontend unit tests | `cd frontend && npm run test:ci` | nothing else running |
+
+The E2E classes live in `backend/src/test/java/.../e2e/` and are skipped by a plain `mvn test`; the `e2e` Maven profile turns them on.
 
 | Metric           | Details                                           |
 |-----------------|--------------------------------------------------|
