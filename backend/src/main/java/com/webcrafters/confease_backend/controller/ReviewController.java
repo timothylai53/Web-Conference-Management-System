@@ -5,6 +5,7 @@ import com.webcrafters.confease_backend.security.AuthUser;
 import com.webcrafters.confease_backend.model.Review;
 import com.webcrafters.confease_backend.model.ReviewAssignment;
 import com.webcrafters.confease_backend.model.Paper;
+import com.webcrafters.confease_backend.model.Status;
 import com.webcrafters.confease_backend.repository.ReviewRepository;
 import com.webcrafters.confease_backend.repository.ReviewAssignmentRepository;
 import com.webcrafters.confease_backend.repository.PaperRepository;
@@ -57,13 +58,13 @@ public class ReviewController {
         Ownership.require(ownership.ownsAssignment(currentUser, review.getAssignment_id()));
         Review savedReview = reviewRepository.save(review);
         
-        // Update the assignment status to "Completed"
+        // Mark the assignment reviewed
         Long paperId = null;
         if (savedReview.getAssignment_id() != null) {
             Optional<ReviewAssignment> assignmentOpt = reviewAssignmentRepository.findById(savedReview.getAssignment_id());
             if (assignmentOpt.isPresent()) {
                 ReviewAssignment assignment = assignmentOpt.get();
-                assignment.setStatus("Completed");
+                assignment.setStatus(Status.Assignment.REVIEWED);
                 reviewAssignmentRepository.save(assignment);
                 paperId = assignment.getPaper_id();
             }
@@ -73,7 +74,7 @@ public class ReviewController {
         if (paperId != null) {
             List<ReviewAssignment> paperAssignments = reviewAssignmentRepository.findByPaperId(paperId);
             boolean allCompleted = paperAssignments.stream()
-                .allMatch(a -> "Completed".equals(a.getStatus()));
+                .allMatch(a -> Status.Assignment.REVIEWED.equals(a.getStatus()));
             
             if (allCompleted && !paperAssignments.isEmpty()) {
                 Optional<Paper> paperOpt = paperRepository.findById(paperId);
@@ -89,20 +90,20 @@ public class ReviewController {
                     
                     // Count accepted vs rejected recommendations
                     long acceptedCount = paperReviews.stream()
-                        .filter(r -> "Accepted".equalsIgnoreCase(r.getRecommendation()))
+                        .filter(r -> Status.Recommendation.ACCEPT.equals(r.getRecommendation()))
                         .count();
                     long rejectedCount = paperReviews.stream()
-                        .filter(r -> "Rejected".equalsIgnoreCase(r.getRecommendation()))
+                        .filter(r -> Status.Recommendation.REJECT.equals(r.getRecommendation()))
                         .count();
                     
                     // Set paper status based on majority decision
                     if (acceptedCount > rejectedCount) {
-                        paper.setStatus("Accepted");
+                        paper.setStatus(Status.Paper.ACCEPTED);
                     } else if (rejectedCount > acceptedCount) {
-                        paper.setStatus("Rejected");
+                        paper.setStatus(Status.Paper.REJECTED);
                     } else {
-                        // Tie - default to Reviewed for program chair decision
-                        paper.setStatus("Reviewed");
+                        // Tie: stays under review for the Chair to decide
+                        paper.setStatus(Status.Paper.UNDER_REVIEW);
                     }
                     
                     paperRepository.save(paper);

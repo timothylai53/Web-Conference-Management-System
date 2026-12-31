@@ -189,6 +189,18 @@ docker rm confease-backend confease-frontend
 - Files are not public. The frontend downloads them through `FileDownloadService`, which sends the login token, so a plain link to `/api/files/...` will not work.
 - `backend/uploads/` is git-ignored; uploaded papers and receipts never go into the repository.
 
+### Status values
+
+Statuses are MySQL ENUMs, and MySQL rejects any other value. Use the shared constants instead of typing strings:
+
+| Column | Values | Backend | Frontend |
+|---|---|---|---|
+| `paper.status` | `submitted`, `under_review`, `accepted`, `rejected` | `Status.Paper` | `PaperStatus` |
+| `review_assignment.status` | `pending`, `reviewed`, `conflict` | `Status.Assignment` | `AssignmentStatus` |
+| `review.recommendation` | `accept`, `minor_revision`, `major_revision`, `reject` | `Status.Recommendation` | `Recommendation` |
+
+The backend constants are in `model/Status.java` and the frontend ones in `src/app/shared/status.ts`. The entity setters convert older spellings ("Under Review", "Completed", "Accepted") to these values. The frontend shows them with `statusLabel()` and compares them with `isStatus()`. When every reviewer of a paper has finished, the majority recommendation decides accepted or rejected; a tie leaves the paper under review for the Chair.
+
 ### Running the backend unit tests
 
 The API tests (`backend/src/test/java/com/webcrafters/confease_backend/controller/`) use MockMvc with mocked repositories, so they need no database:

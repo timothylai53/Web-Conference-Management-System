@@ -57,7 +57,7 @@
           <th mat-header-cell *matHeaderCellDef style="text-align: center;">Status</th>
           <td mat-cell *matCellDef="let paper" style="text-align: center;">
             <span class="status-badge" [ngClass]="getStatusClass(paper.status)">
-              {{ paper.status }}
+              {{ statusLabel(paper.status) }}
             </span>
           </td>
         </ng-container>
@@ -90,11 +90,11 @@
                 <mat-icon>delete</mat-icon>
               </button>
               <button mat-icon-button class="action-btn upload" (click)="uploadCameraReady(paper.paper_id)" 
-                      *ngIf="paper.status === 'Accepted'" matTooltip="Upload Camera-Ready">
+                      *ngIf="isStatus(paper.status, PaperStatus.ACCEPTED)" matTooltip="Upload Camera-Ready">
                 <mat-icon>upload</mat-icon>
               </button>
               <button mat-icon-button class="action-btn amend" (click)="showAmendWizard(paper)" 
-                      *ngIf="paper.status === 'Rejected'" matTooltip="Amend & Resubmit">
+                      *ngIf="isStatus(paper.status, PaperStatus.REJECTED)" matTooltip="Amend & Resubmit">
                 <mat-icon>edit</mat-icon>
               </button>
             </div>
@@ -379,7 +379,7 @@
           <div class="paper-title-section">
             <h1 class="paper-title">{{ selectedPaper.title }}</h1>
             <mat-chip [class]="getStatusClass(selectedPaper.status)" class="status-chip-large">
-              {{ selectedPaper.status }}
+              {{ statusLabel(selectedPaper.status) }}
             </mat-chip>
           </div>
 
@@ -472,7 +472,7 @@
               Withdraw Paper
             </button>
             <button mat-raised-button color="accent" (click)="uploadCameraReady(selectedPaper.paper_id)"
-                    *ngIf="selectedPaper.status === 'Accepted'">
+                    *ngIf="isStatus(selectedPaper.status, PaperStatus.ACCEPTED)">
               <mat-icon>upload</mat-icon>
               Upload Camera-Ready Version
             </button>

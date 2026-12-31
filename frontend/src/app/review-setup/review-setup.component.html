@@ -23,11 +23,10 @@
             <td>{{ p.title }}</td>
             <td>
               <span class="badge" [ngClass]="{
-                'badge-success': p.status === 'Submitted',
-                'badge-info': p.status === 'Under Review',
-                'badge-warning': p.status === 'Pending'
+                'badge-success': isStatus(p.status, PaperStatus.SUBMITTED),
+                'badge-info': isStatus(p.status, PaperStatus.UNDER_REVIEW)
               }">
-                {{ p.status }}
+                {{ statusLabel(p.status) }}
               </span>
             </td>
             <td>{{ p.submitted_at | date:'short' }}</td>
@@ -129,11 +128,11 @@
           <td>{{ a.due_date | date:'short' }}</td>
           <td>
             <span class="badge" [ngClass]="{
-              'badge-warning': a.status === 'Pending',
-              'badge-success': a.status === 'Completed',
-              'badge-info': a.status === 'In Progress'
+              'badge-warning': isStatus(a.status, AssignmentStatus.PENDING),
+              'badge-success': isStatus(a.status, AssignmentStatus.REVIEWED),
+              'badge-danger': isStatus(a.status, AssignmentStatus.CONFLICT)
             }">
-              {{ a.status }}
+              {{ statusLabel(a.status) }}
             </span>
           </td>
           <td>

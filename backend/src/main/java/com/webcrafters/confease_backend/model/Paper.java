@@ -53,7 +53,7 @@ public class Paper {
     public void setPlagiarism_score(Double plagiarism_score) { this.plagiarism_score = plagiarism_score; }
 
     public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
+    public void setStatus(String status) { this.status = Status.normalise(status); }
 
     public Long getSubmitted_by() { return submitted_by; }
     public void setSubmitted_by(Long submitted_by) { this.submitted_by = submitted_by; }

@@ -3,6 +3,7 @@ package com.webcrafters.confease_backend.controller;
 import com.webcrafters.confease_backend.security.Ownership;
 import com.webcrafters.confease_backend.security.AuthUser;
 import com.webcrafters.confease_backend.model.Paper;
+import com.webcrafters.confease_backend.model.Status;
 import com.webcrafters.confease_backend.repository.PaperRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -47,7 +48,7 @@ public class PaperController {
     public ResponseEntity<Paper> createPaper(@RequestBody Paper paper, AuthUser currentUser) {
         // A new paper always belongs to the caller and starts as Submitted
         paper.setSubmitted_by(currentUser.userId());
-        paper.setStatus("Submitted");
+        paper.setStatus(Status.Paper.SUBMITTED);
         Paper savedPaper = paperRepository.save(paper);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedPaper);
     }
@@ -58,16 +59,16 @@ public class PaperController {
         Optional<Paper> optionalPaper = paperRepository.findById(id);
         if (optionalPaper.isPresent()) {
             Paper paper = optionalPaper.get();
-            // Update fields
-            paper.setTrack_id(paperDetails.getTrack_id());
-            paper.setTitle(paperDetails.getTitle());
-            paper.setAbstractText(paperDetails.getAbstractText());
-            paper.setSubmission_file(paperDetails.getSubmission_file());
-            paper.setFile_type(paperDetails.getFile_type());
-            paper.setVersion(paperDetails.getVersion());
-            paper.setPlagiarism_score(paperDetails.getPlagiarism_score());
-            paper.setStatus(paperDetails.getStatus());
-            paper.setSubmitted_by(paperDetails.getSubmitted_by());
+            // Partial update: fields left out of the request keep their value.
+            // The author (submitted_by) never changes here.
+            if (paperDetails.getTrack_id() != null) paper.setTrack_id(paperDetails.getTrack_id());
+            if (paperDetails.getTitle() != null) paper.setTitle(paperDetails.getTitle());
+            if (paperDetails.getAbstractText() != null) paper.setAbstractText(paperDetails.getAbstractText());
+            if (paperDetails.getSubmission_file() != null) paper.setSubmission_file(paperDetails.getSubmission_file());
+            if (paperDetails.getFile_type() != null) paper.setFile_type(paperDetails.getFile_type());
+            if (paperDetails.getVersion() != null) paper.setVersion(paperDetails.getVersion());
+            if (paperDetails.getPlagiarism_score() != null) paper.setPlagiarism_score(paperDetails.getPlagiarism_score());
+            if (paperDetails.getStatus() != null) paper.setStatus(paperDetails.getStatus());
             // Note: submitted_at and last_updated are typically not updated manually, as they are timestamps
 
             Paper updatedPaper = paperRepository.save(paper);
@@ -104,8 +105,7 @@ public class PaperController {
         Ownership.require(currentUser.isSelfOr(userId, AuthUser.CHAIR));
         List<Paper> papers = paperRepository.findBySubmittedBy(userId);
         boolean hasAccepted = papers.stream()
-                .anyMatch(paper -> "accepted".equalsIgnoreCase(paper.getStatus()) 
-                                || "reviewed".equalsIgnoreCase(paper.getStatus()));
+                .anyMatch(paper -> Status.Paper.ACCEPTED.equals(paper.getStatus()));
         return ResponseEntity.ok(hasAccepted);
     }
 
@@ -118,7 +118,7 @@ public class PaperController {
             Ownership.require(ownership.ownsPaper(currentUser, paper));
             
             // Check if paper is rejected
-            if (!"Rejected".equalsIgnoreCase(paper.getStatus())) {
+            if (!Status.Paper.REJECTED.equals(paper.getStatus())) {
                 return ResponseEntity.badRequest().build();
             }
             
@@ -133,7 +133,7 @@ public class PaperController {
             paper.setVersion(paper.getVersion() != null ? paper.getVersion() + 1 : 2);
             
             // Reset status to Submitted for re-review
-            paper.setStatus("Submitted");
+            paper.setStatus(Status.Paper.SUBMITTED);
             
             // Update last_updated timestamp (handled automatically by database)
             

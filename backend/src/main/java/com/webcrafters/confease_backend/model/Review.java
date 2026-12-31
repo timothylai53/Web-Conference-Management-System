@@ -44,7 +44,7 @@ public class Review {
     public void setComments_to_chair(String comments_to_chair) { this.comments_to_chair = comments_to_chair; }
 
     public String getRecommendation() { return recommendation; }
-    public void setRecommendation(String recommendation) { this.recommendation = recommendation; }
+    public void setRecommendation(String recommendation) { this.recommendation = Status.recommendation(recommendation); }
 
     public Integer getRound_number() { return round_number; }
     public void setRound_number(Integer round_number) { this.round_number = round_number; }
