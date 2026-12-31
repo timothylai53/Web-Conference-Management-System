@@ -142,8 +142,8 @@
                 <h3 class="step-title">Select Conference</h3>
                 
                 <div class="form-group">
-                  <label>Conference *</label>
-                  <select class="form-control" [(ngModel)]="paperInfo.conference_id" name="conference_id" required>
+                  <label for="paper-conference-id">Conference *</label>
+                  <select id="paper-conference-id" class="form-control" [(ngModel)]="paperInfo.conference_id" name="conference_id" required>
                     <option [value]="0">Select a conference</option>
                     <option *ngFor="let conf of conferences" [value]="conf.conference_id">
                       {{ conf.title }} - {{ conf.location }} ({{ conf.date | date:'mediumDate' }})
@@ -168,13 +168,13 @@
                 <h3 class="step-title">Paper Information</h3>
                 
                 <div class="form-group">
-                  <label>Title *</label>
-                  <input type="text" class="form-control" [(ngModel)]="paperInfo.title" placeholder="Enter paper title" required>
+                  <label for="paper-title">Title *</label>
+                  <input id="paper-title" type="text" class="form-control" [(ngModel)]="paperInfo.title" placeholder="Enter paper title" required>
                 </div>
 
                 <div class="form-group">
-                  <label>Track *</label>
-                  <select class="form-control" [(ngModel)]="paperInfo.track_id" required>
+                  <label for="paper-track-id">Track *</label>
+                  <select id="paper-track-id" class="form-control" [(ngModel)]="paperInfo.track_id" required>
                     <option [value]="0">Select a track</option>
                     <option *ngFor="let track of tracks" [value]="track.track_id">
                       {{ track.name }}
@@ -183,8 +183,8 @@
                 </div>
 
                 <div class="form-group">
-                  <label>Abstract *</label>
-                  <textarea class="form-control" [(ngModel)]="paperInfo.abstractText" rows="8" 
+                  <label for="paper-abstractText">Abstract *</label>
+                  <textarea id="paper-abstractText" class="form-control" [(ngModel)]="paperInfo.abstractText" rows="8" 
                             placeholder="Enter paper abstract (minimum 100 words)" required>
                   </textarea>
                 </div>
@@ -211,24 +211,24 @@
 
                   <div class="form-row">
                     <div class="form-group">
-                      <label>First Name *</label>
-                      <input type="text" class="form-control" [(ngModel)]="author.first_name" required>
+                      <label [attr.for]="'paper-first-name-' + i">First Name *</label>
+                      <input [id]="'paper-first-name-' + i" type="text" class="form-control" [(ngModel)]="author.first_name" required>
                     </div>
 
                     <div class="form-group">
-                      <label>Last Name *</label>
-                      <input type="text" class="form-control" [(ngModel)]="author.last_name" required>
+                      <label [attr.for]="'paper-last-name-' + i">Last Name *</label>
+                      <input [id]="'paper-last-name-' + i" type="text" class="form-control" [(ngModel)]="author.last_name" required>
                     </div>
                   </div>
 
                   <div class="form-group">
-                    <label>Email *</label>
-                    <input type="email" class="form-control" [(ngModel)]="author.email" required>
+                    <label [attr.for]="'paper-email-' + i">Email *</label>
+                    <input [id]="'paper-email-' + i" type="email" class="form-control" [(ngModel)]="author.email" required>
                   </div>
 
                   <div class="form-group">
-                    <label>Affiliation</label>
-                    <input type="text" class="form-control" [(ngModel)]="author.affiliation" placeholder="University/Organization">
+                    <label [attr.for]="'paper-affiliation-' + i">Affiliation</label>
+                    <input [id]="'paper-affiliation-' + i" type="text" class="form-control" [(ngModel)]="author.affiliation" placeholder="University/Organization">
                   </div>
 
                   <div class="checkbox-group">
@@ -275,16 +275,16 @@
 
                 <div class="form-row simple-form">
                   <div class="form-group">
-                    <label>File Type</label>
-                    <select [(ngModel)]="fileInfo.file_type" class="form-control">
+                    <label for="paper-file-type">File Type</label>
+                    <select id="paper-file-type" [(ngModel)]="fileInfo.file_type" class="form-control">
                       <option value="PDF">PDF</option>
                       <option value="DOC">DOC/DOCX</option>
                     </select>
                   </div>
 
                   <div class="form-group">
-                    <label>Version</label>
-                    <input type="number" [(ngModel)]="fileInfo.version" min="1" class="form-control" placeholder="1">
+                    <label for="paper-version">Version</label>
+                    <input id="paper-version" type="number" [(ngModel)]="fileInfo.version" min="1" class="form-control" placeholder="1">
                   </div>
                 </div>
 
@@ -303,8 +303,8 @@
                 <div class="keyword-card">
                   <div class="add-keyword">
                     <div class="form-group keyword-input">
-                      <label>Add Keyword</label>
-                      <input type="text" [(ngModel)]="newKeyword" 
+                      <label for="paper-newKeyword">Add Keyword</label>
+                      <input id="paper-newKeyword" type="text" [(ngModel)]="newKeyword" 
                              class="form-control"
                              placeholder="Type and press Enter" 
                              (keyup.enter)="addKeyword()">
@@ -338,7 +338,7 @@
                       <span *ngFor="let keyword of availableKeywords"
                             [class.selected]="selectedKeywords.includes(keyword)"
                             class="keyword-chip"
-                            (click)="toggleKeyword(keyword)">
+                            role="button" tabindex="0" [attr.aria-pressed]="selectedKeywords.includes(keyword)" (click)="toggleKeyword(keyword)" (keydown.enter)="toggleKeyword(keyword)">
                         {{ keyword }}
                       </span>
                     </div>
@@ -396,21 +396,21 @@
               <div class="info-grid">
                 <div class="info-item">
                   <div class="info-content">
-                    <label>Paper ID</label>
+                    <span>Paper ID</span>
                     <span>{{ selectedPaper.paper_id }}</span>
                   </div>
                 </div>
                 
                 <div class="info-item">
                   <div class="info-content">
-                    <label>Track</label>
+                    <span>Track</span>
                     <span>{{ selectedPaper.trackName }}</span>
                   </div>
                 </div>
 
                 <div class="info-item">
                   <div class="info-content">
-                    <label>Version</label>
+                    <span>Version</span>
                     <span>{{ selectedPaper.version || 1 }}</span>
                   </div>
                 </div>
@@ -452,13 +452,13 @@
               <div class="timeline">
                 <div class="timeline-item">
                   <div class="timeline-content">
-                    <label>Submitted</label>
+                    <span>Submitted</span>
                     <span>{{ selectedPaper.submitted_at ? (selectedPaper.submitted_at | date:'full') : 'N/A' }}</span>
                   </div>
                 </div>
                 <div class="timeline-item">
                   <div class="timeline-content">
-                    <label>Last Updated</label>
+                    <span>Last Updated</span>
                     <span>{{ selectedPaper.last_updated ? (selectedPaper.last_updated | date:'full') : 'N/A' }}</span>
                   </div>
                 </div>

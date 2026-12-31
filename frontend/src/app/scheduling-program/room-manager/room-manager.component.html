@@ -17,8 +17,8 @@
     <form (ngSubmit)="saveRoom()" class="session-form">
       <div class="form-row">
         <div class="form-group">
-          <label>Room Name *</label>
-          <input
+          <label for="room-name">Room Name *</label>
+          <input id="room-name"
             type="text"
             [(ngModel)]="room.name"
             name="name"
@@ -29,8 +29,8 @@
         </div>
 
         <div class="form-group">
-          <label>Capacity *</label>
-          <input
+          <label for="room-capacity">Capacity *</label>
+          <input id="room-capacity"
             type="number"
             [(ngModel)]="room.capacity"
             name="capacity"
@@ -43,8 +43,8 @@
       </div>
 
       <div class="form-group">
-        <label>Location *</label>
-        <input
+        <label for="room-location">Location *</label>
+        <input id="room-location"
           type="text"
           [(ngModel)]="room.location"
           name="location"

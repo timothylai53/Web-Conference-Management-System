@@ -606,7 +606,7 @@ select.form-control {
   filter: grayscale(40%);
 }
 
-.empty-state h3 {
+.empty-state h2 {
   font-size: 1.25rem;
   color: var(--text-main);
   margin: 0 0 8px 0;

@@ -13,9 +13,9 @@
     <form (ngSubmit)="trackForm.form.valid && onSubmit()" #trackForm="ngForm" novalidate>
 
       <div class="form-group">
-        <label>Belongs to Conference <span class="required">*</span></label>
+        <label for="track-conference-id">Belongs to Conference <span class="required">*</span></label>
 
-        <select [(ngModel)]="track.conference_id"
+        <select id="track-conference-id" [(ngModel)]="track.conference_id"
                 name="conference_id"
                 required
                 class="form-control"
@@ -45,9 +45,9 @@
       <br>
 
       <div class="form-group">
-        <label>Track Name <span class="required">*</span></label>
+        <label for="track-name">Track Name <span class="required">*</span></label>
 
-        <input type="text"
+        <input id="track-name" type="text"
                [(ngModel)]="track.name"
                name="name"
                required
@@ -65,8 +65,8 @@
       <br>
 
       <div class="form-group">
-        <label>Description</label>
-        <textarea [(ngModel)]="track.description"
+        <label for="track-description">Description</label>
+        <textarea id="track-description" [(ngModel)]="track.description"
                   name="description"
                   rows="4"
                   placeholder="Describe the topics covered in this track..."

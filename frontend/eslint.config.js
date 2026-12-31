@@ -48,10 +48,6 @@ module.exports = defineConfig([
     rules: {
       // *ngIf/*ngFor still work; move to @if/@for when a page is touched
       "@angular-eslint/template/prefer-control-flow": "warn",
-      // Accessibility findings are listed as warnings until every page is fixed
-      "@angular-eslint/template/label-has-associated-control": "warn",
-      "@angular-eslint/template/click-events-have-key-events": "warn",
-      "@angular-eslint/template/interactive-supports-focus": "warn",
     },
   }
 ]);

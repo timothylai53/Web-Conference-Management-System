@@ -27,4 +27,42 @@ describe('ConferenceComponent', () => {
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Smart Computing 2025');
   });
+
+  describe('details dialog', () => {
+    const page = () => fixture.nativeElement as HTMLElement;
+
+    beforeEach(() => {
+      httpMock.expectOne(`${environment.apiUrl}/conferences`)
+        .flush([{ conference_id: 1, title: 'Smart Computing 2025', status: 'upcoming' }]);
+      fixture.detectChanges();
+    });
+
+    it('opens from the keyboard', () => {
+      const title = page().querySelector('.conf-title') as HTMLElement;
+      expect(title.getAttribute('tabindex')).toBe('0');
+      title.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      fixture.detectChanges();
+      expect(page().querySelector('[role="dialog"]')).not.toBeNull();
+    });
+
+    it('stays open when clicking inside and closes on the backdrop or Escape', () => {
+      (page().querySelector('.conf-title') as HTMLElement).click();
+      fixture.detectChanges();
+
+      (page().querySelector('[role="dialog"]') as HTMLElement).click();
+      fixture.detectChanges();
+      expect(page().querySelector('[role="dialog"]')).not.toBeNull();
+
+      (page().querySelector('[role="dialog"]') as HTMLElement)
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+      expect(page().querySelector('[role="dialog"]')).toBeNull();
+
+      (page().querySelector('.conf-title') as HTMLElement).click();
+      fixture.detectChanges();
+      (page().querySelector('.modal-backdrop') as HTMLElement).click();
+      fixture.detectChanges();
+      expect(page().querySelector('[role="dialog"]')).toBeNull();
+    });
+  });
 });

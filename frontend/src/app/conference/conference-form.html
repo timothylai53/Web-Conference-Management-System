@@ -20,8 +20,8 @@
 
         <div class="form-grid">
           <div class="form-group col-span-2">
-            <label>Conference Title <span class="required">*</span></label>
-            <input type="text"
+            <label for="conf-title">Conference Title <span class="required">*</span></label>
+            <input id="conf-title" type="text"
                    [(ngModel)]="conference.title"
                    name="title"
                    required
@@ -37,8 +37,8 @@
           </div>
 
           <div class="form-group">
-            <label>Acronym <span class="required">*</span></label>
-            <input type="text"
+            <label for="conf-acronym">Acronym <span class="required">*</span></label>
+            <input id="conf-acronym" type="text"
                    [(ngModel)]="conference.acronym"
                    name="acronym"
                    required
@@ -54,14 +54,14 @@
           </div>
 
           <div class="form-group">
-            <label>Location</label>
-            <input type="text" [(ngModel)]="conference.location" name="location" placeholder="City, Country" class="form-control">
+            <label for="conf-location">Location</label>
+            <input id="conf-location" type="text" [(ngModel)]="conference.location" name="location" placeholder="City, Country" class="form-control">
           </div>
         </div>
 
         <div class="form-group mt-3">
-          <label>Description</label>
-          <textarea [(ngModel)]="conference.description" name="description" rows="3" class="form-control" placeholder="Brief overview of the event..."></textarea>
+          <label for="conf-description">Description</label>
+          <textarea id="conf-description" [(ngModel)]="conference.description" name="description" rows="3" class="form-control" placeholder="Brief overview of the event..."></textarea>
         </div>
       </section>
 
@@ -70,8 +70,8 @@
 
         <div class="form-grid">
           <div class="form-group">
-            <label>Start Date <span class="required">*</span></label>
-            <input type="date"
+            <label for="conf-start-date">Start Date <span class="required">*</span></label>
+            <input id="conf-start-date" type="date"
                    [(ngModel)]="conference.start_date"
                    name="start_date"
                    required
@@ -86,8 +86,8 @@
           </div>
 
           <div class="form-group">
-            <label>End Date <span class="required">*</span></label>
-            <input type="date"
+            <label for="conf-end-date">End Date <span class="required">*</span></label>
+            <input id="conf-end-date" type="date"
                    [(ngModel)]="conference.end_date"
                    name="end_date"
                    required
@@ -102,8 +102,8 @@
           </div>
 
           <div class="form-group">
-            <label>Current Status</label>
-            <select [(ngModel)]="conference.status" name="status" class="form-control">
+            <label for="conf-status">Current Status</label>
+            <select id="conf-status" [(ngModel)]="conference.status" name="status" class="form-control">
               <option value="upcoming">Upcoming</option>
               <option value="ongoing">Ongoing</option>
               <option value="completed">Completed</option>
@@ -111,8 +111,8 @@
           </div>
 
           <div class="form-group">
-            <label>Website URL</label>
-            <input type="url" [(ngModel)]="conference.website_url" name="website_url" placeholder="https://" class="form-control">
+            <label for="conf-website-url">Website URL</label>
+            <input id="conf-website-url" type="url" [(ngModel)]="conference.website_url" name="website_url" placeholder="https://" class="form-control">
           </div>
         </div>
       </section>
@@ -124,37 +124,37 @@
         <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 20px;">
 
           <div class="form-group">
-            <label>Paper Submission Deadline</label>
-            <input type="date" [(ngModel)]="conference.submission_deadline" name="submission_deadline" class="form-control border-alert">
+            <label for="conf-submission-deadline">Paper Submission Deadline</label>
+            <input id="conf-submission-deadline" type="date" [(ngModel)]="conference.submission_deadline" name="submission_deadline" class="form-control border-alert">
           </div>
 
           <div class="form-group">
-            <label>Late Submission Deadline</label>
-            <input type="date" [(ngModel)]="conference.late_submission_deadline" name="late_submission_deadline" class="form-control">
+            <label for="conf-late-submission-deadline">Late Submission Deadline</label>
+            <input id="conf-late-submission-deadline" type="date" [(ngModel)]="conference.late_submission_deadline" name="late_submission_deadline" class="form-control">
           </div>
 
           <div class="form-group">
-            <label>Review Deadline</label>
+            <label for="conf-review-deadline">Review Deadline</label>
             <small class="text-secondary" style="display:block; margin-bottom:5px;">When reviewers must finish.</small>
-            <input type="date" [(ngModel)]="conference.review_deadline" name="review_deadline" class="form-control">
+            <input id="conf-review-deadline" type="date" [(ngModel)]="conference.review_deadline" name="review_deadline" class="form-control">
           </div>
 
           <div class="form-group">
-            <label>Rebuttal Deadline</label>
+            <label for="conf-rebuttal-deadline">Rebuttal Deadline</label>
             <small class="text-secondary" style="display:block; margin-bottom:5px;">End of author response period.</small>
-            <input type="date" [(ngModel)]="conference.rebuttal_deadline" name="rebuttal_deadline" class="form-control">
+            <input id="conf-rebuttal-deadline" type="date" [(ngModel)]="conference.rebuttal_deadline" name="rebuttal_deadline" class="form-control">
           </div>
 
           <div class="form-group">
-            <label>Camera Ready Deadline</label>
+            <label for="conf-camera-ready-deadline">Camera Ready Deadline</label>
             <small class="text-secondary" style="display:block; margin-bottom:5px;">Final paper due.</small>
-            <input type="date" [(ngModel)]="conference.camera_ready_deadline" name="camera_ready_deadline" class="form-control">
+            <input id="conf-camera-ready-deadline" type="date" [(ngModel)]="conference.camera_ready_deadline" name="camera_ready_deadline" class="form-control">
           </div>
 
           <div class="form-group">
-            <label>Registration Deadline</label>
+            <label for="conf-registration-deadline">Registration Deadline</label>
             <small class="text-secondary" style="display:block; margin-bottom:5px;">Authors must register by.</small>
-            <input type="date" [(ngModel)]="conference.registration_deadline" name="registration_deadline" class="form-control">
+            <input id="conf-registration-deadline" type="date" [(ngModel)]="conference.registration_deadline" name="registration_deadline" class="form-control">
           </div>
 
         </div>

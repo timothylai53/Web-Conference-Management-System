@@ -1,7 +1,7 @@
 <header class="app-header">
   <div class="logo-area">
     <!-- Only clickable when logged in -->
-    <a *ngIf="isLoggedIn" (click)="navigateHome()" class="brand-link" style="cursor: pointer;">
+    <a *ngIf="isLoggedIn" role="link" tabindex="0" (click)="navigateHome()" (keydown.enter)="navigateHome()" class="brand-link" style="cursor: pointer;">
       <div class="brand-icon-wrapper">
         <img src="assets/logo.png" alt="ScholarSync Logo" class="logo-img">
       </div>
