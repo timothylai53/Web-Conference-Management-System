@@ -310,6 +310,10 @@ cd backend
 
 </details>
 
+## Architecture and database
+
+[docs/architecture.md](docs/architecture.md) has diagrams of the system layers, the login and request flow, the database (ER diagram) and the CI pipeline.
+
 ## Deployment architecture
 
 The app was hosted on a DigitalOcean droplet (Ubuntu 22.04) with Docker Compose, using images from Docker Hub and MySQL 8.0. The droplet has since been shut down.
