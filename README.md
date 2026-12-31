@@ -96,6 +96,8 @@ docker-compose up --build -d
 
 Frontend: http://localhost:4200 · Backend: http://localhost:8080
 
+The database is created and seeded from `backend/src/main/resources/sql/` the first time the `mysql_data` volume is created; after that your data is kept across restarts. To start again from the seed data, run `docker-compose down -v` and then `docker-compose up -d`. See [the SQL folder's README](backend/src/main/resources/sql/README.md) for details and for running without Docker.
+
 <details>
 <summary>Running the published images one container at a time</summary>
 

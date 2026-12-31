@@ -2,7 +2,9 @@
 
 ## How It Works
 
-When you run `docker-compose up` for the **first time**, MySQL automatically executes all `.sql` files in the `sql/` folder in **alphabetical order**.
+When you run `docker-compose up` for the **first time**, MySQL automatically executes all `.sql` files in this folder in **alphabetical order**. `docker-compose.yml` mounts this folder (`backend/src/main/resources/sql`) as `/docker-entrypoint-initdb.d` in the `db` container.
+
+The backend does **not** run these scripts when it starts (`spring.sql.init.mode=never`). `01-cms_create.sql` begins with `DROP DATABASE`, so running it on every start would wipe all data.
 
 ### Execution Order:
 1. `00-init.sql` - Info file (documentation)
@@ -10,6 +12,7 @@ When you run `docker-compose up` for the **first time**, MySQL automatically exe
 3. `02-cms_data.sql` - Inserts sample data (users, conferences, papers, etc.)
 4. `03-insert_test_users.sql` - Adds additional test users
 5. `04-add_conference_id_to_paper.sql` - Schema updates/migrations
+6. `05-reviewer_applications.sql` - Reviewer application table
 
 ## Fresh Start Instructions
 
@@ -23,6 +26,8 @@ docker-compose down -v
 docker-compose up -d
 ```
 
+Without Docker (for example a local MySQL), create and seed the database by running the files above in order with the `mysql` client, or start the backend **once** with `SPRING_SQL_INIT_MODE=always`. That wipes `cmsdb` and reloads the seed data; start it normally afterwards so your data is kept.
+
 ## Important Notes
 
 - **SQL files are ONLY executed on first container creation**
@@ -33,7 +38,7 @@ docker-compose up -d
 ## For Team Members
 
 1. Clone the repository
-2. Navigate to `backend/` folder
+2. Stay in the repository root (where `docker-compose.yml` is)
 3. Run: `docker-compose up -d`
 4. Database will be automatically created with all data
 5. No manual SQL execution needed!
@@ -42,7 +47,7 @@ docker-compose up -d
 
 ```bash
 # Connect to database
-docker exec -it assignment-2-webcrafters-db-1 mysql -uroot -proot12345 cmsdb
+docker-compose exec db mysql -uroot -proot12345 cmsdb
 
 # Check tables
 SHOW TABLES;
