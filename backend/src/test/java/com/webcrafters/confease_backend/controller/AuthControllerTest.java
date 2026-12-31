@@ -1,0 +1,135 @@
+package com.webcrafters.confease_backend.controller;
+
+import com.webcrafters.confease_backend.model.User;
+import com.webcrafters.confease_backend.repository.RoleRepository;
+import com.webcrafters.confease_backend.repository.UserRepository;
+import com.webcrafters.confease_backend.repository.UserRoleRepository;
+import com.webcrafters.confease_backend.service.PasswordService;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(AuthController.class)
+@Import(PasswordService.class)
+class AuthControllerTest {
+
+    private final BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();
+
+    @Autowired
+    private MockMvc mvc;
+
+    @MockitoBean
+    private UserRepository userRepository;
+
+    @MockitoBean
+    private UserRoleRepository userRoleRepository;
+
+    @MockitoBean
+    private RoleRepository roleRepository;
+
+    private User user(String storedPassword) {
+        User u = new User();
+        u.setUser_id(7L);
+        u.setEmail("author@test.com");
+        u.setPassword_hash(storedPassword);
+        return u;
+    }
+
+    @Test
+    void registerStoresABcryptHashNotThePlainPassword() throws Exception {
+        when(userRepository.findByEmail("new@test.com")).thenReturn(Optional.empty());
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(roleRepository.findAll()).thenReturn(List.of());
+
+        mvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"new@test.com\",\"password_hash\":\"secret123\",\"first_name\":\"New\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.password_hash").doesNotExist());
+
+        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(saved.capture());
+        String stored = saved.getValue().getPassword_hash();
+        assertThat(stored).isNotEqualTo("secret123");
+        assertThat(bcrypt.matches("secret123", stored)).isTrue();
+    }
+
+    @Test
+    void registerRejectsAMissingPassword() throws Exception {
+        when(userRepository.findByEmail("new@test.com")).thenReturn(Optional.empty());
+
+        mvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"new@test.com\",\"first_name\":\"New\"}"))
+                .andExpect(status().isBadRequest());
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void loginAcceptsTheRightPasswordForAHashedAccount() throws Exception {
+        when(userRepository.findByEmail("author@test.com"))
+                .thenReturn(Optional.of(user(bcrypt.encode("secret123"))));
+        when(userRoleRepository.findByUserId(anyLong())).thenReturn(List.of());
+
+        mvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"author@test.com\",\"password\":\"secret123\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.user_id").value(7));
+    }
+
+    @Test
+    void loginRejectsTheWrongPasswordForAHashedAccount() throws Exception {
+        when(userRepository.findByEmail("author@test.com"))
+                .thenReturn(Optional.of(user(bcrypt.encode("secret123"))));
+
+        mvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"author@test.com\",\"password\":\"wrong\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void loginWithALegacyPlainTextPasswordWorksOnceAndUpgradesItToAHash() throws Exception {
+        User legacy = user("password123");
+        when(userRepository.findByEmail("author@test.com")).thenReturn(Optional.of(legacy));
+        when(userRoleRepository.findByUserId(anyLong())).thenReturn(List.of());
+
+        mvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"author@test.com\",\"password\":\"password123\"}"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(saved.capture());
+        assertThat(bcrypt.matches("password123", saved.getValue().getPassword_hash())).isTrue();
+    }
+
+    @Test
+    void loginForAnAccountWithNoPasswordReturns401NotACrash() throws Exception {
+        when(userRepository.findByEmail("author@test.com")).thenReturn(Optional.of(user(null)));
+
+        mvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"author@test.com\",\"password\":\"anything\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+}

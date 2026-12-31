@@ -2,6 +2,7 @@ package com.webcrafters.confease_backend.controller;
 
 import com.webcrafters.confease_backend.model.User;
 import com.webcrafters.confease_backend.repository.UserRepository;
+import com.webcrafters.confease_backend.service.PasswordService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -15,6 +16,9 @@ public class UserController {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private PasswordService passwordService;
 
     // GET /users — list all users
     @GetMapping
@@ -33,31 +37,36 @@ public class UserController {
     // POST /users — add a new user
     @PostMapping
     public User createUser(@RequestBody User user) {
+        if (user.getPassword_hash() != null) {
+            user.setPassword_hash(passwordService.hash(user.getPassword_hash()));
+        }
         return userRepository.save(user);
     }
 
     // PUT /users/{id} — update user
+    // Fields left out of the body (null) keep their current value, so the profile
+    // page can save without resending the password. Timestamps are never taken from the client.
     @PutMapping("/{id}")
     public ResponseEntity<User> updateUser(
             @PathVariable Long id, @RequestBody User updatedUser) {
 
         return userRepository.findById(id)
                 .map(existingUser -> {
-                    existingUser.setEmail(updatedUser.getEmail());
-                    existingUser.setPassword_hash(updatedUser.getPassword_hash());
-                    existingUser.setFirst_name(updatedUser.getFirst_name());
-                    existingUser.setLast_name(updatedUser.getLast_name());
-                    existingUser.setAffiliation(updatedUser.getAffiliation());
-                    existingUser.setCountry(updatedUser.getCountry());
-                    existingUser.setCategory(updatedUser.getCategory());
-                    existingUser.setOrcid(updatedUser.getOrcid());
-                    existingUser.setProfile_picture(updatedUser.getProfile_picture());
-                    existingUser.setIs_email_verified(updatedUser.getIs_email_verified());
-                    existingUser.setCreated_at(updatedUser.getCreated_at());
-                    existingUser.setUpdated_at(updatedUser.getUpdated_at());
+                    if (updatedUser.getEmail() != null) existingUser.setEmail(updatedUser.getEmail());
+                    String newPassword = updatedUser.getPassword_hash();
+                    if (newPassword != null && !newPassword.isBlank()) {
+                        existingUser.setPassword_hash(passwordService.hash(newPassword));
+                    }
+                    if (updatedUser.getFirst_name() != null) existingUser.setFirst_name(updatedUser.getFirst_name());
+                    if (updatedUser.getLast_name() != null) existingUser.setLast_name(updatedUser.getLast_name());
+                    if (updatedUser.getAffiliation() != null) existingUser.setAffiliation(updatedUser.getAffiliation());
+                    if (updatedUser.getCountry() != null) existingUser.setCountry(updatedUser.getCountry());
+                    if (updatedUser.getCategory() != null) existingUser.setCategory(updatedUser.getCategory());
+                    if (updatedUser.getOrcid() != null) existingUser.setOrcid(updatedUser.getOrcid());
+                    if (updatedUser.getProfile_picture() != null) existingUser.setProfile_picture(updatedUser.getProfile_picture());
+                    if (updatedUser.getIs_email_verified() != null) existingUser.setIs_email_verified(updatedUser.getIs_email_verified());
 
-                    userRepository.save(existingUser);
-                    return ResponseEntity.ok(existingUser);
+                    return ResponseEntity.ok(userRepository.save(existingUser));
                 })
                 .orElse(ResponseEntity.notFound().build());
     }

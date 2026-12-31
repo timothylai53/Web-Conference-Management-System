@@ -1,5 +1,6 @@
 package com.webcrafters.confease_backend.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
@@ -14,6 +15,8 @@ public class ReviewerApplication {
     private String first_name;
     private String last_name;
     private String email;
+    // Accepted in request bodies, never written into responses
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password_hash;
     private String affiliation;
     private String country;

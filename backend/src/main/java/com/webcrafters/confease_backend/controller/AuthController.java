@@ -6,6 +6,7 @@ import com.webcrafters.confease_backend.model.Role;
 import com.webcrafters.confease_backend.repository.UserRepository;
 import com.webcrafters.confease_backend.repository.UserRoleRepository;
 import com.webcrafters.confease_backend.repository.RoleRepository;
+import com.webcrafters.confease_backend.service.PasswordService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -30,6 +31,9 @@ public class AuthController {
     @Autowired
     private RoleRepository roleRepository;
 
+    @Autowired
+    private PasswordService passwordService;
+
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody Map<String, String> loginRequest) {
         String email = loginRequest.get("email");
@@ -45,10 +49,15 @@ public class AuthController {
 
         User user = userOpt.get();
 
-        // Check password (note: in production, you should use password hashing)
-        if (!user.getPassword_hash().equals(password)) {
+        if (!passwordService.matches(password, user.getPassword_hash())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("message", "Invalid email or password"));
+        }
+
+        // Replace a legacy plain-text password with its hash now that we know it
+        if (passwordService.needsUpgrade(user.getPassword_hash())) {
+            user.setPassword_hash(passwordService.hash(password));
+            userRepository.save(user);
         }
 
         // Get user's role from user_role table
@@ -95,6 +104,13 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(Map.of("message", "Email already registered"));
         }
+
+        String rawPassword = user.getPassword_hash();
+        if (rawPassword == null || rawPassword.isBlank()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("message", "Password is required"));
+        }
+        user.setPassword_hash(passwordService.hash(rawPassword));
 
         // Set default values
         if (user.getIs_email_verified() == null) {

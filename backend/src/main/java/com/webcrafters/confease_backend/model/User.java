@@ -1,5 +1,6 @@
 package com.webcrafters.confease_backend.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import java.sql.Timestamp;
 
@@ -11,6 +12,8 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long user_id;
     private String email;
+    // Accepted in request bodies, never written into responses
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password_hash;
     private String first_name;
     private String last_name;

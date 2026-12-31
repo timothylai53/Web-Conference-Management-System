@@ -1,0 +1,125 @@
+package com.webcrafters.confease_backend.controller;
+
+import com.webcrafters.confease_backend.model.User;
+import com.webcrafters.confease_backend.repository.UserRepository;
+import com.webcrafters.confease_backend.service.PasswordService;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.sql.Timestamp;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(UserController.class)
+@Import(PasswordService.class)
+class UserControllerTest {
+
+    private static final Timestamp CREATED = Timestamp.valueOf("2025-01-01 10:00:00");
+
+    private final BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();
+
+    @Autowired
+    private MockMvc mvc;
+
+    @MockitoBean
+    private UserRepository userRepository;
+
+    private User existingUser() {
+        User u = new User();
+        u.setUser_id(7L);
+        u.setEmail("author@test.com");
+        u.setPassword_hash(bcrypt.encode("secret123"));
+        u.setFirst_name("Old");
+        u.setLast_name("Name");
+        u.setIs_email_verified(true);
+        u.setCreated_at(CREATED);
+        return u;
+    }
+
+    @Test
+    void listingUsersNeverIncludesPasswords() throws Exception {
+        when(userRepository.findAll()).thenReturn(List.of(existingUser()));
+
+        mvc.perform(get("/api/users"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].email").value("author@test.com"))
+                .andExpect(jsonPath("$[0].password_hash").doesNotExist());
+    }
+
+    @Test
+    void gettingOneUserNeverIncludesThePassword() throws Exception {
+        when(userRepository.findById(7L)).thenReturn(Optional.of(existingUser()));
+
+        mvc.perform(get("/api/users/7"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.password_hash").doesNotExist());
+    }
+
+    // The profile page sends the stored user (which has no password) plus the edited fields.
+    @Test
+    void profileUpdateWithoutAPasswordKeepsTheExistingPassword() throws Exception {
+        User existing = existingUser();
+        String originalHash = existing.getPassword_hash();
+        when(userRepository.findById(7L)).thenReturn(Optional.of(existing));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        mvc.perform(put("/api/users/7")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"user_id\":7,\"email\":\"author@test.com\",\"first_name\":\"New\","
+                                + "\"last_name\":\"Name\",\"affiliation\":\"UUM\",\"role\":\"Author\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.first_name").value("New"))
+                .andExpect(jsonPath("$.password_hash").doesNotExist());
+
+        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(saved.capture());
+        assertThat(saved.getValue().getPassword_hash()).isEqualTo(originalHash);
+        assertThat(saved.getValue().getCreated_at()).isEqualTo(CREATED);
+        assertThat(saved.getValue().getIs_email_verified()).isTrue();
+        assertThat(saved.getValue().getAffiliation()).isEqualTo("UUM");
+    }
+
+    @Test
+    void updateWithANewPasswordStoresItsHash() throws Exception {
+        when(userRepository.findById(7L)).thenReturn(Optional.of(existingUser()));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        mvc.perform(put("/api/users/7")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password_hash\":\"newSecret456\"}"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(saved.capture());
+        assertThat(bcrypt.matches("newSecret456", saved.getValue().getPassword_hash())).isTrue();
+    }
+
+    @Test
+    void creatingAUserStoresAHash() throws Exception {
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        mvc.perform(post("/api/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"x@test.com\",\"password_hash\":\"secret123\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.password_hash").doesNotExist());
+
+        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(saved.capture());
+        assertThat(bcrypt.matches("secret123", saved.getValue().getPassword_hash())).isTrue();
+    }
+}

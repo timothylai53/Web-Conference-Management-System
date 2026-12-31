@@ -2,6 +2,7 @@ package com.webcrafters.confease_backend.controller;
 
 import com.webcrafters.confease_backend.model.*;
 import com.webcrafters.confease_backend.repository.*;
+import com.webcrafters.confease_backend.service.PasswordService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -30,6 +31,9 @@ public class ReviewerApplicationController {
     @Autowired
     private ReviewerRepository reviewerRepository;
 
+    @Autowired
+    private PasswordService passwordService;
+
     // Submit reviewer application
     @PostMapping("/submit")
     public ResponseEntity<?> submitApplication(@RequestBody ReviewerApplication application) {
@@ -52,6 +56,12 @@ public class ReviewerApplicationController {
                 }
             }
 
+            String rawPassword = application.getPassword_hash();
+            if (rawPassword == null || rawPassword.isBlank()) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body(Map.of("message", "Password is required"));
+            }
+            application.setPassword_hash(passwordService.hash(rawPassword));
             application.setSubmitted_at(LocalDateTime.now());
             application.setStatus(ReviewerApplication.ApplicationStatus.pending);
             
@@ -106,7 +116,8 @@ public class ReviewerApplicationController {
             newUser.setFirst_name(app.getFirst_name());
             newUser.setLast_name(app.getLast_name());
             newUser.setEmail(app.getEmail());
-            newUser.setPassword_hash(app.getPassword_hash());
+            // Applications submitted before hashing was added still hold plain text
+            newUser.setPassword_hash(passwordService.hashIfPlain(app.getPassword_hash()));
             newUser.setAffiliation(app.getAffiliation());
             newUser.setCountry(app.getCountry());
             newUser.setOrcid(app.getOrcid());

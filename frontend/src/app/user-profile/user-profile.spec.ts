@@ -1,28 +1,69 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { ReactiveFormsModule } from '@angular/forms';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { UserProfileComponent } from './user-profile';
+import { AuthService } from '../services/auth.service';
 
 describe('UserProfileComponent', () => {
   let component: UserProfileComponent;
   let fixture: ComponentFixture<UserProfileComponent>;
+  let httpMock: HttpTestingController;
+
+  // What the login endpoint returns: role included, password never included
+  const loggedInUser = {
+    user_id: 7,
+    email: 'reviewer@test.com',
+    first_name: 'Old',
+    last_name: 'Name',
+    affiliation: 'UUM',
+    country: 'Malaysia',
+    orcid: '',
+    category: 'academic',
+    role: 'Reviewer'
+  };
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      declarations: [ UserProfileComponent ],
-      imports: [ HttpClientTestingModule, ReactiveFormsModule, RouterTestingModule ]
-    })
-      .compileComponents();
-  });
+    localStorage.setItem('currentUser', JSON.stringify(loggedInUser));
 
-  beforeEach(() => {
+    await TestBed.configureTestingModule({
+      imports: [UserProfileComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
+    }).compileComponents();
+
     fixture = TestBed.createComponent(UserProfileComponent);
     component = fixture.componentInstance;
+    httpMock = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  afterEach(() => {
+    httpMock.verify();
+    localStorage.clear();
+  });
+
+  function saveFirstName(name: string) {
+    component.profileForm.patchValue({ first_name: name });
+    component.onUpdate();
+    return httpMock.expectOne(req => req.method === 'PUT' && req.url.endsWith('/api/users/7'));
+  }
+
+  it('sends only the profile fields, never a password', () => {
+    const req = saveFirstName('New');
+
+    expect(req.request.body.first_name).toBe('New');
+    expect('password_hash' in req.request.body).toBe(false);
+    req.flush({ ...loggedInUser, first_name: 'New', role: undefined });
+  });
+
+  // The users endpoint returns the User entity, which has no role field
+  it('keeps the role after saving so role-based pages still work', () => {
+    const { role, ...serverUser } = loggedInUser;
+    saveFirstName('New').flush({ ...serverUser, first_name: 'New' });
+
+    const stored = JSON.parse(localStorage.getItem('currentUser')!);
+    expect(stored.first_name).toBe('New');
+    expect(stored.role).toBe('Reviewer');
+    expect(TestBed.inject(AuthService).getCurrentUser()?.role).toBe('Reviewer');
   });
 });

@@ -158,6 +158,21 @@ docker rm confease-backend confease-frontend
 | Chair     | chair@scholarsync.com     | chair123    |
 | Author    | author@scholarsync.com    | author123   |
 
+### Password storage
+
+- Passwords are stored as BCrypt hashes (`PasswordService`). Register, create user, change password and reviewer applications all hash before saving.
+- API responses never contain `password_hash`; it is accepted in request bodies only.
+- The seed users in `backend/src/main/resources/sql/` still hold plain-text passwords. Each one is replaced with a hash the first time that user logs in, so the demo logins above keep working.
+
+### Running the backend unit tests
+
+The API tests (`backend/src/test/java/com/webcrafters/confease_backend/controller/`) use MockMvc with mocked repositories, so they need no database:
+
+```bash
+cd backend
+./mvnw test -Dtest='*ControllerTest'
+```
+
 ## Screenshots
 
 <details>
@@ -235,9 +250,9 @@ The app was hosted on a DigitalOcean droplet (Ubuntu 22.04) with Docker Compose,
 | Operation       | HTTP Method | Endpoint     | URL                                | Description            |
 |-----------------|------------|-------------|------------------------------------|------------------------|
 | Create User     | POST       | /users      | http://localhost:8080/users        | Add a new user         |
-| Get All Users   | GET        | /users      | http://localhost:8080/users        | Retrieve all users     |
+| Get All Users   | GET        | /users      | http://localhost:8080/users        | Retrieve all users (passwords are never included) |
 | Get User by ID  | GET        | /users/{id} | http://localhost:8080/users/{id}   | Retrieve a user by ID  |
-| Update User     | PUT        | /users/{id} | http://localhost:8080/users/{id}   | Update a user          |
+| Update User     | PUT        | /users/{id} | http://localhost:8080/users/{id}   | Update a user; fields left out keep their value, the password changes only when `password_hash` is sent |
 | Delete User     | DELETE     | /users/{id} | http://localhost:8080/users/{id}   | Delete a user          |
 
 #### 4. User Roles
