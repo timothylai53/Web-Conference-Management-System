@@ -16,6 +16,10 @@ public class Registration {
     private Boolean early_bird;
     private String payment_status;
     private Timestamp registered_at;
+    @Column(length = MAX_DIETARY_LENGTH)
+    private String dietary_requirements;
+
+    public static final int MAX_DIETARY_LENGTH = 255;
 
     // Getters and Setters
     public Long getRegistration_id() { return registration_id; }
@@ -42,4 +46,11 @@ public class Registration {
 
     public Timestamp getRegistered_at() { return registered_at; }
     public void setRegistered_at(Timestamp registered_at) { this.registered_at = registered_at; }
+
+    public String getDietary_requirements() { return dietary_requirements; }
+    /** Trimmed; blank means none. */
+    public void setDietary_requirements(String dietary_requirements) {
+        String text = dietary_requirements == null ? "" : dietary_requirements.trim();
+        this.dietary_requirements = text.isEmpty() ? null : text;
+    }
 }

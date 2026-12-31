@@ -67,6 +67,7 @@
           class="form-input"
           [(ngModel)]="dietaryRequirements"
           name="dietaryRequirements"
+          maxlength="255"
           placeholder="e.g., Vegetarian, Halal, Gluten-Free">
       </div>
 
@@ -165,6 +166,7 @@
           <td>
             <div class="conference-name">{{ invoice.conference_name }}</div>
             <div class="conference-date">Registered: {{ invoice.registration_date }}</div>
+            <div *ngIf="invoice.dietary_requirements" class="conference-date">Diet: {{ invoice.dietary_requirements }}</div>
             <div *ngIf="invoice.payment_date" class="payment-date">
               Paid: {{ invoice.payment_date }}
             </div>

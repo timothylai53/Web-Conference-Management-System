@@ -55,4 +55,42 @@ describe('RegistrationPaymentComponent', () => {
     expect(component.invoices[0].status).toBe('paid');
     expect(component.invoices[0].receipt).toBe('r.pdf');
   });
+
+  // The form asked for dietary requirements but never sent them
+  it('sends the dietary requirements with the registration', () => {
+    httpMock.expectOne(`${environment.apiUrl}/registrations/prices`).flush({
+      currency: 'MYR', student: 100, attendee: 250, author: 250, earlyBirdDiscount: 30, earlyBirdDays: 30
+    });
+    httpMock.expectOne(`${environment.apiUrl}/conferences`).flush([{ conference_id: 1, title: 'Smart Computing 2025' }]);
+    httpMock.match(() => true).forEach(req => req.flush([]));
+
+    component.selectedConferenceId = 1 as any;
+    component.registrationType = 'student';
+    component.dietaryRequirements = '  Vegan, no nuts ';
+    component.submitRegistration();
+
+    const req = httpMock.expectOne(r => r.method === 'POST' && r.url === `${environment.apiUrl}/registrations`);
+    expect(req.request.body.dietary_requirements).toBe('Vegan, no nuts');
+
+    // the new row shows it straight away, without reloading the list
+    req.flush({ registration_id: 9, conference_id: 1, registration_type: 'student', early_bird: false,
+      payment_status: 'pending', dietary_requirements: 'Vegan, no nuts' });
+    expect(component.invoices[0].dietary_requirements).toBe('Vegan, no nuts');
+  });
+
+  it('shows the dietary requirements in the registration list', () => {
+    httpMock.expectOne(`${environment.apiUrl}/registrations/prices`).flush({
+      currency: 'MYR', student: 100, attendee: 250, author: 250, earlyBirdDiscount: 30, earlyBirdDays: 30
+    });
+    httpMock.expectOne(`${environment.apiUrl}/conferences`).flush([{ conference_id: 1, title: 'Smart Computing 2025' }]);
+    httpMock.expectOne(`${environment.apiUrl}/registrations/user/8`).flush([{
+      registration_id: 4, user_id: 8, conference_id: 1, registration_type: 'student',
+      early_bird: false, payment_status: 'pending', registered_at: '2026-12-31T06:22:01Z', dietary_requirements: 'Halal'
+    }]);
+    httpMock.match(() => true).forEach(req => req.flush([]));
+    fixture.detectChanges();
+
+    expect(component.invoices[0].dietary_requirements).toBe('Halal');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Diet: Halal');
+  });
 });

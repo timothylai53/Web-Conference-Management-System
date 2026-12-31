@@ -262,6 +262,7 @@ The backend decides the fee (`service/RegistrationPricing.java`); the page only 
 | Early bird (registered at least 30 days before the conference's `start_date`) | RM 30 off |
 
 - When you register, the server sets you as the owner, the date (`registered_at`) and `pending` status. It also decides whether early bird applies.
+- Dietary requirements (optional, up to 255 characters) are saved with the registration in `dietary_requirements` and shown in your registration list. Older databases get the column automatically on the next backend start (`ddl-auto=update`).
 - `POST /api/payments` ignores any amount in the request. It charges the fee above in MYR, marks the registration `paid` and refuses a second payment (409). Only the Chair or Admin can change a payment status by hand.
 
 ### Running the backend unit tests

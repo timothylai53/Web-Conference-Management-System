@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.sql.Timestamp;
 import java.util.List;
@@ -37,6 +38,13 @@ public class RegistrationController {
     @GetMapping("/prices")
     public Map<String, Object> getPrices() {
         return pricing.priceList();
+    }
+
+    private static void checkDietaryRequirements(String text) {
+        if (text != null && text.trim().length() > Registration.MAX_DIETARY_LENGTH) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Dietary requirements can be at most " + Registration.MAX_DIETARY_LENGTH + " characters");
+        }
     }
 
     private boolean earlyBirdFor(Registration registration, Boolean requested) {
@@ -76,6 +84,7 @@ public class RegistrationController {
     @PostMapping
     public ResponseEntity<Registration> createRegistration(@RequestBody Registration registration, AuthUser currentUser) {
         registration.setUser_id(currentUser.userId());
+        checkDietaryRequirements(registration.getDietary_requirements());
         // Paying is the only way to become paid, and early bird depends on the conference date
         registration.setPayment_status("pending");
         registration.setRegistered_at(new Timestamp(System.currentTimeMillis()));
@@ -100,6 +109,10 @@ public class RegistrationController {
             }
             if (registrationDetails.getEarly_bird() != null) {
                 registration.setEarly_bird(earlyBirdFor(registration, registrationDetails.getEarly_bird()));
+            }
+            if (registrationDetails.getDietary_requirements() != null) {
+                checkDietaryRequirements(registrationDetails.getDietary_requirements());
+                registration.setDietary_requirements(registrationDetails.getDietary_requirements());
             }
             // Only the Chair or Admin can change the payment status by hand (for example to cancel)
             if (registrationDetails.getPayment_status() != null && currentUser.hasAnyRole(AuthUser.CHAIR)) {
