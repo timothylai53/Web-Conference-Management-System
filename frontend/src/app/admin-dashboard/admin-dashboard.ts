@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
-import { HttpClient, HttpClientModule } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { AdminService } from './admin.service';
 import { ActivityLog } from './admin.model';
 import { AuthService } from '../services/auth.service';
@@ -12,7 +12,7 @@ import { environment } from '../../environments/environment';
   templateUrl: './admin-dashboard.html',
   styleUrls: ['./admin-dashboard.css'],
   standalone: true,
-  imports: [CommonModule, RouterModule, HttpClientModule],
+  imports: [CommonModule, RouterModule],
   providers: [AdminService]
 })
 export class AdminDashboard implements OnInit {
