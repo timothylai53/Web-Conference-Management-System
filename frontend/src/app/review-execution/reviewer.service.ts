@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
@@ -17,10 +17,10 @@ export interface ReviewAssignment {
   providedIn: 'root'
 })
 export class ReviewerService {
+  private http = inject(HttpClient);
+
 
   private baseUrl = `${environment.apiUrl}/reviewers`;
-
-  constructor(private http: HttpClient) {}
 
   getAssignmentsByReviewer(reviewerId: number): Observable<ReviewAssignment[]> {
     return this.http.get<ReviewAssignment[]>(

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
@@ -16,17 +16,15 @@ import { environment } from '../../environments/environment';
   providers: [AdminService]
 })
 export class AdminDashboard implements OnInit {
+  private adminService = inject(AdminService);
+  private http = inject(HttpClient);
+  private authService = inject(AuthService);
+
   activityLogs: ActivityLog[] = [];
   notifications: any[] = [];
   emailLogs: any[] = [];
   pendingApplications: any[] = [];
   isLoading = true;
-
-  constructor(
-    private adminService: AdminService,
-    private http: HttpClient,
-    private authService: AuthService
-  ) {}
 
   ngOnInit(): void {
     this.loadActivityLogs();

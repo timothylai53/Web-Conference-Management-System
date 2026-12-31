@@ -15,9 +15,7 @@ module.exports = defineConfig([
     ],
     processor: angular.processInlineTemplates,
     rules: {
-      // Older code still uses constructor injection and loose types; warn so new code
-      // moves over without failing the build on the existing pages
-      "@angular-eslint/prefer-inject": "warn",
+      // Older code still has loose types; warn so they can be tightened page by page
       "@typescript-eslint/no-explicit-any": "warn",
       "@typescript-eslint/no-empty-function": "warn",
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", caughtErrors: "none", ignoreRestSiblings: true }],
@@ -45,9 +43,6 @@ module.exports = defineConfig([
       angular.configs.templateRecommended,
       angular.configs.templateAccessibility,
     ],
-    rules: {
-      // *ngIf/*ngFor still work; move to @if/@for when a page is touched
-      "@angular-eslint/template/prefer-control-flow": "warn",
-    },
+    rules: {},
   }
 ]);

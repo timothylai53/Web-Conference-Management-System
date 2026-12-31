@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -14,6 +14,8 @@ import { AssignmentStatus, PaperStatus, isStatus, statusLabel } from '../shared/
   styleUrls: ['./review-setup.component.css']
 })
 export class ReviewSetupComponent implements OnInit {
+  private http = inject(HttpClient);
+
   readonly PaperStatus = PaperStatus;
   readonly AssignmentStatus = AssignmentStatus;
   readonly isStatus = isStatus;
@@ -26,8 +28,6 @@ export class ReviewSetupComponent implements OnInit {
 
   selectedPaper: any = null;
   selectedReviewer: any = null;
-
-  constructor(private http: HttpClient) {}
 
   ngOnInit(): void {
     this.loadReviewers();

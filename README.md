@@ -65,7 +65,7 @@ Running the tests yourself:
 | Frontend unit tests | `cd frontend && npm run test:ci` | nothing else running |
 | Frontend lint | `cd frontend && npm run lint` | nothing else running |
 
-ESLint (`frontend/eslint.config.js`) fails the build on errors such as unused code and accessibility problems (unlabelled inputs, mouse-only controls). Older patterns still in the pages (constructor injection, `*ngIf`, `any`) are reported as warnings for now.
+ESLint (`frontend/eslint.config.js`) fails the build on errors such as unused code and accessibility problems (unlabelled inputs, mouse-only controls). Templates use the built-in control flow (`@if`, `@for`) and services are injected with `inject()`; the lint rules for both are errors, so the old `*ngIf` and constructor-injection styles don't come back. Loose `any` types are still reported as warnings.
 
 The E2E classes live in `backend/src/test/java/.../e2e/` and are skipped by a plain `mvn test`; the `e2e` Maven profile turns them on.
 

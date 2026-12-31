@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
@@ -27,6 +27,11 @@ import { AssignmentStatus, isStatus, statusLabel } from '../../shared/status';
   providers: [ReviewerService]
 })
 export class ReviewerDashboardComponent implements OnInit {
+  private reviewerService = inject(ReviewerService);
+  private authService = inject(AuthService);
+  private http = inject(HttpClient);
+  private router = inject(Router);
+
   readonly AssignmentStatus = AssignmentStatus;
   readonly isStatus = isStatus;
   readonly statusLabel = statusLabel;
@@ -35,13 +40,6 @@ export class ReviewerDashboardComponent implements OnInit {
   papers: ReviewAssignment[] = [];
   displayedColumns = ['paperTitle', 'status', 'dueDate', 'action'];
   currentUserId = 0;
-
-  constructor(
-    private reviewerService: ReviewerService,
-    private authService: AuthService,
-    private http: HttpClient,
-    private router: Router
-  ) {}
 
   ngOnInit(): void {
     // Get current user from auth service

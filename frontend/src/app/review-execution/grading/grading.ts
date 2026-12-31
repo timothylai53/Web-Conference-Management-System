@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -29,6 +29,11 @@ import { FileDownloadService } from '../../services/file-download.service';
   styleUrls: ['./grading.css']
 })
 export class GradingComponent implements OnInit {
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private http = inject(HttpClient);
+  private files = inject(FileDownloadService);
+
 
   // =====================
   // ROUTE PARAM
@@ -61,13 +66,6 @@ export class GradingComponent implements OnInit {
   commentsToAuthor = '';
   commentsToChair = '';
   recommendation = '';
-
-  constructor(
-    private route: ActivatedRoute,
-    private router: Router,
-    private http: HttpClient,
-    private files: FileDownloadService
-  ) {}
 
   ngOnInit(): void {
     this.assignmentId = Number(

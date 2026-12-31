@@ -1,5 +1,5 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { RouterModule } from '@angular/router';
@@ -51,11 +51,15 @@ interface InvoiceDisplay {
 @Component({
   selector: 'app-registration-payment',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [FormsModule, RouterModule],
   templateUrl: './registration-payment.component.html',
   styleUrls: ['./registration-payment.component.css']
 })
 export class RegistrationPaymentComponent implements OnInit {
+  private http = inject(HttpClient);
+  private cdr = inject(ChangeDetectorRef);
+  private files = inject(FileDownloadService);
+
   private readonly API_BASE_URL = `${environment.apiUrl}`;
 
   conferences: Conference[] = [];
@@ -80,12 +84,6 @@ export class RegistrationPaymentComponent implements OnInit {
   isProcessing = false;
   errorMessage = '';
   successMessage = '';
-
-  constructor(
-    private http: HttpClient,
-    private cdr: ChangeDetectorRef,
-    private files: FileDownloadService
-  ) {}
 
   ngOnInit(): void {
     this.calculatePrice();

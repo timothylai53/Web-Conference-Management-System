@@ -27,37 +27,47 @@
       <!-- Calendar Grid -->
       <div class="calendar-grid">
         <!-- Day Columns -->
-        <div class="day-column" *ngFor="let day of weekDays">
-          <div class="day-header">
-            <div class="day-name">{{ day.name }}</div>
-            <div class="day-date">{{ day.date }}</div>
-          </div>
-          <div class="sessions-container">
-            <div class="session-card" *ngFor="let session of getSessionsForDay(day.fullDate)">
-              <div class="session-card-time">{{ formatTime(session.start_time) }} - {{ formatTime(session.end_time) }}</div>
-              <div class="session-card-title">{{ session.title }}</div>
-              <div class="session-card-room">📍 {{ getRoomName(session.room_id) }}</div>
+        @for (day of weekDays; track day) {
+          <div class="day-column">
+            <div class="day-header">
+              <div class="day-name">{{ day.name }}</div>
+              <div class="day-date">{{ day.date }}</div>
             </div>
-            <div class="no-sessions" *ngIf="getSessionsForDay(day.fullDate).length === 0">
-              No sessions
+            <div class="sessions-container">
+              @for (session of getSessionsForDay(day.fullDate); track session) {
+                <div class="session-card">
+                  <div class="session-card-time">{{ formatTime(session.start_time) }} - {{ formatTime(session.end_time) }}</div>
+                  <div class="session-card-title">{{ session.title }}</div>
+                  <div class="session-card-room">📍 {{ getRoomName(session.room_id) }}</div>
+                </div>
+              }
+              @if (getSessionsForDay(day.fullDate).length === 0) {
+                <div class="no-sessions">
+                  No sessions
+                </div>
+              }
             </div>
           </div>
-        </div>
+        }
       </div>
     </div>
 
-    <div *ngIf="rooms.length === 0" class="empty-state">
-      <div class="empty-icon">🏢</div>
-      <h3>No rooms available</h3>
-      <p>Get started by adding rooms to your conference schedule.</p>
-      <button routerLink="/scheduling-program/rooms" class="btn btn-secondary mt-3">Add Room</button>
-    </div>
+    @if (rooms.length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">🏢</div>
+        <h3>No rooms available</h3>
+        <p>Get started by adding rooms to your conference schedule.</p>
+        <button routerLink="/scheduling-program/rooms" class="btn btn-secondary mt-3">Add Room</button>
+      </div>
+    }
 
-    <div *ngIf="rooms.length > 0 && sessions.length === 0" class="empty-state">
-      <div class="empty-icon">📅</div>
-      <h3>No sessions scheduled</h3>
-      <p>Create sessions to populate your conference schedule.</p>
-      <button routerLink="/scheduling-program/sessions" class="btn btn-primary mt-3">Create Session</button>
-    </div>
+    @if (rooms.length > 0 && sessions.length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">📅</div>
+        <h3>No sessions scheduled</h3>
+        <p>Create sessions to populate your conference schedule.</p>
+        <button routerLink="/scheduling-program/sessions" class="btn btn-primary mt-3">Create Session</button>
+      </div>
+    }
   </div>
 </div>

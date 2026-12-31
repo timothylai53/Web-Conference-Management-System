@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from './services/auth.service';
 
@@ -8,11 +8,9 @@ import { AuthService } from './services/auth.service';
   template: ''
 })
 export class HomeRedirectComponent implements OnInit {
-  
-  constructor(
-    private authService: AuthService,
-    private router: Router
-  ) {}
+  private authService = inject(AuthService);
+  private router = inject(Router);
+
 
   ngOnInit() {
     const user = this.authService.getCurrentUser();

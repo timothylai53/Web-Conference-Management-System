@@ -1,5 +1,5 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ConferenceService } from './conference.service';
@@ -7,12 +7,17 @@ import { ConferenceService } from './conference.service';
 @Component({
   selector: 'app-conference-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [FormsModule, RouterModule],
   templateUrl: './conference-form.html',
   styleUrl: './conference.css',
   providers: [ConferenceService]
 })
 export class ConferenceFormComponent implements OnInit {
+  private conferenceService = inject(ConferenceService);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private cdr = inject(ChangeDetectorRef);
+
 
   // Initialize all fields
   conference: any = {
@@ -35,13 +40,6 @@ export class ConferenceFormComponent implements OnInit {
   isEditMode = false;
   conferenceId: number | null = null;
   errorMessage = '';
-
-  constructor(
-    private conferenceService: ConferenceService,
-    private router: Router,
-    private route: ActivatedRoute,
-    private cdr: ChangeDetectorRef
-  ) {}
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');

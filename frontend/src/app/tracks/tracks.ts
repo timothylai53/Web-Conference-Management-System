@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -17,6 +17,13 @@ import { AuthService } from '../services/auth.service';
   providers: [TrackService, ConferenceService]
 })
 export class TracksComponent implements OnInit {
+  private trackService = inject(TrackService);
+  private conferenceService = inject(ConferenceService);
+  private cdr = inject(ChangeDetectorRef);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  authService = inject(AuthService);
+
 
   // Data containers
   allTracks: Track[] = [];        // Always holds EVERYTHING
@@ -25,16 +32,7 @@ export class TracksComponent implements OnInit {
   conferencesMap = new Map<number, string>();
 
   // Filter State
-  selectedConferenceId: number | string = 'all'; // Default to 'all'
-
-  constructor(
-    private trackService: TrackService,
-    private conferenceService: ConferenceService,
-    private cdr: ChangeDetectorRef,
-    private route: ActivatedRoute,
-    private router: Router,
-    public authService: AuthService
-  ) {}
+  selectedConferenceId: number | string = 'all';
 
   ngOnInit(): void {
     this.loadData();
