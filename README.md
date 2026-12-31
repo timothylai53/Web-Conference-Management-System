@@ -69,6 +69,8 @@ ESLint (`frontend/eslint.config.js`) fails the build on errors such as unused co
 
 The E2E classes live in `backend/src/test/java/.../e2e/` and are skipped by a plain `mvn test`; the `e2e` Maven profile turns them on.
 
+The latest results, with what each test class covers, are in [docs/test-report.md](docs/test-report.md).
+
 | Metric           | Details                                           |
 |-----------------|--------------------------------------------------|
 | Total Test Cases | 4 (Authentication & Paper Submission flow)      |
