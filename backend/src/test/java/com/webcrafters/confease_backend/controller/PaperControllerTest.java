@@ -8,6 +8,7 @@ import com.webcrafters.confease_backend.security.Ownership;
 import com.webcrafters.confease_backend.security.TokenService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -22,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(PaperController.class)
@@ -44,6 +46,10 @@ class PaperControllerTest {
     private ReviewerRepository reviewerRepository;
     @MockitoBean
     private ReviewAssignmentRepository reviewAssignmentRepository;
+    @MockitoBean
+    private AuthorRepository authorRepository;
+    @MockitoBean
+    private PaperKeywordRepository paperKeywordRepository;
 
     private String as(long userId, String role) {
         return "Bearer " + tokens.issue(userId, role);
@@ -105,7 +111,23 @@ class PaperControllerTest {
 
         mvc.perform(delete("/api/papers/1").header("Authorization", as(OWNER, "Author")))
                 .andExpect(status().isNoContent());
-        verify(paperRepository).deleteById(1L);
+        // Its co-author and keyword rows belong to it, so they go first (the database refuses otherwise)
+        InOrder order = inOrder(authorRepository, paperKeywordRepository, paperRepository);
+        order.verify(authorRepository).deleteByPaperId(1L);
+        order.verify(paperKeywordRepository).deleteByPaperId(1L);
+        order.verify(paperRepository).deleteById(1L);
+    }
+
+    @Test
+    void aPaperAlreadyWithReviewersCantBeWithdrawn() throws Exception {
+        when(paperRepository.findById(1L)).thenReturn(Optional.of(paperOwnedBy(OWNER)));
+        when(reviewAssignmentRepository.findByPaperId(1L)).thenReturn(List.of(new ReviewAssignment()));
+
+        mvc.perform(delete("/api/papers/1").header("Authorization", as(OWNER, "Author")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("This paper is already with its reviewers, so it can't be withdrawn; ask the Chair"));
+        verify(paperRepository, never()).deleteById(any());
+        verify(authorRepository, never()).deleteByPaperId(any());
     }
 
     @Test

@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 import { ConferenceComponent } from './conference';
 import { environment } from '../../environments/environment';
 
@@ -64,5 +65,21 @@ describe('ConferenceComponent', () => {
       fixture.detectChanges();
       expect(page().querySelector('[role="dialog"]')).toBeNull();
     });
+  });
+
+  it("shows why the server won't delete a conference", () => {
+    httpMock.expectOne(`${environment.apiUrl}/conferences`)
+      .flush([{ conference_id: 1, title: 'Smart Computing 2025', status: 'upcoming' }]);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    fixture.componentInstance.deleteConference(1);
+    httpMock.expectOne(r => r.method === 'DELETE' && r.url === `${environment.apiUrl}/conferences/1`)
+      .flush({ message: 'This conference is still used by tracks; move or delete those first' }, { status: 409, statusText: 'Conflict' });
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+
+    const alert = (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain('still used by tracks');
+    httpMock.expectNone(`${environment.apiUrl}/conferences`);
   });
 });

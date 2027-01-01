@@ -4,11 +4,16 @@ import com.webcrafters.confease_backend.security.Ownership;
 import com.webcrafters.confease_backend.security.AuthUser;
 import com.webcrafters.confease_backend.model.Paper;
 import com.webcrafters.confease_backend.model.Status;
+import com.webcrafters.confease_backend.repository.AuthorRepository;
+import com.webcrafters.confease_backend.repository.PaperKeywordRepository;
 import com.webcrafters.confease_backend.repository.PaperRepository;
+import com.webcrafters.confease_backend.repository.ReviewAssignmentRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -23,6 +28,15 @@ public class PaperController {
 
     @Autowired
     private Ownership ownership;
+
+    @Autowired
+    private ReviewAssignmentRepository reviewAssignmentRepository;
+
+    @Autowired
+    private AuthorRepository authorRepository;
+
+    @Autowired
+    private PaperKeywordRepository paperKeywordRepository;
 
     // Get all papers
     @GetMapping
@@ -80,10 +94,18 @@ public class PaperController {
 
     // Delete a paper
     @DeleteMapping("/{id}")
+    @Transactional
     public ResponseEntity<Void> deletePaper(@PathVariable Long id, AuthUser currentUser) {
         Optional<Paper> paper = paperRepository.findById(id);
         if (paper.isPresent()) {
             Ownership.require(ownership.ownsPaper(currentUser, paper.get()));
+            if (!reviewAssignmentRepository.findByPaperId(id).isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "This paper is already with its reviewers, so it can't be withdrawn; ask the Chair");
+            }
+            // The co-author and keyword rows belong to the paper, so they go with it
+            authorRepository.deleteByPaperId(id);
+            paperKeywordRepository.deleteByPaperId(id);
             paperRepository.deleteById(id);
             return ResponseEntity.noContent().build();
         } else {

@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 
 import { SessionCreatorComponent } from './session-creator.component';
 import { environment } from '../../../environments/environment';
@@ -55,5 +56,17 @@ describe('SessionCreatorComponent', () => {
     expect(component.errorMessage).toBe('');
     expect(component.session).toEqual({});
     expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it("shows why the server won't delete a session", () => {
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+
+    component.deleteSession(3);
+    httpMock.expectOne(r => r.method === 'DELETE' && r.url === `${sessionsUrl}/3`)
+      .flush({ message: 'This session is still used by schedules; move or delete those first' }, { status: 409, statusText: 'Conflict' });
+
+    expect(component.errorMessage).toContain('still used by schedules');
+    expect(scroll).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+    scroll.mockRestore();
   });
 });

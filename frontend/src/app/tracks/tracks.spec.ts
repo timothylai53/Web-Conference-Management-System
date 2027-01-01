@@ -58,4 +58,17 @@ describe('TracksComponent', () => {
 
     expect(component.displayedTracks.map(t => t.track_id)).toEqual([11, 12]);
   });
+
+  it("keeps the track and shows why the server won't delete it", () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    component.deleteTrack(10);
+    httpMock.expectOne(r => r.method === 'DELETE' && r.url === `${api}/tracks/10`)
+      .flush({ message: 'This track is still used by papers; move or delete those first' }, { status: 409, statusText: 'Conflict' });
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+
+    expect(component.displayedTracks.map(t => t.track_id)).toContain(10);
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('still used by papers');
+  });
 });
