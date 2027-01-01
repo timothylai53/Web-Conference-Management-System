@@ -83,6 +83,24 @@ class AuthorAccessTest extends PaperAccessFixture {
     }
 
     @Test
+    void keepsTheCoAuthorDetailsThePaperFormSends() throws Exception {
+        mvc.perform(post("/api/author").header("Authorization", author(OWNER))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"paper_id\":1,\"first_name\":\"Ada\",\"last_name\":\"Lovelace\",\"email\":\"ada@uni.edu\","
+                                + "\"affiliation\":\"UUM\",\"is_corresponding_author\":true,\"author_order\":2}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.first_name").value("Ada"))
+                .andExpect(jsonPath("$.is_corresponding_author").value(true));
+
+        ArgumentCaptor<Author> saved = ArgumentCaptor.forClass(Author.class);
+        verify(authorRepository).save(saved.capture());
+        assertThat(saved.getValue().getLast_name()).isEqualTo("Lovelace");
+        assertThat(saved.getValue().getEmail()).isEqualTo("ada@uni.edu");
+        assertThat(saved.getValue().getAffiliation()).isEqualTo("UUM");
+        assertThat(saved.getValue().getIs_corresponding()).isTrue();
+    }
+
+    @Test
     void updatingChangesTheExistingAuthorAndKeepsItOnItsPaper() throws Exception {
         mvc.perform(put("/api/author/11").header("Authorization", author(OTHER_AUTHOR))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"author_order\":3}"))

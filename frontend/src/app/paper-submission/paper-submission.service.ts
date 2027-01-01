@@ -150,6 +150,11 @@ export class PaperSubmissionService {
     return this.http.get<Keyword>(`${this.baseUrl}/keywords/${id}`);
   }
 
+  /** Tags a paper with a keyword (the keyword must exist already). */
+  linkKeyword(paperId: number, keywordId: number): Observable<unknown> {
+    return this.http.post(`${this.baseUrl}/paper-keywords`, { paper_id: paperId, keyword_id: keywordId });
+  }
+
   createKeyword(keyword: Keyword): Observable<Keyword> {
     return this.http.post<Keyword>(`${this.baseUrl}/keywords`, keyword);
   }

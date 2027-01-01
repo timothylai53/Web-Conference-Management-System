@@ -92,6 +92,18 @@ public class AuthorController {
         if (details.getIs_corresponding() != null) {
             author.setIs_corresponding(details.getIs_corresponding());
         }
+        if (details.getFirst_name() != null) {
+            author.setFirst_name(details.getFirst_name());
+        }
+        if (details.getLast_name() != null) {
+            author.setLast_name(details.getLast_name());
+        }
+        if (details.getEmail() != null) {
+            author.setEmail(details.getEmail());
+        }
+        if (details.getAffiliation() != null) {
+            author.setAffiliation(details.getAffiliation());
+        }
         return ResponseEntity.ok(authorRepository.save(author));
     }
 
