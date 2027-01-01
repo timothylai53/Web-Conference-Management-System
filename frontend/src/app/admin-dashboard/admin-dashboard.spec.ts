@@ -70,6 +70,82 @@ describe('AdminDashboard', () => {
     expect(statValues().map(s => s.value)).toEqual(['—', '—', '—', '—']);
   });
 
+  const notificationsPanel = () => page().querySelector('.notifications-panel') as HTMLElement;
+  const emailLogsPanel = () => page().querySelector('.email-logs-panel') as HTMLElement;
+  const emailRows = () =>
+    Array.from(emailLogsPanel().querySelectorAll('tbody tr')).map(row =>
+      Array.from(row.querySelectorAll('td')).map(td => td.textContent?.trim()));
+
+  it('lists the notifications the server sends, in its order', () => {
+    httpMock.expectOne(`${environment.apiUrl}/notifications`).flush([
+      { notification_id: 2, user_id: 4, message: 'Paper submission deadline extended.', type: 'email', is_read: false, sent_at: '2026-05-03T09:00:00.000+00:00' },
+      { notification_id: 1, user_id: 3, message: 'Your paper has been reviewed.', type: 'system', is_read: true, sent_at: '2026-05-01T09:00:00.000+00:00' }
+    ]);
+    fixture.detectChanges();
+
+    const items = Array.from(notificationsPanel().querySelectorAll('.notification'));
+    expect(items.map(n => n.querySelector('strong')?.textContent?.trim()))
+      .toEqual(['Paper submission deadline extended.', 'Your paper has been reviewed.']);
+    expect(items[0].textContent).toContain('email');
+    expect(items[0].textContent).toContain('May 3, 2026');
+    expect(items[0].textContent).toContain('Unread');
+    expect(items[1].textContent).not.toContain('Unread');
+    expect(notificationsPanel().textContent).not.toContain('No notifications yet');
+  });
+
+  it('says there are no notifications only once the server has answered with none', () => {
+    expect(notificationsPanel().textContent).not.toContain('No notifications yet');
+
+    httpMock.expectOne(`${environment.apiUrl}/notifications`).flush([]);
+    fixture.detectChanges();
+
+    expect(notificationsPanel().querySelectorAll('.notification').length).toBe(0);
+    expect(notificationsPanel().textContent).toContain('No notifications yet');
+  });
+
+  it("says so when the notifications couldn't be loaded", () => {
+    httpMock.expectOne(`${environment.apiUrl}/notifications`)
+      .flush({ message: 'Server error' }, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    expect(notificationsPanel().querySelector('.form-error')?.textContent).toContain("Couldn't load notifications");
+    expect(notificationsPanel().textContent).not.toContain('No notifications yet');
+  });
+
+  it('lists the email logs the server sends, without blank filler rows', () => {
+    httpMock.expectOne(`${environment.apiUrl}/email-logs`).flush([
+      { email_id: 2, recipient_id: 4, recipient_email: 'author2@cms.com', subject: 'Deadline Update', body: 'Extended.', status: 'failed', sent_by: 1, sent_at: '2026-05-02T09:00:00.000+00:00', delivered_at: null },
+      { email_id: 1, recipient_id: 3, recipient_email: 'author1@cms.com', subject: 'Paper Review Completed', body: 'Ready.', status: 'sent', sent_by: 1, sent_at: '2026-05-01T09:00:00.000+00:00', delivered_at: '2026-05-01T09:05:00.000+00:00' }
+    ]);
+    fixture.detectChanges();
+
+    const rows = emailRows();
+    expect(rows.length).toBe(2);
+    expect(rows[0].slice(0, 3)).toEqual(['author2@cms.com', 'Deadline Update', 'Failed']);
+    expect(rows[0][3]).toContain('May 2, 2026');
+    expect(rows[0][4]).toBe('—');
+    expect(rows[1].slice(0, 3)).toEqual(['author1@cms.com', 'Paper Review Completed', 'Sent']);
+    expect(rows[1][4]).toContain('May 1, 2026');
+    expect(emailLogsPanel().querySelector('.email-failed')?.textContent?.trim()).toBe('Failed');
+    expect(emailLogsPanel().querySelector('.email-sent')?.textContent?.trim()).toBe('Sent');
+  });
+
+  it('says there are no emails yet once the server has answered with none', () => {
+    httpMock.expectOne(`${environment.apiUrl}/email-logs`).flush([]);
+    fixture.detectChanges();
+
+    expect(emailRows()).toEqual([['No emails logged yet.']]);
+  });
+
+  it("says so when the email logs couldn't be loaded", () => {
+    httpMock.expectOne(`${environment.apiUrl}/email-logs`)
+      .flush({ message: 'Server error' }, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    expect(emailLogsPanel().querySelector('.form-error')?.textContent).toContain("Couldn't load email logs");
+    expect(emailRows()).toEqual([]);
+  });
+
   it('lists the pending reviewer applications', () => {
     httpMock.match(`${environment.apiUrl}/log-activities`).forEach(req => req.flush([]));
     httpMock.expectOne(`${environment.apiUrl}/reviewer-applications/pending`)
