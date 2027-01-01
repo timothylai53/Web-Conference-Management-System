@@ -2,7 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 
 import { MatCardModule } from '@angular/material/card';
 import { MatInputModule } from '@angular/material/input';
@@ -12,6 +12,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { environment } from '../../../environments/environment';
 import { FileDownloadService } from '../../services/file-download.service';
 import { Paper } from '../../paper-submission/paper-submission.service';
+import { serverMessage } from '../../shared/server-message';
 
 interface Assignment {
   assignment_id: number;
@@ -39,6 +40,9 @@ interface Assignment {
 export class GradingComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+
+  /** Why something on this page didn't work, shown under the header. */
+  errorMessage = '';
   private http = inject(HttpClient);
   private files = inject(FileDownloadService);
 
@@ -117,7 +121,7 @@ export class GradingComponent implements OnInit {
   downloadPaper(): void {
     if (this.paper?.submission_file) {
       this.files.save(this.paper.submission_file).subscribe({
-        error: () => alert('Could not download the paper.')
+        error: () => this.errorMessage = 'Could not download the paper.'
       });
     }
   }
@@ -149,10 +153,9 @@ export class GradingComponent implements OnInit {
               });
           }
         },
-        error: (err) => {
-          console.error('Error loading assignment:', err);
+        error: () => {
           this.loading = false;
-          alert('Failed to load assignment details');
+          this.errorMessage = 'Failed to load assignment details';
         }
       });
   }
@@ -163,9 +166,10 @@ export class GradingComponent implements OnInit {
   // =====================
   submitReview(): void {
     if (!this.recommendation) {
-      alert('Please select a recommendation before submitting');
+      this.errorMessage = 'Please select a recommendation before submitting';
       return;
     }
+    this.errorMessage = '';
 
     const payload = {
       assignment_id: this.assignmentId,
@@ -185,13 +189,10 @@ export class GradingComponent implements OnInit {
 
     this.http.post(`${environment.apiUrl}/reviews`, payload)
       .subscribe({
-        next: () => {
-          alert('Review submitted successfully!');
-          this.router.navigate(['/review-execution/dashboard']);
-        },
-        error: (err) => {
-          console.error('Error submitting review:', err);
-          alert('Failed to submit review. Please try again.');
+        // The dashboard shows the message, since this page is left
+        next: () => this.router.navigate(['/review-execution/dashboard'], { state: { message: 'Review submitted' } }),
+        error: (err: HttpErrorResponse) => {
+          this.errorMessage = serverMessage(err, 'Failed to submit review. Please try again.');
         }
       });
   }

@@ -15,4 +15,6 @@ public interface ReviewAssignmentRepository extends JpaRepository<ReviewAssignme
     
     @Query("SELECT ra FROM ReviewAssignment ra WHERE ra.paper_id = :paperId")
     List<ReviewAssignment> findByPaperId(@Param("paperId") Long paperId);
+
+    long countByStatus(String status);
 }

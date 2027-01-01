@@ -17,6 +17,10 @@ module.exports = defineConfig([
     rules: {
       // Debug logging stays out of the pages (it once printed the login token); warnings and errors are fine
       "no-console": ["error", { allow: ["warn", "error"] }],
+      // Results and reasons go on the page; confirm() stays for real yes/no questions
+      "no-restricted-globals": ["error",
+        { name: "alert", message: "Show the message on the page (see shared/server-message.ts)." },
+        { name: "prompt", message: "Ask with a field on the page." }],
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", caughtErrors: "none", ignoreRestSiblings: true }],
       "@angular-eslint/directive-selector": [
         "error",

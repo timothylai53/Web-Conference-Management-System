@@ -43,8 +43,8 @@ describe('ReviewerRegistrationComponent', () => {
     httpMock.expectNone(submitUrl);
   });
 
-  it('sends the application without the confirmation field and goes home', () => {
-    vi.spyOn(window, 'alert').mockImplementation(() => undefined);
+  it('sends the application without the confirmation field and says on the page that it waits for approval', () => {
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     component.onSubmit();
@@ -53,7 +53,13 @@ describe('ReviewerRegistrationComponent', () => {
     expect(post.request.body.email).toBe('rob@uni.edu');
     expect(post.request.body).not.toHaveProperty('confirmPassword');
     post.flush({});
-    expect(navigate).toHaveBeenCalledWith(['/']);
+    fixture.detectChanges();
+
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('[role="status"]')?.textContent).toContain('Application sent');
+    expect(page.querySelector('form')).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(alert).not.toHaveBeenCalled();
   });
 
   it("shows the server's reason when the application is refused", () => {

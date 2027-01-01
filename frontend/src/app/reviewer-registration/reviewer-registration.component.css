@@ -176,3 +176,13 @@
     width: 100%;
   }
 }
+
+.submitted {
+  padding: 24px 0 8px;
+  text-align: center;
+}
+
+.submitted p {
+  margin: 12px auto 24px;
+  max-width: 480px;
+}

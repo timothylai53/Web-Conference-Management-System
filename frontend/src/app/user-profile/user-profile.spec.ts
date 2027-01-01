@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 import { UserProfileComponent } from './user-profile';
 import { AuthService } from '../services/auth.service';
 
@@ -65,5 +66,16 @@ describe('UserProfileComponent', () => {
     expect(stored.first_name).toBe('New');
     expect(stored.role).toBe('Reviewer');
     expect(TestBed.inject(AuthService).getCurrentUser()?.role).toBe('Reviewer');
+  });
+
+  it("shows the server's reason on the page when saving fails", () => {
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
+    saveFirstName('New').flush({ message: 'Only the owner can change this profile' }, { status: 403, statusText: 'Forbidden' });
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')?.textContent)
+      .toContain('Only the owner can change this profile');
+    expect(alert).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
   });
 });

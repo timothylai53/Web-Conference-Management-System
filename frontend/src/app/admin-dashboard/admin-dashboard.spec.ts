@@ -40,6 +40,36 @@ describe('AdminDashboard', () => {
     fixture.detectChanges();
   }
 
+  const statValues = () =>
+    Array.from(page().querySelectorAll('.stat-card')).map(card => ({
+      label: card.querySelector('.stat-label')?.textContent?.trim(),
+      value: card.querySelector('.stat-value')?.textContent?.trim()
+    }));
+
+  it('shows the real counts from the server on the stat cards', () => {
+    httpMock.expectOne(`${environment.apiUrl}/admin/summary`)
+      .flush({ users: 12, papers: 7, pendingReviews: 3, activeConferences: 2 });
+    fixture.detectChanges();
+
+    expect(statValues()).toEqual([
+      { label: 'Total Users', value: '12' },
+      { label: 'Total Papers', value: '7' },
+      { label: 'Pending Reviews', value: '3' },
+      { label: 'Active Conferences', value: '2' }
+    ]);
+    expect(page().querySelector('.stats-grid')?.textContent).not.toMatch(/%|this month|this week|new/);
+  });
+
+  it('shows a dash on the stat cards until the counts arrive, and if they fail', () => {
+    expect(statValues().map(s => s.value)).toEqual(['—', '—', '—', '—']);
+
+    httpMock.expectOne(`${environment.apiUrl}/admin/summary`)
+      .flush({ message: 'Server error' }, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    expect(statValues().map(s => s.value)).toEqual(['—', '—', '—', '—']);
+  });
+
   it('lists the pending reviewer applications', () => {
     httpMock.match(`${environment.apiUrl}/log-activities`).forEach(req => req.flush([]));
     httpMock.expectOne(`${environment.apiUrl}/reviewer-applications/pending`)

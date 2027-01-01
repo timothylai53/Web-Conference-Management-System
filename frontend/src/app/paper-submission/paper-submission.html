@@ -2,9 +2,15 @@
 
   <!-- Error Message -->
   @if (errorMessage) {
-    <div class="error-banner">
+    <div class="error-banner" role="alert">
       <mat-icon>warning</mat-icon>
       <span>{{ errorMessage }}</span>
+    </div>
+  }
+  @if (successMessage) {
+    <div class="success-banner" role="status">
+      <mat-icon>check_circle</mat-icon>
+      <span>{{ successMessage }}</span>
     </div>
   }
 
@@ -86,12 +92,6 @@
                   <button mat-icon-button class="action-btn delete" (click)="withdrawPaper(paper.paper_id)" matTooltip="Withdraw">
                     <mat-icon>delete</mat-icon>
                   </button>
-                  @if (isStatus(paper.status, PaperStatus.ACCEPTED)) {
-                    <button mat-icon-button class="action-btn upload" (click)="uploadCameraReady(paper.paper_id)"
-                      matTooltip="Upload Camera-Ready">
-                      <mat-icon>upload</mat-icon>
-                    </button>
-                  }
                   @if (isStatus(paper.status, PaperStatus.REJECTED)) {
                     <button mat-icon-button class="action-btn amend" (click)="showAmendWizard(paper)"
                       matTooltip="Amend & Resubmit">
@@ -461,11 +461,7 @@
                   Withdraw Paper
                 </button>
                 @if (isStatus(selectedPaper.status, PaperStatus.ACCEPTED)) {
-                  <button mat-raised-button color="accent" (click)="uploadCameraReady(selectedPaper.paper_id)"
-                    >
-                    <mat-icon>upload</mat-icon>
-                    Upload Camera-Ready Version
-                  </button>
+                  <p class="camera-ready-note">Camera-ready upload isn't available yet; send the final version to the Chair.</p>
                 }
               </div>
             </mat-card-content>

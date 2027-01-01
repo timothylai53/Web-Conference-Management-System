@@ -1,8 +1,10 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CommonModule, Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { filter, firstValueFrom } from 'rxjs';
 import { FormsModule } from '@angular/forms';
+import { NavigationEnd, Router } from '@angular/router';
 import { PaperSubmissionService, Paper as PaperAPI, Track, Keyword, Author } from './paper-submission.service';
 import { FileDownloadService } from '../services/file-download.service';
 import { Conference } from '../conference/conference.model';
@@ -54,7 +56,7 @@ interface PaperDisplay {
   selector: 'app-paper-submission',
   standalone: true,
   imports: [
-    CommonModule, 
+    CommonModule,
     FormsModule,
     MatCardModule,
     MatButtonModule,
@@ -79,16 +81,23 @@ export class PaperSubmission implements OnInit {
   private paperService = inject(PaperSubmissionService);
   private cdr = inject(ChangeDetectorRef);
   private files = inject(FileDownloadService);
+  private location = inject(Location);
+
+  constructor() {
+    // A redirect back to this page (e.g. from acceptedPaperGuard) reuses it rather than re-creating it
+    inject(Router).events.pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed())
+      .subscribe(() => this.showMessageSentHere());
+  }
 
   // View control
   currentView: 'dashboard' | 'wizard' | 'detail' = 'dashboard';
   currentStep = 0;
   isAmendment = false; // Track if we're amending a rejected paper
   amendingPaperId?: number; // Store the ID of paper being amended
-  
+
   // Table columns for Material table
   displayedColumns: string[] = ['paper_id', 'title', 'conference', 'track', 'status', 'submitted_at', 'last_updated', 'actions'];
-  
+
   // Step 1 - Paper Info
   paperInfo = {
     title: '',
@@ -119,7 +128,7 @@ export class PaperSubmission implements OnInit {
   selectedKeywords: string[] = [];
   newKeyword = '';
   availableKeywords: string[] = [
-    'Machine Learning', 'Artificial Intelligence', 'Deep Learning', 
+    'Machine Learning', 'Artificial Intelligence', 'Deep Learning',
     'Natural Language Processing', 'Computer Vision', 'Data Science',
     'Neural Networks', 'Reinforcement Learning', 'Transfer Learning',
     'Edge Computing', 'IoT', 'Big Data', 'Cloud Computing'
@@ -130,9 +139,11 @@ export class PaperSubmission implements OnInit {
   tracks: Track[] = [];
   submittedPapers: PaperDisplay[] = [];
   selectedPaper: PaperDisplay | null = null;
-  
+
   loading = false;
   errorMessage = '';
+  /** What the last action did, shown above the page like errorMessage. */
+  successMessage = '';
 
   downloadSubmission(filename: string): void {
     this.files.save(filename).subscribe({
@@ -147,6 +158,16 @@ export class PaperSubmission implements OnInit {
     this.loadConferences();
     this.loadTracks();
     this.loadPapers();
+    this.showMessageSentHere();
+  }
+
+  /** e.g. why registration isn't open yet (set by acceptedPaperGuard) */
+  private showMessageSentHere() {
+    const sentHere = (this.location.getState() as { message?: string } | null)?.message;
+    if (sentHere) {
+      this.errorMessage = sentHere;
+      this.cdr.detectChanges();
+    }
   }
 
   loadConferences() {
@@ -183,7 +204,7 @@ export class PaperSubmission implements OnInit {
   loadPapers() {
     this.loading = true;
     this.errorMessage = '';
-    
+
     // Get current user from localStorage
     const currentUser = localStorage.getItem('currentUser');
     if (!currentUser) {
@@ -195,7 +216,7 @@ export class PaperSubmission implements OnInit {
 
     const user = JSON.parse(currentUser);
     const userId = user.user_id;
-    
+
     // Load only papers submitted by the current user
     this.paperService.getPapersByUserId(userId).subscribe({
       next: (papers) => {
@@ -250,7 +271,7 @@ export class PaperSubmission implements OnInit {
     this.currentStep = 0;
     this.isAmendment = true;
     this.amendingPaperId = paper.paper_id;
-    
+
     // Pre-populate form with existing paper data
     this.paperInfo = {
       title: paper.title,
@@ -258,9 +279,9 @@ export class PaperSubmission implements OnInit {
       track_id: paper.track_id,
       conference_id: paper.conference_id || 0
     };
-    
+
     this.fileInfo.version = (paper.version || 1) + 1;
-    
+
     // Load existing authors for this paper
     this.loadPaperAuthors(paper.paper_id!);
   }
@@ -336,7 +357,7 @@ export class PaperSubmission implements OnInit {
         this.errorMessage = 'Please upload your paper as a PDF';
         return;
       }
-      
+
       this.fileInfo.submission_file = file;
       this.uploadedFileName = file.name;
       this.fileInfo.file_type = 'PDF';
@@ -353,13 +374,9 @@ export class PaperSubmission implements OnInit {
     const formData = new FormData();
     formData.append('file', this.fileInfo.submission_file);
 
-    try {
-      const response = await firstValueFrom(this.paperService.uploadFile(formData));
-      return response.filename; // Return the server-generated filename
-    } catch (error) {
-      console.error('File upload error:', error);
-      throw new Error('Failed to upload file', { cause: error });
-    }
+    // A refusal comes back as the HttpErrorResponse, so its reason can be shown
+    const response = await firstValueFrom(this.paperService.uploadFile(formData));
+    return response.filename; // Return the server-generated filename
   }
 
   // Keywords Management
@@ -398,24 +415,25 @@ export class PaperSubmission implements OnInit {
 
     this.loading = true;
     this.errorMessage = '';
-    
+    this.successMessage = '';
+
     // Get current user ID
     const currentUser = localStorage.getItem('currentUser');
     if (!currentUser) {
-      alert('You must be logged in to submit a paper');
+      this.errorMessage = 'You must be logged in to submit a paper';
       this.loading = false;
       return;
     }
     const user = JSON.parse(currentUser);
     const userId = user.user_id;
-    
+
     try {
       // If this is an amendment, use the amendment endpoint
       if (this.isAmendment && this.amendingPaperId) {
         await this.submitAmendment();
         return;
       }
-      
+
       // Step 1: Upload file to server
       let uploadedFilename = '';
       if (this.fileInfo.submission_file) {
@@ -439,7 +457,7 @@ export class PaperSubmission implements OnInit {
 
       this.paperService.createPaper(newPaper).subscribe({
         next: (savedPaper) => {
-          
+
           // Steps 2 and 3: co-authors and keywords
           this.saveAuthorsAndKeywords(savedPaper.paper_id!);
 
@@ -447,19 +465,16 @@ export class PaperSubmission implements OnInit {
           this.currentView = 'dashboard';
           this.loading = false;
           this.resetForm();
-          // Show alert and reload papers
-          alert('Paper submitted successfully!');
+          this.showSuccess('Paper submitted');
           this.loadPapers();
         },
-        error: (error) => {
-          console.error('Error submitting paper:', error);
-          alert('Failed to submit paper. Please try again.');
+        error: (error: HttpErrorResponse) => {
+          this.errorMessage = serverMessage(error, 'Failed to submit paper. Please try again.');
           this.loading = false;
         }
       });
     } catch (error) {
-      console.error('Error:', error);
-      alert('An error occurred during submission.');
+      this.errorMessage = this.uploadFailure(error, 'An error occurred during submission.');
       this.loading = false;
     }
   }
@@ -486,24 +501,32 @@ export class PaperSubmission implements OnInit {
           // Update authors if changed
           // Note: In a production system, you'd want to delete old authors and create new ones
           // For simplicity, we'll keep the existing authors
-          
+
           this.currentView = 'dashboard';
           this.loading = false;
           this.resetForm();
-          alert('Paper amended and resubmitted successfully!');
+          this.showSuccess('Paper amended and resubmitted');
           this.loadPapers();
         },
-        error: (error) => {
-          console.error('Error amending paper:', error);
-          alert('Failed to amend paper. Please try again.');
+        error: (error: HttpErrorResponse) => {
+          this.errorMessage = serverMessage(error, 'Failed to amend paper. Please try again.');
           this.loading = false;
         }
       });
     } catch (error) {
-      console.error('Error:', error);
-      alert('An error occurred during amendment submission.');
+      this.errorMessage = this.uploadFailure(error, 'An error occurred during amendment submission.');
       this.loading = false;
     }
+  }
+
+  /** The server's reason when the file upload was refused (e.g. not a real PDF). */
+  private uploadFailure(error: unknown, fallback: string): string {
+    return error instanceof HttpErrorResponse ? serverMessage(error, 'The file could not be uploaded.') : fallback;
+  }
+
+  private showSuccess(text: string) {
+    this.successMessage = text;
+    this.errorMessage = '';
   }
 
   /** Stores the co-authors of a new paper and tags it with the chosen keywords. */
@@ -560,7 +583,7 @@ export class PaperSubmission implements OnInit {
     if (confirm('Are you sure you want to withdraw this paper?')) {
       this.paperService.deletePaper(id).subscribe({
         next: () => {
-          alert('Paper withdrawn successfully!');
+          this.showSuccess('Paper withdrawn');
           this.loadPapers();
         },
         // e.g. the paper is already with its reviewers
@@ -569,10 +592,6 @@ export class PaperSubmission implements OnInit {
         }
       });
     }
-  }
-
-  uploadCameraReady(paperId?: number) {
-    alert('Camera-ready upload feature coming soon for Paper ID: ' + paperId);
   }
 
   readonly PaperStatus = PaperStatus;
@@ -584,15 +603,15 @@ export class PaperSubmission implements OnInit {
   }
 
   getConferenceName(conferenceId?: number): string {
-    
+
     if (!conferenceId) {
       return 'N/A';
     }
-    
+
     const conference = this.conferences.find(c => {
       return c.conference_id == conferenceId; // Use == to handle string/number comparison
     });
-    
+
     return conference ? conference.title : 'Unknown Conference';
   }
 }

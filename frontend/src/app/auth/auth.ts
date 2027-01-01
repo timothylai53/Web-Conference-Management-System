@@ -24,6 +24,8 @@ export class AuthComponent {
   isRegister = false;
   errorMessage = '';
   showError = false;
+  /** Shown above the login form once an account has been created. */
+  successMessage = '';
 
   // ---------- LOGIN MODEL ----------
   loginObj = {
@@ -120,7 +122,8 @@ export class AuthComponent {
     this.http.post(`${environment.apiUrl}/auth/register`, dbUser)
       .subscribe({
         next: () => {
-          alert('Registration Successful! Please Sign In.');
+          this.successMessage = 'Account created. Please sign in.';
+          this.loginObj.email = this.registerObj.email;
 
           // Reset form
           this.registerObj = {
