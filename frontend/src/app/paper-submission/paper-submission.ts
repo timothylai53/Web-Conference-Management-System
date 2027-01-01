@@ -1,8 +1,10 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { firstValueFrom } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { PaperSubmissionService, Paper as PaperAPI, Track, Keyword, Author } from './paper-submission.service';
 import { FileDownloadService } from '../services/file-download.service';
+import { Conference } from '../conference/conference.model';
 import { PaperStatus, isStatus, statusLabel } from '../shared/status';
 
 // Angular Material imports
@@ -122,7 +124,7 @@ export class PaperSubmission implements OnInit {
   ];
 
   // Data
-  conferences: any[] = [];
+  conferences: Conference[] = [];
   tracks: Track[] = [];
   submittedPapers: PaperDisplay[] = [];
   selectedPaper: PaperDisplay | null = null;
@@ -386,8 +388,8 @@ export class PaperSubmission implements OnInit {
   }
 
   // File Upload
-  onFileSelected(event: any) {
-    const file = event.target.files[0];
+  onFileSelected(event: Event) {
+    const file = (event.target as HTMLInputElement).files?.[0];
     if (file) {
       // Validate file size (10MB max)
       if (file.size > 10 * 1024 * 1024) {
@@ -417,7 +419,7 @@ export class PaperSubmission implements OnInit {
     formData.append('file', this.fileInfo.submission_file);
 
     try {
-      const response: any = await this.paperService.uploadFile(formData).toPromise();
+      const response = await firstValueFrom(this.paperService.uploadFile(formData));
       return response.filename; // Return the server-generated filename
     } catch (error) {
       console.error('File upload error:', error);

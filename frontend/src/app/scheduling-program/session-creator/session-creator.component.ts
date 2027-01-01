@@ -6,6 +6,7 @@ import { RouterModule } from '@angular/router';
 
 import { SessionService } from '../services/session.service';
 import { RoomService } from '../services/room.service';
+import { Room, Session } from '../schedule.model';
 
 @Component({
   selector: 'app-session-creator',
@@ -20,9 +21,9 @@ export class SessionCreatorComponent implements OnInit {
   private roomService = inject(RoomService);
 
 
-  session: any = {};
-  sessions: any[] = [];
-  rooms: any[] = [];
+  session: Partial<Session> = {};
+  sessions: Session[] = [];
+  rooms: Room[] = [];
   /** Why the last save was refused (e.g. the room is taken); empty when there is nothing to report. */
   errorMessage = '';
 
@@ -47,8 +48,8 @@ export class SessionCreatorComponent implements OnInit {
     // Create a copy of the session with properly formatted timestamps
     const sessionData = {
       ...this.session,
-      start_time: this.session.start_time ? new Date(this.session.start_time).toISOString() : null,
-      end_time: this.session.end_time ? new Date(this.session.end_time).toISOString() : null
+      start_time: this.session.start_time ? new Date(this.session.start_time).toISOString() : undefined,
+      end_time: this.session.end_time ? new Date(this.session.end_time).toISOString() : undefined
     };
 
     const save = this.session.session_id
@@ -67,7 +68,7 @@ export class SessionCreatorComponent implements OnInit {
     });
   }
 
-  editSession(session: any) {
+  editSession(session: Session) {
     this.session = { 
       ...session,
       start_time: this.formatDateTimeLocal(session.start_time),
@@ -106,7 +107,7 @@ export class SessionCreatorComponent implements OnInit {
     });
   }
 
-  getRoomName(roomId: number): string {
+  getRoomName(roomId: number | null | undefined): string {
     if (!roomId) return 'No Room';
     const room = this.rooms.find(r => r.room_id == roomId); // Use == for type coercion
     return room ? room.name : `Room ${roomId}`;

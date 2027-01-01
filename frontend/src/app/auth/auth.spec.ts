@@ -25,7 +25,7 @@ describe('AuthComponent', () => {
 
   it('keeps the login token and opens the page for the role', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    component.loginObj = { email: 'author@test.com', password: 'secret' } as any;
+    component.loginObj = { email: 'author@test.com', password: 'secret' };
 
     component.onLogin();
     httpMock.expectOne(`${environment.apiUrl}/auth/login`)
@@ -36,7 +36,7 @@ describe('AuthComponent', () => {
   });
 
   it('says so when the password is wrong', () => {
-    component.loginObj = { email: 'author@test.com', password: 'wrong' } as any;
+    component.loginObj = { email: 'author@test.com', password: 'wrong' };
 
     component.onLogin();
     httpMock.expectOne(`${environment.apiUrl}/auth/login`)

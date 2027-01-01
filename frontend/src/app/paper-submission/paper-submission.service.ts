@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { Conference } from '../conference/conference.model';
 
 export interface Paper {
   paper_id?: number;
@@ -76,8 +77,8 @@ export class PaperSubmissionService {
   private baseUrl = `${environment.apiUrl}`;
 
   // Conference APIs
-  getConferences(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.baseUrl}/conferences`);
+  getConferences(): Observable<Conference[]> {
+    return this.http.get<Conference[]>(`${this.baseUrl}/conferences`);
   }
 
   // Paper APIs
@@ -116,8 +117,8 @@ export class PaperSubmissionService {
   }
 
   // File Upload APIs
-  uploadFile(formData: FormData): Observable<any> {
-    return this.http.post(`${this.baseUrl}/files/upload`, formData);
+  uploadFile(formData: FormData): Observable<{ filename: string; originalFilename?: string }> {
+    return this.http.post<{ filename: string; originalFilename?: string }>(`${this.baseUrl}/files/upload`, formData);
   }
 
   // Author APIs

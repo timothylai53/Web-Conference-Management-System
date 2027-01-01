@@ -149,7 +149,7 @@
                     <option [value]="0">Select a conference</option>
                     @for (conf of conferences; track conf) {
                       <option [value]="conf.conference_id">
-                        {{ conf.title }} - {{ conf.location }} ({{ conf.date | date:'mediumDate' }})
+                        {{ conf.title }} - {{ conf.location }} ({{ conf.start_date | date:'mediumDate' }})
                       </option>
                     }
                   </select>

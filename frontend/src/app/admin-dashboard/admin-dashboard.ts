@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { AdminService } from './admin.service';
-import { ActivityLog } from './admin.model';
+import { ActivityLog, ApplicationDecision, DashboardNotification, EmailLog, ReviewerApplication } from './admin.model';
 import { AuthService } from '../services/auth.service';
 import { environment } from '../../environments/environment';
 
@@ -21,9 +21,9 @@ export class AdminDashboard implements OnInit {
   private authService = inject(AuthService);
 
   activityLogs: ActivityLog[] = [];
-  notifications: any[] = [];
-  emailLogs: any[] = [];
-  pendingApplications: any[] = [];
+  notifications: DashboardNotification[] = [];
+  emailLogs: EmailLog[] = [];
+  pendingApplications: ReviewerApplication[] = [];
   isLoading = true;
 
   ngOnInit(): void {
@@ -45,7 +45,7 @@ export class AdminDashboard implements OnInit {
   }
 
   loadPendingApplications(): void {
-    this.http.get<any[]>(`${environment.apiUrl}/reviewer-applications/pending`)
+    this.http.get<ReviewerApplication[]>(`${environment.apiUrl}/reviewer-applications/pending`)
       .subscribe({
         next: (data) => {
           this.pendingApplications = data;
@@ -63,11 +63,11 @@ export class AdminDashboard implements OnInit {
 
     if (!confirm('Approve this reviewer application?')) return;
 
-    this.http.post(
+    this.http.post<ApplicationDecision>(
       `${environment.apiUrl}/reviewer-applications/approve/${appId}`,
       null,
     ).subscribe({
-      next: (response: any) => {
+      next: (response) => {
         alert(response.message);
         this.loadPendingApplications();
       },
@@ -87,11 +87,11 @@ export class AdminDashboard implements OnInit {
     const reason = prompt('Enter rejection reason:');
     if (!reason) return;
 
-    this.http.post(
+    this.http.post<ApplicationDecision>(
       `${environment.apiUrl}/reviewer-applications/reject/${appId}`,
       { reason },
     ).subscribe({
-      next: (response: any) => {
+      next: (response) => {
         alert(response.message);
         this.loadPendingApplications();
       },

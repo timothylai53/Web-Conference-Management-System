@@ -33,6 +33,18 @@ describe('PaperSubmission', () => {
     expect(component).toBeTruthy();
   });
 
+  it('shows when each conference starts in the conference list', () => {
+    component.conferences = [
+      { conference_id: 1, title: 'ICSC', location: 'Penang', start_date: '2027-08-10', end_date: '2027-08-12', status: 'upcoming' }
+    ];
+    component.showWizard();
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+
+    const option = fixture.nativeElement.querySelector('#paper-conference-id option:nth-child(2)') as HTMLOptionElement;
+    expect(option.textContent).toContain('ICSC - Penang (Aug 10, 2027)');
+  });
+
   it('saves every co-author with their details', () => {
     component.authors = [
       { first_name: 'Ada', last_name: 'Lovelace', email: 'ada@uni.edu', affiliation: 'UUM', is_corresponding_author: true, author_order: 1 },

@@ -54,7 +54,7 @@ export class ReviewerDashboardComponent implements OnInit {
 
   getReviewerIdAndLoadAssignments(): void {
     // Find reviewer record by user_id
-    this.http.get<any[]>(`${environment.apiUrl}/reviewers`).subscribe({
+    this.http.get<{ reviewer_id: number; user_id: number }[]>(`${environment.apiUrl}/reviewers`).subscribe({
       next: (reviewers) => {
         const reviewer = reviewers.find(r => r.user_id === this.currentUserId);
         if (reviewer && reviewer.reviewer_id) {

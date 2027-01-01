@@ -15,6 +15,15 @@ export interface User {
   role?: string;
 }
 
+/** What `/api/auth/login` answers. */
+export interface LoginResponse {
+  user: User;
+  token?: string;
+}
+
+/** The sign-up fields `/api/auth/register` takes. */
+export type Registration = Partial<User> & { password_hash: string };
+
 @Injectable({
   providedIn: 'root'
 })
@@ -34,8 +43,8 @@ export class AuthService {
     }
   }
 
-  login(email: string, password: string): Observable<any> {
-    return this.http.post<{ user: User; token?: string }>(`${this.API_URL}/auth/login`, { email, password })
+  login(email: string, password: string): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>(`${this.API_URL}/auth/login`, { email, password })
       .pipe(
         tap(response => {
           if (response && response.user) {
@@ -45,7 +54,7 @@ export class AuthService {
       );
   }
 
-  register(userData: any): Observable<any> {
+  register(userData: Registration): Observable<{ user: User }> {
     return this.http.post<{ user: User }>(`${this.API_URL}/auth/register`, userData)
       .pipe(
         tap(response => {
@@ -89,7 +98,7 @@ export class AuthService {
     this.currentUserSubject.next(user);
   }
 
-  updateUserProfile(userId: number, userData: any): Observable<User> {
+  updateUserProfile(userId: number, userData: Partial<User>): Observable<User> {
     return this.http.put<User>(`${this.API_URL}/users/${userId}`, userData)
       .pipe(
         tap(response => {

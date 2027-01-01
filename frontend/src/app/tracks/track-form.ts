@@ -1,5 +1,6 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute, RouterModule } from '@angular/router';
 import { TrackService } from './track.service';
@@ -80,7 +81,7 @@ export class TrackFormComponent implements OnInit {
       next: () => {
         this.router.navigate(['/tracks']);
       },
-      error: (e: any) => {
+      error: (e: HttpErrorResponse) => {
         console.error(e);
         this.errorMessage = e.error?.message || (this.isEditMode ? 'Failed to update track.' : 'Failed to create track.');
         this.cdr.detectChanges();

@@ -5,7 +5,7 @@ import { Router, RouterModule } from '@angular/router';
 
 
 // 引入 AuthService
-import { AuthService } from '../services/auth.service';
+import { AuthService, User } from '../services/auth.service';
 import { environment } from '../../environments/environment';
 
 @Component({
@@ -25,7 +25,7 @@ export class UserProfileComponent implements OnInit {
   // --- 关键修改：显式添加 public 关键字 ---
   // 这将解决 "Private member is not accessible" 错误，让 HTML 能够访问它们
   public profileForm!: FormGroup;
-  public currentUser: any;
+  public currentUser: User | null = null;
   public showSuccess = false;
 
   ngOnInit(): void {
@@ -51,15 +51,16 @@ export class UserProfileComponent implements OnInit {
 
   // 修改为 public 方法
   public onUpdate(): void {
-    if (this.profileForm.invalid) return;
+    const user = this.currentUser;
+    if (this.profileForm.invalid || !user) return;
 
     // Send only the edited fields; the backend keeps everything else (including the password)
     const updatedData = this.profileForm.value;
 
-    this.http.put(`${environment.apiUrl}/users/${this.currentUser.user_id}`, updatedData).subscribe({
-      next: (res: any) => {
+    this.http.put<User>(`${environment.apiUrl}/users/${user.user_id}`, updatedData).subscribe({
+      next: (res) => {
         // The users endpoint has no role field, so keep the role from the login session
-        const savedUser = { ...this.currentUser, ...res, role: this.currentUser.role };
+        const savedUser = { ...user, ...res, role: user.role };
 
         // 1. 通知 AuthService 更新全局状态
         this.authService.updateUser(savedUser);

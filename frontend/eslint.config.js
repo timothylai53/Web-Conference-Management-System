@@ -15,9 +15,6 @@ module.exports = defineConfig([
     ],
     processor: angular.processInlineTemplates,
     rules: {
-      // Older code still has loose types; warn so they can be tightened page by page
-      "@typescript-eslint/no-explicit-any": "warn",
-      "@typescript-eslint/no-empty-function": "warn",
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", caughtErrors: "none", ignoreRestSiblings: true }],
       "@angular-eslint/directive-selector": [
         "error",
