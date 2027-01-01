@@ -39,6 +39,7 @@ public class ScheduleController {
     // Create a new schedule
     @PostMapping
     public ResponseEntity<Schedule> createSchedule(@RequestBody Schedule schedule) {
+        Checks.endsAfterStart(schedule.getStart_time(), schedule.getEnd_time(), "A schedule slot");
         Schedule savedSchedule = scheduleRepository.save(schedule);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedSchedule);
     }
@@ -55,6 +56,7 @@ public class ScheduleController {
             schedule.setStart_time(scheduleDetails.getStart_time());
             schedule.setEnd_time(scheduleDetails.getEnd_time());
 
+            Checks.endsAfterStart(schedule.getStart_time(), schedule.getEnd_time(), "A schedule slot");
             Schedule updatedSchedule = scheduleRepository.save(schedule);
             return ResponseEntity.ok(updatedSchedule);
         } else {

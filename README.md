@@ -425,6 +425,8 @@ All paths below live under `/api` (for example `http://localhost:8080/api/papers
 | Update Session    | PUT        | /sessions/{id} | http://localhost:8080/sessions/{id}| Update a session            |
 | Delete Session    | DELETE     | /sessions/{id} | http://localhost:8080/sessions/{id}| Delete a session            |
 
+A session must end after it starts (400), and a room can't hold two sessions whose times overlap: the second one is refused with 409 and a message naming the session already there, which the Session Management page shows. Back-to-back sessions are fine. Events and schedule slots must also end after they start, a conference can't end before it starts, and a conference's `created_by` is always the logged-in Chair. A missing id answers 404 on every endpoint, and an update always changes the row named in the URL.
+
 #### 10. Discussion
 
 The reviewers' private discussion of a paper. Only the Chair (and Admin) and the reviewers assigned to that paper can read or post; authors never see it. The server records who posted and when. In the app it opens from **Discuss** on the reviewer dashboard, or **Discussion** on the review setup page, at `/review-execution/discussion/{paperId}`.

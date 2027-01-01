@@ -37,6 +37,8 @@ public class TrackController {
 
     @PutMapping("/{id}")
     public ResponseEntity<Track> updateTrack(@PathVariable Long id, @RequestBody Track track) {
+        // The URL names the track; an id in the body must not redirect the update
+        track.setTrack_id(id);
         Track updated = service.update(id, track);
         if (updated != null) return ResponseEntity.ok(updated);
         return ResponseEntity.notFound().build();

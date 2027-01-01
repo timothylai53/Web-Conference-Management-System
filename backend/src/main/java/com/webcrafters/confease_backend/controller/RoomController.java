@@ -39,6 +39,7 @@ public class RoomController {
     // Create a new room
     @PostMapping
     public ResponseEntity<Room> createRoom(@RequestBody Room room) {
+        checkRoom(room);
         Room savedRoom = roomRepository.save(room);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedRoom);
     }
@@ -54,6 +55,7 @@ public class RoomController {
             room.setCapacity(roomDetails.getCapacity());
             room.setLocation(roomDetails.getLocation());
 
+            checkRoom(room);
             Room updatedRoom = roomRepository.save(room);
             return ResponseEntity.ok(updatedRoom);
         } else {
@@ -69,6 +71,15 @@ public class RoomController {
             return ResponseEntity.noContent().build();
         } else {
             return ResponseEntity.notFound().build();
+        }
+    }
+
+    private static void checkRoom(Room room) {
+        if (room.getName() == null || room.getName().isBlank()) {
+            throw Checks.badRequest("A room needs a name");
+        }
+        if (room.getCapacity() != null && room.getCapacity() < 1) {
+            throw Checks.badRequest("A room's capacity must be at least 1");
         }
     }
 }
