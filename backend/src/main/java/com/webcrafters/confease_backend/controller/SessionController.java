@@ -1,10 +1,12 @@
 package com.webcrafters.confease_backend.controller;
 
 import com.webcrafters.confease_backend.model.Session;
+import com.webcrafters.confease_backend.repository.ScheduleRepository;
 import com.webcrafters.confease_backend.repository.SessionRepository;
 import com.webcrafters.confease_backend.service.SessionService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -17,10 +19,13 @@ public class SessionController {
 
     private final SessionService service;
     private final SessionRepository sessionRepository;
+    private final ScheduleRepository scheduleRepository;
 
-    public SessionController(SessionService service, SessionRepository sessionRepository) {
+    public SessionController(SessionService service, SessionRepository sessionRepository,
+                             ScheduleRepository scheduleRepository) {
         this.service = service;
         this.sessionRepository = sessionRepository;
+        this.scheduleRepository = scheduleRepository;
     }
 
     @GetMapping
@@ -51,7 +56,10 @@ public class SessionController {
     }
 
     @DeleteMapping("/{id}")
+    @Transactional
     public ResponseEntity<Void> deleteSession(@PathVariable Long id) {
+        // Schedule entries only place this session, so they go with it
+        scheduleRepository.deleteBySessionId(id);
         service.delete(id);
         return ResponseEntity.noContent().build();
     }

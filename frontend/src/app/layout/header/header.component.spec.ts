@@ -50,8 +50,6 @@ describe('HeaderComponent', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     component.logout();
-    // TestBed is zoneless, so mark the view after changing state outside an Angular event
-    fixture.componentRef.changeDetectorRef.markForCheck();
     fixture.detectChanges();
 
     expect(localStorage.getItem('currentUser')).toBeNull();

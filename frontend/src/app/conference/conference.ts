@@ -1,9 +1,11 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { RouterModule } from '@angular/router';
 import { ConferenceService } from './conference.service';
 import { Conference } from './conference.model';
 import { AuthService } from '../services/auth.service';
+import { serverMessage } from '../shared/server-message';
 
 @Component({
   selector: 'app-conference',
@@ -22,6 +24,8 @@ export class ConferenceComponent implements OnInit {
 
   // 1. Variable to track which conference to show in the modal
   selectedConference: Conference | null = null;
+  /** Why the last delete was refused, e.g. tracks still belong to the conference. */
+  errorMessage = '';
 
   ngOnInit(): void {
     this.loadConferences();
@@ -49,7 +53,13 @@ export class ConferenceComponent implements OnInit {
 
   deleteConference(id: number): void {
     if (confirm('Are you sure you want to delete this conference?')) {
-      this.conferenceService.delete(id).subscribe(() => this.loadConferences());
+      this.conferenceService.delete(id).subscribe({
+        next: () => {
+          this.errorMessage = '';
+          this.loadConferences();
+        },
+        error: (e: HttpErrorResponse) => this.errorMessage = serverMessage(e, 'The conference could not be deleted.')
+      });
     }
   }
 }

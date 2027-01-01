@@ -42,7 +42,6 @@ describe('ConferenceFormComponent', () => {
 
     httpMock.expectOne(r => r.method === 'POST' && r.url === api)
       .flush({ message: "A conference can't end before it starts" }, { status: 400, statusText: 'Bad Request' });
-    fixture.componentRef.changeDetectorRef.markForCheck();
     fixture.detectChanges();
 
     expect(component.errorMessage).toBe("A conference can't end before it starts");

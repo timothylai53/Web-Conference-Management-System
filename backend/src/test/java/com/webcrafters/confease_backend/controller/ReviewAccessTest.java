@@ -1,5 +1,6 @@
 package com.webcrafters.confease_backend.controller;
 
+import com.webcrafters.confease_backend.model.Review;
 import com.webcrafters.confease_backend.model.ReviewAssignment;
 import com.webcrafters.confease_backend.model.Reviewer;
 import com.webcrafters.confease_backend.repository.*;
@@ -20,8 +21,10 @@ import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest({ReviewController.class, ReviewerController.class, ReviewAssignmentController.class})
@@ -121,5 +124,36 @@ class ReviewAccessTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"assignment_id\":100}"))
                 .andExpect(status().isForbidden());
+    }
+
+    private static Review review(long id, long assignmentId, long reviewerId) {
+        Review r = new Review();
+        r.setReview_id(id);
+        r.setAssignment_id(assignmentId);
+        r.setReviewer_id(reviewerId);
+        return r;
+    }
+
+    @Test
+    void reviewersReadAndDeleteOnlyTheirOwnReviews() throws Exception {
+        Review mine = review(7L, 100L, 30L);
+        when(reviewRepository.findAll()).thenReturn(List.of(mine, review(8L, 101L, 31L)));
+        when(reviewRepository.findById(7L)).thenReturn(Optional.of(mine));
+
+        // The list holds only the reviewer's own reviews; the Chair sees every one
+        mvc.perform(get("/api/reviews").header("Authorization", as(REVIEWER_USER, "Reviewer")))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].review_id").value(7));
+        mvc.perform(get("/api/reviews").header("Authorization", as(2, "Chair")))
+                .andExpect(jsonPath("$.length()").value(2));
+
+        mvc.perform(get("/api/reviews/7").header("Authorization", as(OTHER_REVIEWER_USER, "Reviewer")))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/reviews/7").header("Authorization", as(OTHER_REVIEWER_USER, "Reviewer")))
+                .andExpect(status().isForbidden());
+        verify(reviewRepository, never()).deleteById(any());
+
+        mvc.perform(get("/api/reviews/7").header("Authorization", as(REVIEWER_USER, "Reviewer")))
+                .andExpect(status().isOk());
     }
 }

@@ -37,12 +37,12 @@ describe('ReviewSetupComponent', () => {
     httpMock.expectOne(`${api}/review-assignments`).flush([
       { assignment_id: 10, paper_id: 1, reviewer_id: 2, status: 'pending' }
     ]);
-    // TestBed is zoneless, so mark the view after changing state outside an Angular event
-    fixture.componentRef.changeDetectorRef.markForCheck();
     fixture.detectChanges();
   });
 
   afterEach(() => vi.restoreAllMocks());
+
+  const page = () => fixture.nativeElement as HTMLElement;
 
   it('lists only papers that still need reviewing, with their reviewer counts', () => {
     expect(component.papers.map(p => p.paper_id)).toEqual([1, 2]);
@@ -66,6 +66,35 @@ describe('ReviewSetupComponent', () => {
     const put = httpMock.expectOne(r => r.method === 'PUT' && r.url === `${api}/papers/2`);
     expect(put.request.body.status).toBe('under_review');
     httpMock.expectOne(`${api}/review-assignments`).flush([]);
+
+    fixture.detectChanges();
+    expect(page().querySelector('[role="status"]')?.textContent).toContain('Assigned "New paper" to Rob');
+    expect(window.alert).not.toHaveBeenCalled();
+  });
+
+  it('says on the page why an assignment failed', () => {
+    const paper = component.papers[1];
+    paper.selectedReviewerId = 3;
+    component.assignReviewerToPaper(paper);
+
+    httpMock.expectOne(r => r.method === 'POST' && r.url === `${api}/review-assignments`)
+      .flush({ message: 'This paper already has enough reviewers' }, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+
+    expect(page().querySelector('[role="alert"]')?.textContent).toContain('This paper already has enough reviewers');
+    expect(window.alert).not.toHaveBeenCalled();
+  });
+
+  it('says on the page when an assignment was removed', () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    component.removeAssignment(10);
+
+    httpMock.expectOne(r => r.method === 'DELETE' && r.url === `${api}/review-assignments/10`).flush(null);
+    httpMock.expectOne(`${api}/review-assignments`).flush([]);
+    fixture.detectChanges();
+
+    expect(page().querySelector('[role="status"]')?.textContent).toContain('Assignment removed');
+    expect(window.alert).not.toHaveBeenCalled();
   });
 
   it("won't assign the same reviewer twice or a reviewer who is full", () => {
@@ -79,7 +108,9 @@ describe('ReviewSetupComponent', () => {
     component.assignReviewerToPaper(paper);
 
     httpMock.expectNone(r => r.method === 'POST');
-    expect(window.alert).toHaveBeenCalledWith('This reviewer is already assigned to this paper');
-    expect(window.alert).toHaveBeenCalledWith('This reviewer has reached their maximum paper capacity');
+    fixture.detectChanges();
+    // The latest reason is the one on the page
+    expect(page().querySelector('[role="alert"]')?.textContent).toContain('This reviewer has reached their maximum paper capacity');
+    expect(window.alert).not.toHaveBeenCalled();
   });
 });

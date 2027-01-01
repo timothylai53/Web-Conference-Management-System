@@ -56,7 +56,6 @@ export class AuthComponent {
       .subscribe({
         next: (res) => {
 
-          console.log('LOGIN RESPONSE:', res);
 
           // 🔥 Support BOTH formats:
           // { user: {...} } OR { ...user }

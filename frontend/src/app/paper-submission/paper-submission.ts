@@ -1,10 +1,12 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { PaperSubmissionService, Paper as PaperAPI, Track, Keyword, Author } from './paper-submission.service';
 import { FileDownloadService } from '../services/file-download.service';
 import { Conference } from '../conference/conference.model';
+import { serverMessage } from '../shared/server-message';
 import { PaperStatus, isStatus, statusLabel } from '../shared/status';
 
 // Angular Material imports
@@ -142,21 +144,15 @@ export class PaperSubmission implements OnInit {
   }
 
   ngOnInit() {
-    console.log('[ngOnInit] Paper Submission component initialized');
-    console.log('[ngOnInit] About to call loadConferences()');
     this.loadConferences();
-    console.log('[ngOnInit] loadConferences() called');
     this.loadTracks();
     this.loadPapers();
   }
 
   loadConferences() {
-    console.log('[loadConferences] Starting...');
     this.paperService.getConferences().subscribe({
       next: (conferences) => {
         this.conferences = conferences;
-        console.log('Conferences loaded:', conferences);
-        console.log('Conference count:', this.conferences.length);
       },
       error: (error) => {
         console.error('Error loading conferences:', error);
@@ -169,7 +165,6 @@ export class PaperSubmission implements OnInit {
     this.paperService.getAllTracks().subscribe({
       next: (tracks) => {
         this.tracks = tracks;
-        console.log('Tracks loaded:', tracks);
       },
       error: (error) => {
         console.error('Error loading tracks:', error);
@@ -186,7 +181,6 @@ export class PaperSubmission implements OnInit {
   }
 
   loadPapers() {
-    console.log('[loadPapers] Starting, setting loading = true');
     this.loading = true;
     this.errorMessage = '';
     
@@ -201,22 +195,10 @@ export class PaperSubmission implements OnInit {
 
     const user = JSON.parse(currentUser);
     const userId = user.user_id;
-    console.log('[loadPapers] Loading papers for user ID:', userId);
     
     // Load only papers submitted by the current user
     this.paperService.getPapersByUserId(userId).subscribe({
       next: (papers) => {
-        console.log('Papers loaded for user:', papers.length);
-        console.log('Raw papers data:', papers);
-        console.log('Available tracks:', this.tracks);
-        
-        // Debug: Check first paper structure
-        if (papers.length > 0) {
-          console.log('First paper object:', papers[0]);
-          console.log('First paper conference_id:', papers[0].conference_id);
-          console.log('First paper keys:', Object.keys(papers[0]));
-        }
-        
         this.submittedPapers = papers.map(paper => {
           const track = this.tracks.find(t => t.track_id === paper.track_id);
           const mapped = {
@@ -234,17 +216,11 @@ export class PaperSubmission implements OnInit {
             last_updated: paper.last_updated,
             submitted_by: paper.submitted_by
           };
-          console.log('Mapped paper:', mapped);
           return mapped;
         });
-        console.log('Mapped submittedPapers:', this.submittedPapers);
         this.loading = false;
-        console.log('Loading set to false, papers count:', this.submittedPapers.length);
-        console.log('Current view:', this.currentView);
-        console.log('Loading state:', this.loading);
         // Force change detection
         this.cdr.detectChanges();
-        console.log('Change detection triggered');
       },
       error: (error) => {
         console.error('Error loading papers:', error);
@@ -257,7 +233,6 @@ export class PaperSubmission implements OnInit {
 
   // View Navigation
   showDashboard() {
-    console.log('[showDashboard] Switching to dashboard view');
     this.currentView = 'dashboard';
     this.loadPapers();
   }
@@ -479,7 +454,6 @@ export class PaperSubmission implements OnInit {
       let uploadedFilename = '';
       if (this.fileInfo.submission_file) {
         uploadedFilename = await this.uploadFile();
-        console.log('File uploaded successfully:', uploadedFilename);
       }
 
       // Step 2: Create Paper with uploaded filename
@@ -499,12 +473,10 @@ export class PaperSubmission implements OnInit {
 
       this.paperService.createPaper(newPaper).subscribe({
         next: (savedPaper) => {
-          console.log('Paper created:', savedPaper);
           
           // Steps 2 and 3: co-authors and keywords
           this.saveAuthorsAndKeywords(savedPaper.paper_id!);
 
-          console.log('[submitPaper] Paper creation successful');
           // Immediately switch view and reset loading
           this.currentView = 'dashboard';
           this.loading = false;
@@ -532,7 +504,6 @@ export class PaperSubmission implements OnInit {
       let uploadedFilename = '';
       if (this.fileInfo.submission_file) {
         uploadedFilename = await this.uploadFile();
-        console.log('Amended file uploaded successfully:', uploadedFilename);
       }
 
       // Step 2: Submit amended paper
@@ -545,9 +516,7 @@ export class PaperSubmission implements OnInit {
       };
 
       this.paperService.amendPaper(this.amendingPaperId!, amendedPaper).subscribe({
-        next: (updatedPaper) => {
-          console.log('Paper amended successfully:', updatedPaper);
-          
+        next: () => {
           // Update authors if changed
           // Note: In a production system, you'd want to delete old authors and create new ones
           // For simplicity, we'll keep the existing authors
@@ -628,9 +597,9 @@ export class PaperSubmission implements OnInit {
           alert('Paper withdrawn successfully!');
           this.loadPapers();
         },
-        error: (error) => {
-          console.error('Error withdrawing paper:', error);
-          alert('Failed to withdraw paper.');
+        // e.g. the paper is already with its reviewers
+        error: (error: HttpErrorResponse) => {
+          this.errorMessage = serverMessage(error, 'The paper could not be withdrawn.');
         }
       });
     }
@@ -649,20 +618,15 @@ export class PaperSubmission implements OnInit {
   }
 
   getConferenceName(conferenceId?: number): string {
-    console.log('[getConferenceName] Called with conferenceId:', conferenceId, 'Type:', typeof conferenceId);
-    console.log('[getConferenceName] Available conferences:', this.conferences);
     
     if (!conferenceId) {
-      console.log('[getConferenceName] No conferenceId, returning N/A');
       return 'N/A';
     }
     
     const conference = this.conferences.find(c => {
-      console.log('[getConferenceName] Comparing:', c.conference_id, '(type:', typeof c.conference_id, ') with', conferenceId, '(type:', typeof conferenceId, ')');
       return c.conference_id == conferenceId; // Use == to handle string/number comparison
     });
     
-    console.log('[getConferenceName] Found conference:', conference);
     return conference ? conference.title : 'Unknown Conference';
   }
 }

@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 
 import { PaperSubmission } from './paper-submission';
 import { environment } from '../../environments/environment';
@@ -38,7 +39,6 @@ describe('PaperSubmission', () => {
       { conference_id: 1, title: 'ICSC', location: 'Penang', start_date: '2027-08-10', end_date: '2027-08-12', status: 'upcoming' }
     ];
     component.showWizard();
-    fixture.componentRef.changeDetectorRef.markForCheck();
     fixture.detectChanges();
 
     const option = fixture.nativeElement.querySelector('#paper-conference-id option:nth-child(2)') as HTMLOptionElement;
@@ -73,5 +73,18 @@ describe('PaperSubmission', () => {
 
     const link = httpMock.expectOne(r => r.method === 'POST' && r.url === `${api}/paper-keywords`);
     expect(link.request.body).toEqual({ paper_id: 3, keyword_id: 9 });
+  });
+
+  it("shows why a paper can't be withdrawn instead of a generic failure", () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
+
+    component.withdrawPaper(3);
+    httpMock.expectOne(r => r.method === 'DELETE' && r.url === `${api}/papers/3`)
+      .flush({ message: "This paper is already with its reviewers, so it can't be withdrawn; ask the Chair" }, { status: 409, statusText: 'Conflict' });
+
+    expect(component.errorMessage).toBe("This paper is already with its reviewers, so it can't be withdrawn; ask the Chair");
+    expect(alert).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
   });
 });

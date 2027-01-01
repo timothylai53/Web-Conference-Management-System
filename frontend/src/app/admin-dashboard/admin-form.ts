@@ -16,7 +16,6 @@ export class AdminFormComponent {
 
   submitForm() {
     // Logic to handle form submission, like API calls
-    console.log('Form submitted with:', this.userName, this.email);
   }
 
   resetForm() {

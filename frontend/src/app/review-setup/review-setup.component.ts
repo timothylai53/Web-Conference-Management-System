@@ -1,11 +1,12 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { environment } from '../../environments/environment';
 import { AssignmentStatus, PaperStatus, isStatus, statusLabel } from '../shared/status';
 import { Paper } from '../paper-submission/paper-submission.service';
+import { serverMessage } from '../shared/server-message';
 
 interface ReviewerProfile {
   reviewer_id: number;
@@ -42,6 +43,9 @@ export class ReviewSetupComponent implements OnInit {
   readonly isStatus = isStatus;
   readonly statusLabel = statusLabel;
 
+  /** What the last action did, or why it didn't happen, shown at the top of the page. */
+  message = '';
+  errorMessage = '';
 
   reviewers: ReviewerProfile[] = [];
   papers: SetupPaper[] = [];
@@ -58,8 +62,6 @@ export class ReviewSetupComponent implements OnInit {
       .subscribe({
         next: (data) => {
           this.reviewers = data;
-          console.log('Reviewers loaded:', data);
-          console.log('First reviewer:', data[0]);
         },
         error: (err) => console.error('Error loading reviewers:', err)
       });
@@ -71,8 +73,6 @@ export class ReviewSetupComponent implements OnInit {
         next: (data) => {
           // Filter only submitted papers
           this.papers = data.filter(p => isStatus(p.status, PaperStatus.SUBMITTED) || isStatus(p.status, PaperStatus.UNDER_REVIEW));
-          console.log('Papers loaded:', this.papers);
-          console.log('First paper:', this.papers[0]);
         },
         error: (err) => console.error('Error loading papers:', err)
       });
@@ -83,8 +83,6 @@ export class ReviewSetupComponent implements OnInit {
       .subscribe({
         next: (data) => {
           this.assignments = data;
-          console.log('Assignments loaded:', data);
-          console.log('First assignment:', data[0]);
         },
         error: (err) => console.error('Error loading assignments:', err)
       });
@@ -128,24 +126,24 @@ export class ReviewSetupComponent implements OnInit {
 
   assignReviewerToPaper(paper: SetupPaper) {
     if (!paper.selectedReviewerId) {
-      alert('Please select a reviewer');
+      this.showError('Please select a reviewer');
       return;
     }
 
     const selectedReviewer = this.reviewers.find(r => r.reviewer_id === paper.selectedReviewerId);
 
     if (!selectedReviewer) {
-      alert('Invalid reviewer selection');
+      this.showError('Invalid reviewer selection');
       return;
     }
 
     if (this.isReviewerOverloaded(selectedReviewer)) {
-      alert('This reviewer has reached their maximum paper capacity');
+      this.showError('This reviewer has reached their maximum paper capacity');
       return;
     }
 
     if (this.isAlreadyAssigned(paper.paper_id, paper.selectedReviewerId)) {
-      alert('This reviewer is already assigned to this paper');
+      this.showError('This reviewer is already assigned to this paper');
       return;
     }
 
@@ -161,7 +159,7 @@ export class ReviewSetupComponent implements OnInit {
       .subscribe({
         next: () => {
           const reviewerName = selectedReviewer.user?.first_name || 'Reviewer';
-          alert(`Successfully assigned "${paper.title}" to ${reviewerName}`);
+          this.showMessage(`Assigned "${paper.title}" to ${reviewerName}`);
 
           // Update paper status to Under Review
           this.updatePaperStatus(paper.paper_id, PaperStatus.UNDER_REVIEW);
@@ -172,9 +170,8 @@ export class ReviewSetupComponent implements OnInit {
           // Clear selection
           paper.selectedReviewerId = null;
         },
-        error: (err) => {
-          console.error('Assignment failed:', err);
-          alert('Failed to assign reviewer. Please try again.');
+        error: (err: HttpErrorResponse) => {
+          this.showError(serverMessage(err, 'Failed to assign reviewer. Please try again.'));
         }
       });
   }
@@ -184,10 +181,7 @@ export class ReviewSetupComponent implements OnInit {
     if (paper) {
       paper.status = status;
       this.http.put(`${environment.apiUrl}/papers/${paperId}`, { ...paper, status })
-        .subscribe({
-          next: () => console.log('Paper status updated'),
-          error: (err) => console.error('Error updating paper status:', err)
-        });
+        .subscribe({ error: (err) => console.error('Error updating paper status:', err) });
     }
   }
 
@@ -199,13 +193,22 @@ export class ReviewSetupComponent implements OnInit {
     this.http.delete(`${environment.apiUrl}/review-assignments/${assignmentId}`)
       .subscribe({
         next: () => {
-          alert('Assignment removed successfully');
+          this.showMessage('Assignment removed');
           this.loadAssignments();
         },
-        error: (err) => {
-          console.error('Error removing assignment:', err);
-          alert('Failed to remove assignment');
+        error: (err: HttpErrorResponse) => {
+          this.showError(serverMessage(err, 'Failed to remove assignment'));
         }
       });
+  }
+
+  private showMessage(text: string) {
+    this.message = text;
+    this.errorMessage = '';
+  }
+
+  private showError(text: string) {
+    this.errorMessage = text;
+    this.message = '';
   }
 }

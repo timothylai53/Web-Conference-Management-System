@@ -1,6 +1,7 @@
 package com.webcrafters.confease_backend.controller;
 
 import com.webcrafters.confease_backend.model.Session;
+import com.webcrafters.confease_backend.repository.ScheduleRepository;
 import com.webcrafters.confease_backend.repository.SessionRepository;
 import com.webcrafters.confease_backend.security.Ownership;
 import com.webcrafters.confease_backend.security.TokenService;
@@ -27,6 +28,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({TokenService.class, Ownership.class, SessionServiceImpl.class})
 class SessionSchedulingTest extends ApiTestSupport {
 
+    @MockitoBean
+    ScheduleRepository scheduleRepository;
     @MockitoBean
     SessionRepository sessionRepository;
 

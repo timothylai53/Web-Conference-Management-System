@@ -36,6 +36,10 @@
     </div>
   </div>
 
+  @if (errorMessage) {
+    <p class="form-error" role="alert">{{ errorMessage }}</p>
+  }
+
   <div class="card">
     <table class="data-table">
       <thead>

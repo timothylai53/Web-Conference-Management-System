@@ -584,12 +584,3 @@ input[type="datetime-local"].form-control {
   margin-top: 1rem;
 }
 
-/* Why a session could not be saved */
-.form-error {
-  margin: 0 0 16px;
-  padding: 10px 14px;
-  border: 1px solid var(--alert-red);
-  border-radius: 8px;
-  color: #b91c1c;
-  background: #fef2f2;
-}
