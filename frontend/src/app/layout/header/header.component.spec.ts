@@ -45,6 +45,13 @@ describe('HeaderComponent', () => {
     expect(admin.fixture.nativeElement.textContent).toContain('Ada Admin');
   });
 
+  // On laptop-width windows only the avatar shows, so it carries the name
+  it("names the signed-in user on the avatar's tooltip", () => {
+    const { fixture } = render({ user_id: 1, role: 'Admin', first_name: 'Ada', last_name: 'Admin' });
+    const profile = fixture.nativeElement.querySelector('a[href="/user-profile"]') as HTMLAnchorElement;
+    expect(profile.title).toBe('Ada Admin (Admin)');
+  });
+
   it('logs out and goes back to the landing page', () => {
     const { component, fixture } = render({ user_id: 8, role: 'Author', first_name: 'John', last_name: 'Author' });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);

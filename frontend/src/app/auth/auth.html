@@ -17,6 +17,9 @@
       @if (!isRegister) {
         <div class="view-animate">
           <h2 class="form-title">Welcome Back</h2>
+          @if (successMessage) {
+            <p class="form-success" role="status">{{ successMessage }}</p>
+          }
           <form (ngSubmit)="onLogin()">
             <div class="input-block">
               <label for="auth-email">Email Address</label>

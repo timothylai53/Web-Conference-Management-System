@@ -45,4 +45,21 @@ describe('AuthComponent', () => {
     expect(component.errorMessage).toBe('Invalid email or password');
     expect(localStorage.getItem('authToken')).toBeNull();
   });
+
+  it('after signing up, asks on the page to sign in with the new account', () => {
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
+    component.isRegister = true;
+    component.registerObj = { firstName: 'Ada', lastName: 'Lovelace', email: 'ada@uni.edu', password: 'secret1', affiliation: 'UUM', country: 'MY' };
+
+    component.onRegister();
+    httpMock.expectOne(`${environment.apiUrl}/auth/register`).flush({ user_id: 20 });
+    fixture.detectChanges();
+
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('[role="status"]')?.textContent).toContain('Account created. Please sign in.');
+    expect(component.isRegister).toBe(false);
+    expect(component.loginObj.email).toBe('ada@uni.edu');
+    expect(alert).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
 });

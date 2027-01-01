@@ -1,9 +1,10 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService, User } from '../services/auth.service';
 import { environment } from '../../environments/environment';
+import { serverMessage } from '../shared/server-message';
 
 @Component({
   selector: 'app-user-profile',
@@ -18,6 +19,9 @@ export class UserProfileComponent implements OnInit {
   private router = inject(Router);
   private cd = inject(ChangeDetectorRef);
   authService = inject(AuthService);
+
+  /** Why the last save failed, shown next to the Save button. */
+  errorMessage = '';
 
   // Public so the template can use them
   public profileForm!: FormGroup;
@@ -61,6 +65,7 @@ export class UserProfileComponent implements OnInit {
 
         // 2. Update this page
         this.currentUser = savedUser;
+        this.errorMessage = '';
 
         // 3. Show the success message
         this.showSuccess = true;
@@ -72,9 +77,9 @@ export class UserProfileComponent implements OnInit {
           this.cd.detectChanges();
         }, 2500);
       },
-      error: (err) => {
-        console.error('Update failed', err);
-        alert('Update failed: ' + (err.error?.message || 'Check connection'));
+      error: (err: HttpErrorResponse) => {
+        this.errorMessage = serverMessage(err, 'Update failed; check your connection.');
+        this.cd.detectChanges();
       }
     });
   }

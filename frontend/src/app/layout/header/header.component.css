@@ -67,6 +67,10 @@
 .main-nav {
   display: flex;
   gap: 8px;
+  /* If the row is still too narrow, the menu scrolls, not the whole page */
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
   background: rgba(255, 255, 255, 0.03);
   padding: 5px;
   border-radius: 50px; /* Pill shape container */
@@ -82,6 +86,7 @@
   border-radius: 24px;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
+  white-space: nowrap;
 }
 
 .nav-item:hover {
@@ -100,6 +105,7 @@
   display: flex;
   align-items: center;
   gap: 20px;
+  flex-shrink: 0;
 }
 
 /* Admin Pill */
@@ -117,6 +123,7 @@
   border-radius: 20px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   transition: all 0.2s;
+  white-space: nowrap;
 }
 
 .admin-pill .dot {
@@ -203,6 +210,10 @@
   color: white;
   font-size: 0.9rem;
   font-weight: 600;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .user-role {
@@ -227,6 +238,19 @@
 }
 
 /* --- Responsive --- */
+/* The admin's full menu doesn't fit a laptop-width row at the roomy spacing */
+@media (max-width: 1200px) {
+  .app-header { padding: 0 20px; gap: 12px; }
+  .main-nav { gap: 4px; }
+  .nav-item { padding: 8px 12px; }
+  .user-area { gap: 12px; }
+  .user-info { display: none; } /* the avatar's tooltip still names the user */
+}
+
+@media (max-width: 1100px) {
+  .brand-text { display: none; } /* the logo stays */
+}
+
 @media (max-width: 900px) {
   .app-header { padding: 0 20px; }
   .brand-text span:not(.text-gradient) { display: none; } /* Show only 'Ease' or icon */

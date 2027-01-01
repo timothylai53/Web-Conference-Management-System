@@ -34,6 +34,8 @@ export class ReviewerRegistrationComponent {
   showError = false;
   errorMessage = '';
   isSubmitting = false;
+  /** The application went through; the form is replaced by a confirmation. */
+  submitted = false;
 
   onSubmit(): void {
     // Validation
@@ -62,8 +64,8 @@ export class ReviewerRegistrationComponent {
     this.http.post(`${environment.apiUrl}/reviewer-applications/submit`, applicationData)
       .subscribe({
         next: () => {
-          alert('✅ Application submitted successfully!\n\nYour reviewer application is pending admin approval. You will be notified once it has been reviewed.');
-          this.router.navigate(['/']);
+          this.submitted = true;
+          this.isSubmitting = false;
         },
         error: (err) => {
           console.error('Application error:', err);

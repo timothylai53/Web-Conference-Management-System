@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { Location } from '@angular/common';
 import { vi } from 'vitest';
 
 import { PaperSubmission } from './paper-submission';
@@ -29,6 +30,8 @@ describe('PaperSubmission', () => {
     // Page start-up requests (conferences, tracks, papers) aren't what these tests are about
     httpMock.match(() => true);
   });
+
+  afterEach(() => vi.restoreAllMocks());
 
   it('should create', () => {
     expect(component).toBeTruthy();
@@ -109,6 +112,64 @@ describe('PaperSubmission', () => {
       httpMock.expectNone(r => r.method === 'POST');
     });
 
+    const withFile = () => {
+      component.fileInfo.submission_file = new File(['%PDF'], 'robots.pdf', { type: 'application/pdf' });
+    };
+    const page = () => fixture.nativeElement as HTMLElement;
+
+    it('says on the page when the paper was sent', async () => {
+      withFile();
+      const done = component.submitPaper();
+      httpMock.expectOne(`${api}/files/upload`).flush({ filename: 'stored.pdf' });
+      await done;
+      httpMock.expectOne(r => r.method === 'POST' && r.url === `${api}/papers`).flush({ paper_id: 7 });
+      httpMock.match(() => true);
+      fixture.detectChanges();
+
+      expect(page().querySelector('[role="status"]')?.textContent).toContain('Paper submitted');
+      expect(alert).not.toHaveBeenCalled();
+    });
+
+    it("shows the server's reason when the paper or its file is refused", async () => {
+      withFile();
+      let done = component.submitPaper();
+      httpMock.expectOne(`${api}/files/upload`)
+        .flush({ message: 'Only PDF, PNG or JPEG files can be uploaded' }, { status: 400, statusText: 'Bad Request' });
+      await done;
+      expect(component.errorMessage).toBe('Only PDF, PNG or JPEG files can be uploaded');
+
+      done = component.submitPaper();
+      httpMock.expectOne(`${api}/files/upload`).flush({ filename: 'stored.pdf' });
+      await done;
+      httpMock.expectOne(r => r.method === 'POST' && r.url === `${api}/papers`)
+        .flush({ message: 'Please upload the paper file' }, { status: 400, statusText: 'Bad Request' });
+      fixture.detectChanges();
+
+      expect(page().querySelector('[role="alert"]')?.textContent).toContain('Please upload the paper file');
+      expect(alert).not.toHaveBeenCalled();
+    });
+
+    it('says on the page whether an amendment was sent', async () => {
+      component.isAmendment = true;
+      component.amendingPaperId = 3;
+
+      await component.submitPaper();
+      httpMock.expectOne(r => r.method === 'POST' && r.url === `${api}/papers/3/amend`)
+        .flush({ message: 'Only a rejected paper can be amended' }, { status: 409, statusText: 'Conflict' });
+      expect(component.errorMessage).toBe('Only a rejected paper can be amended');
+
+      component.paperInfo = { title: 'Robots', abstractText: 'About robots', track_id: 1, conference_id: 1 };
+      component.isAmendment = true;
+      component.amendingPaperId = 3;
+      await component.submitPaper();
+      httpMock.expectOne(r => r.method === 'POST' && r.url === `${api}/papers/3/amend`).flush({ paper_id: 3 });
+      httpMock.match(() => true);
+      fixture.detectChanges();
+
+      expect(page().querySelector('[role="status"]')?.textContent).toContain('Paper amended and resubmitted');
+      expect(alert).not.toHaveBeenCalled();
+    });
+
     it('lets an amendment keep the file it already has', async () => {
       component.isAmendment = true;
       component.amendingPaperId = 3;
@@ -118,6 +179,40 @@ describe('PaperSubmission', () => {
       const amend = httpMock.expectOne(r => r.method === 'POST' && r.url === `${api}/papers/3/amend`);
       expect(amend.request.body.submission_file).toBeUndefined();
     });
+  });
+
+  it('shows why the author was sent here instead of registration', () => {
+    vi.spyOn(TestBed.inject(Location), 'getState').mockReturnValue({ message: 'Registration and payment open once one of your papers is accepted.' });
+
+    component.ngOnInit();
+    httpMock.match(() => true);
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')?.textContent)
+      .toContain('Registration and payment open once one of your papers is accepted.');
+  });
+
+  it('says on the page when a paper was withdrawn', () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
+
+    component.withdrawPaper(3);
+    httpMock.expectOne(r => r.method === 'DELETE' && r.url === `${api}/papers/3`).flush(null);
+    httpMock.match(() => true);
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="status"]')?.textContent).toContain('Paper withdrawn');
+    expect(alert).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
+
+  it("doesn't offer a camera-ready upload that doesn't exist yet", () => {
+    component.showDetail({ paper_id: 3, title: 'Robots', track_id: 1, trackName: 'AI', abstractText: 'About robots', status: 'accepted' });
+    fixture.detectChanges();
+
+    const page = fixture.nativeElement as HTMLElement;
+    expect(Array.from(page.querySelectorAll('button')).some(b => b.textContent?.includes('Camera-Ready'))).toBe(false);
+    expect(page.textContent).toContain("Camera-ready upload isn't available yet");
   });
 
   it("shows why a paper can't be withdrawn instead of a generic failure", () => {
