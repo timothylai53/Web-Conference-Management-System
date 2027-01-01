@@ -39,7 +39,6 @@ describe('PaperSubmission', () => {
       { conference_id: 1, title: 'ICSC', location: 'Penang', start_date: '2027-08-10', end_date: '2027-08-12', status: 'upcoming' }
     ];
     component.showWizard();
-    fixture.componentRef.changeDetectorRef.markForCheck();
     fixture.detectChanges();
 
     const option = fixture.nativeElement.querySelector('#paper-conference-id option:nth-child(2)') as HTMLOptionElement;
