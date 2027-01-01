@@ -1,8 +1,10 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { firstValueFrom } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { PaperSubmissionService, Paper as PaperAPI, Track, Keyword, Author } from './paper-submission.service';
 import { FileDownloadService } from '../services/file-download.service';
+import { Conference } from '../conference/conference.model';
 import { PaperStatus, isStatus, statusLabel } from '../shared/status';
 
 // Angular Material imports
@@ -122,7 +124,7 @@ export class PaperSubmission implements OnInit {
   ];
 
   // Data
-  conferences: any[] = [];
+  conferences: Conference[] = [];
   tracks: Track[] = [];
   submittedPapers: PaperDisplay[] = [];
   selectedPaper: PaperDisplay | null = null;
@@ -386,8 +388,8 @@ export class PaperSubmission implements OnInit {
   }
 
   // File Upload
-  onFileSelected(event: any) {
-    const file = event.target.files[0];
+  onFileSelected(event: Event) {
+    const file = (event.target as HTMLInputElement).files?.[0];
     if (file) {
       // Validate file size (10MB max)
       if (file.size > 10 * 1024 * 1024) {
@@ -417,7 +419,7 @@ export class PaperSubmission implements OnInit {
     formData.append('file', this.fileInfo.submission_file);
 
     try {
-      const response: any = await this.paperService.uploadFile(formData).toPromise();
+      const response = await firstValueFrom(this.paperService.uploadFile(formData));
       return response.filename; // Return the server-generated filename
     } catch (error) {
       console.error('File upload error:', error);
@@ -499,31 +501,8 @@ export class PaperSubmission implements OnInit {
         next: (savedPaper) => {
           console.log('Paper created:', savedPaper);
           
-          // Step 2: Create Authors
-          this.authors.forEach((author) => {
-            const authorData: Author = {
-              paper_id: savedPaper.paper_id,
-              first_name: author.first_name,
-              last_name: author.last_name,
-              email: author.email,
-              affiliation: author.affiliation,
-              is_corresponding_author: author.is_corresponding_author,
-              author_order: author.author_order
-            };
-            this.paperService.createAuthor(authorData).subscribe({
-              next: (a) => console.log('Author created:', a),
-              error: (e) => console.error('Error creating author:', e)
-            });
-          });
-
-          // Step 3: Create Keywords
-          this.selectedKeywords.forEach(keywordText => {
-            const keyword: Keyword = { keyword: keywordText };
-            this.paperService.createKeyword(keyword).subscribe({
-              next: (k) => console.log('Keyword created:', k),
-              error: (e) => console.error('Error creating keyword:', e)
-            });
-          });
+          // Steps 2 and 3: co-authors and keywords
+          this.saveAuthorsAndKeywords(savedPaper.paper_id!);
 
           console.log('[submitPaper] Paper creation successful');
           // Immediately switch view and reset loading
@@ -590,6 +569,39 @@ export class PaperSubmission implements OnInit {
       alert('An error occurred during amendment submission.');
       this.loading = false;
     }
+  }
+
+  /** Stores the co-authors of a new paper and tags it with the chosen keywords. */
+  saveAuthorsAndKeywords(paperId: number) {
+    this.authors.forEach((author) => {
+      const authorData: Author = {
+        paper_id: paperId,
+        first_name: author.first_name,
+        last_name: author.last_name,
+        email: author.email,
+        affiliation: author.affiliation,
+        is_corresponding_author: author.is_corresponding_author,
+        author_order: author.author_order
+      };
+      this.paperService.createAuthor(authorData).subscribe({
+        error: (e) => console.error('Error creating author:', e)
+      });
+    });
+
+    // The server hands back the existing keyword when it is already known
+    this.selectedKeywords.forEach(keywordText => {
+      const keyword: Keyword = { keyword: keywordText };
+      this.paperService.createKeyword(keyword).subscribe({
+        next: (k) => {
+          if (k.keyword_id != null) {
+            this.paperService.linkKeyword(paperId, k.keyword_id).subscribe({
+              error: (e) => console.error('Error linking keyword:', e)
+            });
+          }
+        },
+        error: (e) => console.error('Error creating keyword:', e)
+      });
+    });
   }
 
   resetForm() {

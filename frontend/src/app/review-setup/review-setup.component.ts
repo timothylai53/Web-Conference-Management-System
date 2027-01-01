@@ -5,6 +5,27 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { environment } from '../../environments/environment';
 import { AssignmentStatus, PaperStatus, isStatus, statusLabel } from '../shared/status';
+import { Paper } from '../paper-submission/paper-submission.service';
+
+interface ReviewerProfile {
+  reviewer_id: number;
+  user_id?: number;
+  expertise_area?: string;
+  max_papers: number;
+  user?: { first_name: string; last_name: string; email?: string } | null;
+}
+
+interface Assignment {
+  assignment_id: number;
+  paper_id: number;
+  reviewer_id: number;
+  assigned_at?: string;
+  due_date?: string;
+  status: string;
+}
+
+/** A paper row, with the reviewer picked in its drop-down. */
+type SetupPaper = Paper & { paper_id: number; selectedReviewerId?: number | null };
 
 @Component({
   selector: 'app-review-setup',
@@ -22,12 +43,9 @@ export class ReviewSetupComponent implements OnInit {
   readonly statusLabel = statusLabel;
 
 
-  reviewers: any[] = [];
-  papers: any[] = [];
-  assignments: any[] = [];
-
-  selectedPaper: any = null;
-  selectedReviewer: any = null;
+  reviewers: ReviewerProfile[] = [];
+  papers: SetupPaper[] = [];
+  assignments: Assignment[] = [];
 
   ngOnInit(): void {
     this.loadReviewers();
@@ -36,7 +54,7 @@ export class ReviewSetupComponent implements OnInit {
   }
 
   loadReviewers() {
-    this.http.get<any[]>(`${environment.apiUrl}/reviewers`)
+    this.http.get<ReviewerProfile[]>(`${environment.apiUrl}/reviewers`)
       .subscribe({
         next: (data) => {
           this.reviewers = data;
@@ -48,7 +66,7 @@ export class ReviewSetupComponent implements OnInit {
   }
 
   loadPapers() {
-    this.http.get<any[]>(`${environment.apiUrl}/papers`)
+    this.http.get<SetupPaper[]>(`${environment.apiUrl}/papers`)
       .subscribe({
         next: (data) => {
           // Filter only submitted papers
@@ -61,7 +79,7 @@ export class ReviewSetupComponent implements OnInit {
   }
 
   loadAssignments() {
-    this.http.get<any[]>(`${environment.apiUrl}/review-assignments`)
+    this.http.get<Assignment[]>(`${environment.apiUrl}/review-assignments`)
       .subscribe({
         next: (data) => {
           this.assignments = data;
@@ -72,16 +90,6 @@ export class ReviewSetupComponent implements OnInit {
       });
   }
 
-  selectPaperForAssignment(paper: any) {
-    this.selectedPaper = paper;
-    this.selectedReviewer = null;
-  }
-
-  cancelAssignment() {
-    this.selectedPaper = null;
-    this.selectedReviewer = null;
-  }
-
   getAssignmentCount(paperId: number): number {
     return this.assignments.filter(a => a.paper_id === paperId).length;
   }
@@ -90,7 +98,7 @@ export class ReviewSetupComponent implements OnInit {
     return this.assignments.filter(a => a.reviewer_id === reviewerId).length;
   }
 
-  isReviewerOverloaded(reviewer: any): boolean {
+  isReviewerOverloaded(reviewer: ReviewerProfile): boolean {
     const count = this.getReviewerAssignmentCount(reviewer.reviewer_id);
     return count >= reviewer.max_papers;
   }
@@ -118,7 +126,7 @@ export class ReviewSetupComponent implements OnInit {
     );
   }
 
-  assignReviewerToPaper(paper: any) {
+  assignReviewerToPaper(paper: SetupPaper) {
     if (!paper.selectedReviewerId) {
       alert('Please select a reviewer');
       return;
@@ -163,59 +171,6 @@ export class ReviewSetupComponent implements OnInit {
 
           // Clear selection
           paper.selectedReviewerId = null;
-        },
-        error: (err) => {
-          console.error('Assignment failed:', err);
-          alert('Failed to assign reviewer. Please try again.');
-        }
-      });
-  }
-
-  assignReviewer() {
-    if (!this.selectedPaper || !this.selectedReviewer) {
-      alert('Please select both a paper and a reviewer');
-      return;
-    }
-
-    if (this.isReviewerOverloaded(this.selectedReviewer)) {
-      alert('This reviewer has reached their maximum paper capacity');
-      return;
-    }
-
-    // Check if already assigned (only active assignments)
-    const existingAssignment = this.assignments.find(
-      a => a.paper_id === this.selectedPaper.paper_id &&
-           a.reviewer_id === this.selectedReviewer.reviewer_id &&
-           isStatus(a.status, AssignmentStatus.PENDING)
-    );
-
-    if (existingAssignment) {
-      alert('This reviewer is already assigned to this paper');
-      return;
-    }
-
-    const payload = {
-      paper_id: this.selectedPaper.paper_id,
-      reviewer_id: this.selectedReviewer.reviewer_id,
-      assigned_at: new Date(),
-      due_date: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000), // 14 days from now
-      status: AssignmentStatus.PENDING
-    };
-
-    this.http.post(`${environment.apiUrl}/review-assignments`, payload)
-      .subscribe({
-        next: () => {
-          alert(`Successfully assigned "${this.selectedPaper.title}" to ${this.selectedReviewer.user?.first_name || 'Reviewer'}`);
-
-          // Update paper status to Under Review
-          this.updatePaperStatus(this.selectedPaper.paper_id, PaperStatus.UNDER_REVIEW);
-
-          // Reload assignments
-          this.loadAssignments();
-
-          // Clear selection
-          this.selectedPaper = null;
-          this.selectedReviewer = null;
         },
         error: (err) => {
           console.error('Assignment failed:', err);

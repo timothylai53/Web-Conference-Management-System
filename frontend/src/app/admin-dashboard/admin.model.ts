@@ -8,3 +8,35 @@ export interface ActivityLog {
   login_time: string;
   logout_time: string;
 }
+
+export interface DashboardNotification {
+  icon: string;
+  title: string;
+  time: string;
+}
+
+export interface EmailLog {
+  recipient_email: string;
+  subject: string;
+  status: string;
+  delivered_at: string;
+}
+
+/** A pending reviewer application (`/api/reviewer-applications/pending`). */
+export interface ReviewerApplication {
+  application_id: number;
+  first_name: string;
+  last_name: string;
+  email: string;
+  expertise_area: string;
+  affiliation?: string;
+  country?: string;
+  max_papers?: number;
+  bio?: string;
+  submitted_at?: string;
+}
+
+/** What approving or rejecting an application answers. */
+export interface ApplicationDecision {
+  message: string;
+}

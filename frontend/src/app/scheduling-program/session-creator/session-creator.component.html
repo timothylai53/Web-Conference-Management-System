@@ -14,6 +14,10 @@
   <div class="card form-card">
     <h2 class="section-title">{{ session.session_id ? 'Edit Session' : 'Create New Session' }}</h2>
 
+    @if (errorMessage) {
+      <p class="form-error" role="alert">{{ errorMessage }}</p>
+    }
+
     <form (ngSubmit)="saveSession()" class="session-form">
       <div class="form-row">
         <div class="form-group">

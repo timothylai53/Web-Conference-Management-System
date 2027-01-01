@@ -3,6 +3,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { SessionService } from '../services/session.service';
 import { RoomService } from '../services/room.service';
+import { Room, Session, WeekDay } from '../schedule.model';
 
 @Component({
   selector: 'app-schedule-view',
@@ -17,10 +18,10 @@ export class ScheduleViewComponent implements OnInit {
   private roomService = inject(RoomService);
 
 
-  sessions: any[] = [];
-  rooms: any[] = [];
+  sessions: Session[] = [];
+  rooms: Room[] = [];
   currentWeekStart: Date = new Date();
-  weekDays: any[] = [];
+  weekDays: WeekDay[] = [];
   timeSlots: string[] = [];
 
   constructor() {
@@ -91,13 +92,13 @@ export class ScheduleViewComponent implements OnInit {
     });
   }
 
-  getRoomName(roomId: number): string {
+  getRoomName(roomId: number | null | undefined): string {
     if (!roomId) return 'No Room';
     const room = this.rooms.find(r => r.room_id == roomId);
     return room ? room.name : `Room ${roomId}`;
   }
 
-  getSessionsForDay(date: Date): any[] {
+  getSessionsForDay(date: Date): Session[] {
     return this.sessions.filter(s => {
       const sessionDate = new Date(s.start_time);
       return sessionDate.toDateString() === date.toDateString();

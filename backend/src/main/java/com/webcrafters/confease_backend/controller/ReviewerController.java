@@ -84,6 +84,7 @@ public class ReviewerController {
 
     @PutMapping("/{id}")
     public ResponseEntity<Reviewer> updateReviewer(@PathVariable Long id, @RequestBody Reviewer reviewerDetails) {
+        reviewerDetails.setReviewer_id(id);
         Reviewer updated = reviewerService.update(id, reviewerDetails);
         if (updated != null) return ResponseEntity.ok(updated);
         return ResponseEntity.notFound().build();

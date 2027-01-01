@@ -11,6 +11,14 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { environment } from '../../../environments/environment';
 import { FileDownloadService } from '../../services/file-download.service';
+import { Paper } from '../../paper-submission/paper-submission.service';
+
+interface Assignment {
+  assignment_id: number;
+  paper_id: number;
+  reviewer_id: number;
+  status?: string;
+}
 
 @Component({
   standalone: true,
@@ -43,18 +51,19 @@ export class GradingComponent implements OnInit {
   // =====================
   // ASSIGNMENT & PAPER DATA
   // =====================
-  assignment: any = null;
-  paper: any = null;
+  assignment: Assignment | null = null;
+  paper: Paper | null = null;
   loading = false;
 
   // =====================
   // SCORING
   // =====================
-  scoreCriteria = [
+  // Replaced by the criteria the Chair set up (GET /score-criteria); each is scored 0-10
+  scoreCriteria: { criterion_id?: number; name: string; score: number }[] = [
     { name: 'Originality', score: 0 },
     { name: 'Technical Quality', score: 0 },
     { name: 'Clarity', score: 0 },
-    { name: 'Relevance', score: 0 }
+    { name: 'Significance', score: 0 }
   ];
 
   overallScore = 0;
@@ -72,16 +81,30 @@ export class GradingComponent implements OnInit {
       this.route.snapshot.paramMap.get('assignmentId')
     );
 
+    this.loadCriteria();
     this.loadAssignmentDetails();
+  }
+
+  loadCriteria(): void {
+    this.http.get<{ criterion_id: number; name: string }[]>(`${environment.apiUrl}/score-criteria`).subscribe({
+      next: (criteria) => {
+        if (criteria.length > 0) {
+          this.scoreCriteria = criteria.map(c => ({ criterion_id: c.criterion_id, name: c.name, score: 0 }));
+          this.calculateOverallScore();
+        }
+      },
+      error: (err) => console.error('Error loading score criteria:', err)
+    });
   }
 
   // =====================
   // AUTO-CALCULATE OVERALL SCORE
   // =====================
   calculateOverallScore(): void {
-    // Sum all criteria scores (each 0-10) and multiply by 2.5 to get 0-100 scale
+    // The criteria (each 0-10) as a percentage of their maximum, so 0-100 however many there are
     const total = this.scoreCriteria.reduce((sum, c) => sum + (c.score || 0), 0);
-    this.overallScore = Math.round(total * 2.5); // 4 criteria × 10 points × 2.5 = 100
+    const maximum = this.scoreCriteria.length * 10;
+    this.overallScore = maximum === 0 ? 0 : Math.round(total / maximum * 100);
   }
 
   onScoreChange(): void {
@@ -106,14 +129,14 @@ export class GradingComponent implements OnInit {
     this.loading = true;
 
     // Get assignment details
-    this.http.get<any>(`${environment.apiUrl}/review-assignments/${this.assignmentId}`)
+    this.http.get<Assignment>(`${environment.apiUrl}/review-assignments/${this.assignmentId}`)
       .subscribe({
         next: (assignment) => {
           this.assignment = assignment;
 
           // Load paper details
           if (assignment.paper_id) {
-            this.http.get<any>(`${environment.apiUrl}/papers/${assignment.paper_id}`)
+            this.http.get<Paper>(`${environment.apiUrl}/papers/${assignment.paper_id}`)
               .subscribe({
                 next: (paper) => {
                   this.paper = paper;
@@ -151,6 +174,11 @@ export class GradingComponent implements OnInit {
       comments_to_author: this.commentsToAuthor,
       comments_to_chair: this.commentsToChair,
       recommendation: this.recommendation,
+      confidence: this.confidence ?? null,
+      // Stored per criterion alongside the review; criteria the server doesn't know are left out
+      scores: this.scoreCriteria
+        .filter(c => c.criterion_id != null)
+        .map(c => ({ criterion_id: c.criterion_id, score: c.score || 0 })),
       round_number: 1,
       reviewed_at: new Date()
     };

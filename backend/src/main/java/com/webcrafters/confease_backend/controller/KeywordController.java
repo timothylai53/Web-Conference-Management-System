@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -37,10 +38,20 @@ public class KeywordController {
     }
 
     // Create a new keyword
+    // Keywords are unique (case-insensitive in MySQL), so an existing one is handed back instead of failing
     @PostMapping
     public ResponseEntity<Keyword> createKeyword(@RequestBody Keyword keyword) {
-        Keyword savedKeyword = keywordRepository.save(keyword);
-        return ResponseEntity.status(HttpStatus.CREATED).body(savedKeyword);
+        String text = keyword.getKeyword() == null ? "" : keyword.getKeyword().trim();
+        if (text.isEmpty() || text.length() > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A keyword needs 1 to 100 characters");
+        }
+        Optional<Keyword> existing = keywordRepository.findByKeywordIgnoreCase(text);
+        if (existing.isPresent()) {
+            return ResponseEntity.ok(existing.get());
+        }
+        keyword.setKeyword_id(null);
+        keyword.setKeyword(text);
+        return ResponseEntity.status(HttpStatus.CREATED).body(keywordRepository.save(keyword));
     }
 
     // Update an existing keyword

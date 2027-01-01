@@ -1,10 +1,12 @@
 import { Component, OnInit, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 
 import { SessionService } from '../services/session.service';
 import { RoomService } from '../services/room.service';
+import { Room, Session } from '../schedule.model';
 
 @Component({
   selector: 'app-session-creator',
@@ -19,9 +21,11 @@ export class SessionCreatorComponent implements OnInit {
   private roomService = inject(RoomService);
 
 
-  session: any = {};
-  sessions: any[] = [];
-  rooms: any[] = [];
+  session: Partial<Session> = {};
+  sessions: Session[] = [];
+  rooms: Room[] = [];
+  /** Why the last save was refused (e.g. the room is taken); empty when there is nothing to report. */
+  errorMessage = '';
 
   ngOnInit(): void {
     this.loadRooms();
@@ -44,24 +48,27 @@ export class SessionCreatorComponent implements OnInit {
     // Create a copy of the session with properly formatted timestamps
     const sessionData = {
       ...this.session,
-      start_time: this.session.start_time ? new Date(this.session.start_time).toISOString() : null,
-      end_time: this.session.end_time ? new Date(this.session.end_time).toISOString() : null
+      start_time: this.session.start_time ? new Date(this.session.start_time).toISOString() : undefined,
+      end_time: this.session.end_time ? new Date(this.session.end_time).toISOString() : undefined
     };
 
-    if (this.session.session_id) {
-      this.sessionService.updateSession(this.session.session_id, sessionData).subscribe(() => {
+    const save = this.session.session_id
+      ? this.sessionService.updateSession(this.session.session_id, sessionData)
+      : this.sessionService.addSession(sessionData);
+    save.subscribe({
+      next: () => {
+        this.errorMessage = '';
         this.session = {};
         this.loadSessions();
-      });
-    } else {
-      this.sessionService.addSession(sessionData).subscribe(() => {
-        this.session = {};
-        this.loadSessions();
-      });
-    }
+      },
+      // Keep what was typed so the time or room can be changed
+      error: (err: HttpErrorResponse) => {
+        this.errorMessage = err.error?.message || 'The session could not be saved. Please try again.';
+      }
+    });
   }
 
-  editSession(session: any) {
+  editSession(session: Session) {
     this.session = { 
       ...session,
       start_time: this.formatDateTimeLocal(session.start_time),
@@ -100,7 +107,7 @@ export class SessionCreatorComponent implements OnInit {
     });
   }
 
-  getRoomName(roomId: number): string {
+  getRoomName(roomId: number | null | undefined): string {
     if (!roomId) return 'No Room';
     const room = this.rooms.find(r => r.room_id == roomId); // Use == for type coercion
     return room ? room.name : `Room ${roomId}`;

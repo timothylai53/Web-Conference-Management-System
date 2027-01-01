@@ -65,7 +65,7 @@ Running the tests yourself:
 | Frontend unit tests | `cd frontend && npm run test:ci` | nothing else running |
 | Frontend lint | `cd frontend && npm run lint` | nothing else running |
 
-ESLint (`frontend/eslint.config.js`) fails the build on errors such as unused code and accessibility problems (unlabelled inputs, mouse-only controls). Templates use the built-in control flow (`@if`, `@for`) and services are injected with `inject()`; the lint rules for both are errors, so the old `*ngIf` and constructor-injection styles don't come back. Loose `any` types are still reported as warnings.
+ESLint (`frontend/eslint.config.js`) fails the build on errors such as unused code and accessibility problems (unlabelled inputs, mouse-only controls). Templates use the built-in control flow (`@if`, `@for`) and services are injected with `inject()`; the lint rules for both are errors, so the old `*ngIf` and constructor-injection styles don't come back. `any` types and empty functions are errors too: API data is typed with interfaces (for example `scheduling-program/schedule.model.ts`).
 
 The E2E classes live in `backend/src/test/java/.../e2e/` and are skipped by a plain `mvn test`; the `e2e` Maven profile turns them on.
 
@@ -230,7 +230,7 @@ docker rm confease-backend confease-frontend
 - `POST /api/auth/login` returns a signed token next to the user. The frontend keeps it in `localStorage` and `authInterceptor` sends it as `Authorization: Bearer <token>` on every API call.
 - The backend checks the token on every `/api/**` request (`security/AuthInterceptor`). Without a valid token you get **401**; with the wrong role, or someone else's data, **403**. When the frontend gets a 401 it logs out and opens the login page.
 - Who may call what is one table in `security/AccessRules.java`. Browsing conferences, schedules, tracks and keywords, logging in, registering and applying as a reviewer stay public. Anything not listed there is Admin-only.
-- Ownership rules (`security/Ownership.java`): authors only see and change their own papers, registrations and payments; reviewers only see their own assignments and the papers assigned to them; Chair and Admin see everything they manage. The owner of a new paper or registration always comes from the token, never from the request body.
+- Ownership rules (`security/Ownership.java`): authors only see and change their own papers, registrations and payments; reviewers only see their own assignments and the papers assigned to them; Chair and Admin see everything they manage. The owner of a new paper or registration always comes from the token, never from the request body. The same goes for what hangs off a paper: only the paper's owner changes its author list, keywords and rebuttals (reviewers assigned to the paper can read its rebuttals), and only the reviewer who wrote a review changes its per-criterion scores. Listing all of them at once is for the Chair. Co-authors don't need an account: their name, email and affiliation are stored on the paper's author list. Adding a keyword that already exists (in any letter case) reuses it, and the form then links it to the paper.
 - Tokens are signed with `APP_AUTH_SECRET` and last 8 hours (`APP_AUTH_TOKEN_HOURS`). Set the secret to a long random value (for Docker, put `APP_AUTH_SECRET=...` in `.env`; see [the `.env` file](#secrets-the-env-file)). If it is not set, the backend picks a random one at start-up and everyone has to log in again after a restart.
 
 ### Uploaded files
@@ -425,6 +425,8 @@ All paths below live under `/api` (for example `http://localhost:8080/api/papers
 | Update Session    | PUT        | /sessions/{id} | http://localhost:8080/sessions/{id}| Update a session            |
 | Delete Session    | DELETE     | /sessions/{id} | http://localhost:8080/sessions/{id}| Delete a session            |
 
+A session must end after it starts (400), and a room can't hold two sessions whose times overlap: the second one is refused with 409 and a message naming the session already there, which the Session Management page shows. Back-to-back sessions are fine. Events and schedule slots must also end after they start, a conference can't end before it starts, and a conference's `created_by` is always the logged-in Chair. A missing id answers 404 on every endpoint, and an update always changes the row named in the URL.
+
 #### 10. Discussion
 
 The reviewers' private discussion of a paper. Only the Chair (and Admin) and the reviewers assigned to that paper can read or post; authors never see it. The server records who posted and when. In the app it opens from **Discuss** on the reviewer dashboard, or **Discussion** on the review setup page, at `/review-execution/discussion/{paperId}`.
@@ -446,6 +448,8 @@ The reviewers' private discussion of a paper. Only the Chair (and Admin) and the
 | Get Room by ID  | GET        | /rooms/{id} | http://localhost:8080/rooms/{id}   | Retrieve a room by ID          |
 | Update Room     | PUT        | /rooms/{id} | http://localhost:8080/rooms/{id}   | Update an existing room        |
 | Delete Room     | DELETE     | /rooms/{id} | http://localhost:8080/rooms/{id}   | Delete a room by ID            |
+
+A room that sessions or schedule entries still use can't be deleted: the API answers `409 Conflict` with the reason (for example "Main Hall is still used by 1 schedule entry; move it to another room first"), and the Room Management page shows it above the form.
 
 #### 12. Email Logs
 
@@ -577,6 +581,8 @@ The reviewers' private discussion of a paper. Only the Chair (and Admin) and the
 | Create Review Score              | POST       | /review-scores               | http://localhost:8080/review-scores            | Create a new review score                   |
 | Update Review Score              | PUT        | /review-scores/{reviewId}/{criterionId} | http://localhost:8080/review-scores/{reviewId}/{criterionId} | Update an existing review score            |
 | Delete Review Score              | DELETE     | /review-scores/{reviewId}/{criterionId} | http://localhost:8080/review-scores/{reviewId}/{criterionId} | Delete a review score by composite ID      |
+
+The grading page scores the criteria the Chair set up (`/score-criteria`), each from 0 to 10, and shows the overall score as a percentage of the maximum. Submitting a review (`POST /reviews`) sends the per-criterion scores in a `scores` list together with an optional confidence (1-5); the server stores them with the review in one transaction, takes the reviewer from the assignment, and refuses scores outside those ranges or for unknown criteria (400).
 
 #### 25. Score Criteria
 

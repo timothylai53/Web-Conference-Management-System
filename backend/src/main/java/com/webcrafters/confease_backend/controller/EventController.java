@@ -39,6 +39,7 @@ public class EventController {
     // Create a new event
     @PostMapping
     public ResponseEntity<Event> createEvent(@RequestBody Event event) {
+        Checks.endsAfterStart(event.getStart_time(), event.getEnd_time(), "An event");
         Event savedEvent = eventRepository.save(event);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedEvent);
     }
@@ -56,6 +57,7 @@ public class EventController {
             event.setEnd_time(eventDetails.getEnd_time());
             event.setLocation(eventDetails.getLocation());
 
+            Checks.endsAfterStart(event.getStart_time(), event.getEnd_time(), "An event");
             Event updatedEvent = eventRepository.save(event);
             return ResponseEntity.ok(updatedEvent);
         } else {

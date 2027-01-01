@@ -3,6 +3,7 @@ package com.webcrafters.confease_backend.model;
 import jakarta.persistence.*;
 import java.sql.Date;
 import java.sql.Timestamp;
+import java.util.List;
 
 @Entity
 @Table(name = "review")
@@ -20,6 +21,11 @@ public class Review {
     private String comments_to_chair;
     private String recommendation;
     private Integer round_number;
+    // How sure the reviewer is, 1-5; optional
+    private Integer confidence;
+    // The per-criterion scores sent with a new review; stored in review_score, not in this table
+    @Transient
+    private List<ReviewScore> scores;
     private Date due_date;
     private String attachment;
     private Timestamp reviewed_at;
@@ -48,6 +54,12 @@ public class Review {
 
     public Integer getRound_number() { return round_number; }
     public void setRound_number(Integer round_number) { this.round_number = round_number; }
+
+    public Integer getConfidence() { return confidence; }
+    public void setConfidence(Integer confidence) { this.confidence = confidence; }
+
+    public List<ReviewScore> getScores() { return scores; }
+    public void setScores(List<ReviewScore> scores) { this.scores = scores; }
 
     public Date getDue_date() { return due_date; }
     public void setDue_date(Date due_date) { this.due_date = due_date; }

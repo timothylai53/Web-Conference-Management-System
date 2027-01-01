@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 
-import { AuthService } from '../services/auth.service';
+import { AuthService, LoginResponse, User } from '../services/auth.service';
 import { environment } from '../../environments/environment';
 
 @Component({
@@ -26,13 +26,13 @@ export class AuthComponent {
   showError = false;
 
   // ---------- LOGIN MODEL ----------
-  loginObj: any = {
+  loginObj = {
     email: '',
     password: ''
   };
 
   // ---------- REGISTER MODEL ----------
-  registerObj: any = {
+  registerObj = {
     firstName: '',
     lastName: '',
     email: '',
@@ -52,20 +52,21 @@ export class AuthComponent {
 
     this.showError = false;
 
-    this.http.post(`${environment.apiUrl}/auth/login`, this.loginObj)
+    this.http.post<LoginResponse | User | null>(`${environment.apiUrl}/auth/login`, this.loginObj)
       .subscribe({
-        next: (res: any) => {
+        next: (res) => {
 
           console.log('LOGIN RESPONSE:', res);
 
           // 🔥 Support BOTH formats:
           // { user: {...} } OR { ...user }
-          const user = res?.user ?? res;
+          const user = res && 'user' in res ? res.user : res;
+          const token = res && 'token' in res ? res.token : undefined;
 
           if (user && (user.email || user.user_id)) {
 
             // Save login state
-            this.authService.loginSuccess(user, res?.token);
+            this.authService.loginSuccess(user, token);
 
             // Role-based redirect
             const role = user.role;

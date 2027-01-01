@@ -1,7 +1,9 @@
 package com.webcrafters.confease_backend;
 
 import com.webcrafters.confease_backend.model.Discussion;
+import com.webcrafters.confease_backend.model.Session;
 import com.webcrafters.confease_backend.repository.DiscussionRepository;
+import com.webcrafters.confease_backend.repository.SessionRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -32,6 +34,9 @@ class ConfEaseBackendApplicationTests {
 	@Autowired
 	private MockMvc mockMvc;
 
+	@Autowired
+	private SessionRepository sessionRepository;
+
 	@Test
 	void contextLoads() {
 		assertThat(discussionRepository).isNotNull();
@@ -49,8 +54,34 @@ class ConfEaseBackendApplicationTests {
 	}
 
 	@Test
+	void roomClashQueryFindsOnlyOverlappingSessionsInThatRoom() {
+		Session morning = sessionRepository.save(session(4L, "Morning", "2027-03-01 09:00:00", "2027-03-01 10:00:00"));
+		sessionRepository.save(session(5L, "Other room", "2027-03-01 09:00:00", "2027-03-01 10:00:00"));
+
+		assertThat(sessionRepository.findOverlapping(4L, ts("2027-03-01 09:30:00"), ts("2027-03-01 10:30:00"), null))
+				.extracting(Session::getTitle).containsExactly("Morning");
+		// Back to back is fine
+		assertThat(sessionRepository.findOverlapping(4L, ts("2027-03-01 10:00:00"), ts("2027-03-01 11:00:00"), null)).isEmpty();
+		// A session being moved doesn't clash with itself
+		assertThat(sessionRepository.findOverlapping(4L, ts("2027-03-01 09:00:00"), ts("2027-03-01 11:00:00"), morning.getSession_id())).isEmpty();
+	}
+
+	@Test
 	void apiNeedsALogin() throws Exception {
 		mockMvc.perform(get("/api/registrations")).andExpect(status().isUnauthorized());
+	}
+
+	private static Timestamp ts(String value) {
+		return Timestamp.valueOf(value);
+	}
+
+	private static Session session(Long roomId, String title, String start, String end) {
+		Session s = new Session();
+		s.setRoom_id(roomId);
+		s.setTitle(title);
+		s.setStart_time(ts(start));
+		s.setEnd_time(ts(end));
+		return s;
 	}
 
 	private static Discussion message(Long paperId, String text, long postedAt) {

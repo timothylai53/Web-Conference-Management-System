@@ -2,11 +2,13 @@ package com.webcrafters.confease_backend.controller;
 
 import com.webcrafters.confease_backend.model.Conference;
 import com.webcrafters.confease_backend.repository.ConferenceRepository;
+import com.webcrafters.confease_backend.security.AuthUser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.sql.Timestamp;
 import java.util.List;
 import java.util.Optional;
 
@@ -38,7 +40,12 @@ public class ConferenceController {
 
     // Create a new conference
     @PostMapping
-    public ResponseEntity<Conference> createConference(@RequestBody Conference conference) {
+    public ResponseEntity<Conference> createConference(@RequestBody Conference conference, AuthUser currentUser) {
+        Checks.endsNotBeforeStart(conference.getStart_date(), conference.getEnd_date(), "A conference");
+        // Who created it comes from the login, never from the form
+        conference.setConference_id(null);
+        conference.setCreated_by(currentUser.userId());
+        conference.setCreated_at(new Timestamp(System.currentTimeMillis()));
         Conference savedConference = conferenceRepository.save(conference);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedConference);
     }
@@ -46,6 +53,7 @@ public class ConferenceController {
     // Update an existing conference
     @PutMapping("/{id}")
     public ResponseEntity<Conference> updateConference(@PathVariable Long id, @RequestBody Conference conferenceDetails) {
+        Checks.endsNotBeforeStart(conferenceDetails.getStart_date(), conferenceDetails.getEnd_date(), "A conference");
         Optional<Conference> optionalConference = conferenceRepository.findById(id);
         if (optionalConference.isPresent()) {
             Conference conference = optionalConference.get();
@@ -64,8 +72,7 @@ public class ConferenceController {
             conference.setRegistration_deadline(conferenceDetails.getRegistration_deadline());
             conference.setLate_submission_deadline(conferenceDetails.getLate_submission_deadline());
             conference.setStatus(conferenceDetails.getStatus());
-            conference.setCreated_by(conferenceDetails.getCreated_by());
-            // Note: created_at is typically not updated
+            // created_by and created_at stay as they were
 
             Conference updatedConference = conferenceRepository.save(conference);
             return ResponseEntity.ok(updatedConference);
