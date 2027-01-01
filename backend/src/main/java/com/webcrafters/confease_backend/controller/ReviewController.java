@@ -66,17 +66,21 @@ public class ReviewController {
     }
 
     // Get all reviews
+    // Reviewers see only their own reviews; the Chair sees every one
     @GetMapping
-    public ResponseEntity<List<Review>> getAllReviews() {
-        List<Review> reviews = reviewRepository.findAll();
+    public ResponseEntity<List<Review>> getAllReviews(AuthUser currentUser) {
+        List<Review> reviews = reviewRepository.findAll().stream()
+                .filter(r -> ownership.isReviewer(currentUser, r.getReviewer_id()))
+                .toList();
         return ResponseEntity.ok(reviews);
     }
 
     // Get review by ID
     @GetMapping("/{id}")
-    public ResponseEntity<Review> getReviewById(@PathVariable Long id) {
+    public ResponseEntity<Review> getReviewById(@PathVariable Long id, AuthUser currentUser) {
         Optional<Review> review = reviewRepository.findById(id);
         if (review.isPresent()) {
+            Ownership.require(ownership.isReviewer(currentUser, review.get().getReviewer_id()));
             return ResponseEntity.ok(review.get());
         } else {
             return ResponseEntity.notFound().build();
@@ -187,8 +191,13 @@ public class ReviewController {
 
     // Delete a review
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteReview(@PathVariable Long id) {
-        if (reviewRepository.existsById(id)) {
+    @Transactional
+    public ResponseEntity<Void> deleteReview(@PathVariable Long id, AuthUser currentUser) {
+        Optional<Review> review = reviewRepository.findById(id);
+        if (review.isPresent()) {
+            Ownership.require(ownership.isReviewer(currentUser, review.get().getReviewer_id()));
+            // The criterion scores belong to the review
+            reviewScoreRepository.deleteByReviewId(id);
             reviewRepository.deleteById(id);
             return ResponseEntity.noContent().build();
         } else {

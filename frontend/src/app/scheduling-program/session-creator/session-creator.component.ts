@@ -7,6 +7,7 @@ import { RouterModule } from '@angular/router';
 import { SessionService } from '../services/session.service';
 import { RoomService } from '../services/room.service';
 import { Room, Session } from '../schedule.model';
+import { serverMessage } from '../../shared/server-message';
 
 @Component({
   selector: 'app-session-creator',
@@ -102,8 +103,16 @@ export class SessionCreatorComponent implements OnInit {
   }
 
   deleteSession(id: number) {
-    this.sessionService.deleteSession(id).subscribe(() => {
-      this.loadSessions();
+    this.sessionService.deleteSession(id).subscribe({
+      next: () => {
+        this.errorMessage = '';
+        this.loadSessions();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.errorMessage = serverMessage(err, 'The session could not be deleted.');
+        // The message sits above the form, far from the list's delete button
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     });
   }
 

@@ -24,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -123,5 +124,20 @@ class ReviewSubmissionTest {
         }
         verify(reviewRepository, never()).save(any());
         verify(reviewScoreRepository, never()).save(any());
+    }
+
+    @Test
+    void deletingAReviewRemovesItsCriterionScoresFirst() throws Exception {
+        Review review = new Review();
+        review.setReview_id(7L);
+        review.setAssignment_id(100L);
+        review.setReviewer_id(30L);
+        when(reviewRepository.findById(7L)).thenReturn(Optional.of(review));
+
+        mvc.perform(delete("/api/reviews/7").header("Authorization", reviewer())).andExpect(status().isNoContent());
+
+        org.mockito.InOrder order = inOrder(reviewScoreRepository, reviewRepository);
+        order.verify(reviewScoreRepository).deleteByReviewId(7L);
+        order.verify(reviewRepository).deleteById(7L);
     }
 }

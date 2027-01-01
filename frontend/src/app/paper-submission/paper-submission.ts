@@ -1,10 +1,12 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { PaperSubmissionService, Paper as PaperAPI, Track, Keyword, Author } from './paper-submission.service';
 import { FileDownloadService } from '../services/file-download.service';
 import { Conference } from '../conference/conference.model';
+import { serverMessage } from '../shared/server-message';
 import { PaperStatus, isStatus, statusLabel } from '../shared/status';
 
 // Angular Material imports
@@ -628,9 +630,9 @@ export class PaperSubmission implements OnInit {
           alert('Paper withdrawn successfully!');
           this.loadPapers();
         },
-        error: (error) => {
-          console.error('Error withdrawing paper:', error);
-          alert('Failed to withdraw paper.');
+        // e.g. the paper is already with its reviewers
+        error: (error: HttpErrorResponse) => {
+          this.errorMessage = serverMessage(error, 'The paper could not be withdrawn.');
         }
       });
     }

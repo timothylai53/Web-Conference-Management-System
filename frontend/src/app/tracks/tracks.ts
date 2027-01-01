@@ -1,5 +1,6 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { RouterModule, ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TrackService } from './track.service';
@@ -7,6 +8,7 @@ import { Track } from './track.model';
 import { ConferenceService } from '../conference/conference.service';
 import { Conference } from '../conference/conference.model';
 import { AuthService } from '../services/auth.service';
+import { serverMessage } from '../shared/server-message';
 
 @Component({
   selector: 'app-tracks',
@@ -33,6 +35,8 @@ export class TracksComponent implements OnInit {
 
   // Filter State
   selectedConferenceId: number | string = 'all';
+  /** Why the last delete was refused, e.g. papers still belong to the track. */
+  errorMessage = '';
 
   ngOnInit(): void {
     this.loadData();
@@ -79,10 +83,14 @@ export class TracksComponent implements OnInit {
 
   deleteTrack(id: number): void {
     if (confirm('Are you sure you want to delete this track?')) {
-      this.trackService.delete(id).subscribe(() => {
-        // Remove from local array to avoid full reload
-        this.allTracks = this.allTracks.filter(t => t.track_id !== id);
-        this.applyFilter();
+      this.trackService.delete(id).subscribe({
+        next: () => {
+          this.errorMessage = '';
+          // Remove from local array to avoid full reload
+          this.allTracks = this.allTracks.filter(t => t.track_id !== id);
+          this.applyFilter();
+        },
+        error: (e: HttpErrorResponse) => this.errorMessage = serverMessage(e, 'The track could not be deleted.')
       });
     }
   }
