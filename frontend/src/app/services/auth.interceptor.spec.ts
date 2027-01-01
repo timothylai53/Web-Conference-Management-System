@@ -51,7 +51,7 @@ describe('authInterceptor', () => {
     localStorage.setItem('authToken', 'expired');
     localStorage.setItem('currentUser', JSON.stringify({ user_id: 1 }));
 
-    http.get(`${environment.apiUrl}/papers`).subscribe({ error: () => {} });
+    http.get(`${environment.apiUrl}/papers`).subscribe({ error: () => undefined });
     httpMock.expectOne(`${environment.apiUrl}/papers`).flush({}, { status: 401, statusText: 'Unauthorized' });
 
     expect(localStorage.getItem('authToken')).toBeNull();
@@ -60,7 +60,7 @@ describe('authInterceptor', () => {
   });
 
   it('leaves a failed login alone', () => {
-    http.post(`${environment.apiUrl}/auth/login`, {}).subscribe({ error: () => {} });
+    http.post(`${environment.apiUrl}/auth/login`, {}).subscribe({ error: () => undefined });
     httpMock.expectOne(`${environment.apiUrl}/auth/login`).flush({}, { status: 401, statusText: 'Unauthorized' });
 
     expect(router.navigate).not.toHaveBeenCalled();

@@ -64,7 +64,7 @@ describe('RegistrationPaymentComponent', () => {
     httpMock.expectOne(`${environment.apiUrl}/conferences`).flush([{ conference_id: 1, title: 'Smart Computing 2025' }]);
     httpMock.match(() => true).forEach(req => req.flush([]));
 
-    component.selectedConferenceId = 1 as any;
+    component.selectedConferenceId = 1;
     component.registrationType = 'student';
     component.dietaryRequirements = '  Vegan, no nuts ';
     component.submitRegistration();

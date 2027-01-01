@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 
 import { RoomService } from '../services/room.service';
+import { Room } from '../schedule.model';
 
 @Component({
   selector: 'app-room-manager',
@@ -17,8 +18,8 @@ export class RoomManagerComponent implements OnInit {
   private roomService = inject(RoomService);
 
 
-  rooms: any[] = [];
-  room: any = {};
+  rooms: Room[] = [];
+  room: Partial<Room> = {};
   errorMessage = '';
 
   ngOnInit(): void {
@@ -45,7 +46,7 @@ export class RoomManagerComponent implements OnInit {
     });
   }
 
-  editRoom(room: any) {
+  editRoom(room: Room) {
     this.room = { ...room };
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }

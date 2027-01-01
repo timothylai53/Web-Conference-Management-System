@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
+import { Room } from '../schedule.model';
 
 @Injectable({
   providedIn: 'root'
@@ -12,15 +13,15 @@ export class RoomService {
   private api = `${environment.apiUrl}/rooms`;
 
   getRooms() {
-    return this.http.get<any[]>(this.api);
+    return this.http.get<Room[]>(this.api);
   }
 
-  addRoom(room: any) {
-    return this.http.post(this.api, room);
+  addRoom(room: Partial<Room>) {
+    return this.http.post<Room>(this.api, room);
   }
 
-  updateRoom(id: number, room: any) {
-    return this.http.put(`${this.api}/${id}`, room);
+  updateRoom(id: number, room: Partial<Room>) {
+    return this.http.put<Room>(`${this.api}/${id}`, room);
   }
 
   deleteRoom(id: number) {

@@ -1,8 +1,10 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ConferenceService } from './conference.service';
+import { Conference } from './conference.model';
 
 @Component({
   selector: 'app-conference-form',
@@ -20,7 +22,7 @@ export class ConferenceFormComponent implements OnInit {
 
 
   // Initialize all fields
-  conference: any = {
+  conference: Conference = {
     title: '',
     acronym: '',
     location: '',
@@ -52,7 +54,7 @@ export class ConferenceFormComponent implements OnInit {
 
   loadConference(id: number): void {
     this.conferenceService.getById(id).subscribe({
-      next: (data: any) => {
+      next: (data) => {
         this.conference = data;
 
         // Apply formatting to all date fields
@@ -75,7 +77,7 @@ export class ConferenceFormComponent implements OnInit {
   }
 
   // FIXED: Safer date formatting to avoid timezone shifts
-  formatDate(dateString: string | null): string {
+  formatDate(dateString: string | null | undefined): string {
     if (!dateString) return '';
     const date = new Date(dateString);
     // Use standard formatting to ensure YYYY-MM-DD matches HTML input type="date"
@@ -93,7 +95,7 @@ export class ConferenceFormComponent implements OnInit {
 
     const observer = {
       next: () => this.router.navigate(['/conference']),
-      error: (e: any) => {
+      error: (e: HttpErrorResponse) => {
         console.error(e);
         this.errorMessage = e.error?.message || 'Failed to save conference. Please try again.';
       }

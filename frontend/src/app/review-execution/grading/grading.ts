@@ -11,6 +11,14 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { environment } from '../../../environments/environment';
 import { FileDownloadService } from '../../services/file-download.service';
+import { Paper } from '../../paper-submission/paper-submission.service';
+
+interface Assignment {
+  assignment_id: number;
+  paper_id: number;
+  reviewer_id: number;
+  status?: string;
+}
 
 @Component({
   standalone: true,
@@ -43,8 +51,8 @@ export class GradingComponent implements OnInit {
   // =====================
   // ASSIGNMENT & PAPER DATA
   // =====================
-  assignment: any = null;
-  paper: any = null;
+  assignment: Assignment | null = null;
+  paper: Paper | null = null;
   loading = false;
 
   // =====================
@@ -121,14 +129,14 @@ export class GradingComponent implements OnInit {
     this.loading = true;
 
     // Get assignment details
-    this.http.get<any>(`${environment.apiUrl}/review-assignments/${this.assignmentId}`)
+    this.http.get<Assignment>(`${environment.apiUrl}/review-assignments/${this.assignmentId}`)
       .subscribe({
         next: (assignment) => {
           this.assignment = assignment;
 
           // Load paper details
           if (assignment.paper_id) {
-            this.http.get<any>(`${environment.apiUrl}/papers/${assignment.paper_id}`)
+            this.http.get<Paper>(`${environment.apiUrl}/papers/${assignment.paper_id}`)
               .subscribe({
                 next: (paper) => {
                   this.paper = paper;

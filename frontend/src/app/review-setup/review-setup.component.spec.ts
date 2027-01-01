@@ -52,7 +52,7 @@ describe('ReviewSetupComponent', () => {
   });
 
   it('assigns a reviewer for 14 days and marks the paper under review', () => {
-    const paper = component.papers.find(p => p.paper_id === 2);
+    const paper = component.papers[1];
     paper.selectedReviewerId = 3;
 
     component.assignReviewerToPaper(paper);
@@ -69,12 +69,12 @@ describe('ReviewSetupComponent', () => {
   });
 
   it("won't assign the same reviewer twice or a reviewer who is full", () => {
-    const alreadyAssigned = component.papers.find(p => p.paper_id === 1);
+    const alreadyAssigned = component.papers[0];
     alreadyAssigned.selectedReviewerId = 2;
     component.assignReviewerToPaper(alreadyAssigned);
 
     component.assignments.push({ assignment_id: 11, paper_id: 5, reviewer_id: 3, status: 'pending' });
-    const paper = component.papers.find(p => p.paper_id === 2);
+    const paper = component.papers[1];
     paper.selectedReviewerId = 3;
     component.assignReviewerToPaper(paper);
 

@@ -22,7 +22,7 @@ describe('FileDownloadService', () => {
 
   // A plain <a href> cannot send the login token, so files are fetched through HttpClient
   it('fetches the file through the API and saves it under the given name', () => {
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
     let saved = false;
 
     service.save('abc.pdf', 'My paper.pdf').subscribe(() => (saved = true));
