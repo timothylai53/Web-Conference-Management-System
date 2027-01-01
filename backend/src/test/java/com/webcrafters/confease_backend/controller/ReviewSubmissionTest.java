@@ -1,0 +1,127 @@
+package com.webcrafters.confease_backend.controller;
+
+import com.webcrafters.confease_backend.model.Review;
+import com.webcrafters.confease_backend.model.ReviewAssignment;
+import com.webcrafters.confease_backend.model.ReviewScore;
+import com.webcrafters.confease_backend.model.Reviewer;
+import com.webcrafters.confease_backend.repository.*;
+import com.webcrafters.confease_backend.security.Ownership;
+import com.webcrafters.confease_backend.security.TokenService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Reviewer 30 (user 3) submits a review for assignment 100; criteria 1-4 exist. */
+@WebMvcTest(ReviewController.class)
+@Import({TokenService.class, Ownership.class})
+class ReviewSubmissionTest {
+
+    @Autowired
+    private MockMvc mvc;
+    @Autowired
+    private TokenService tokens;
+
+    @MockitoBean
+    private ReviewRepository reviewRepository;
+    @MockitoBean
+    private ReviewScoreRepository reviewScoreRepository;
+    @MockitoBean
+    private ScoreCriterionRepository scoreCriterionRepository;
+    @MockitoBean
+    private ReviewAssignmentRepository reviewAssignmentRepository;
+    @MockitoBean
+    private PaperRepository paperRepository;
+    @MockitoBean
+    private ReviewerRepository reviewerRepository;
+    @MockitoBean
+    private RegistrationRepository registrationRepository;
+
+    @BeforeEach
+    void setUp() {
+        Reviewer reviewer = new Reviewer();
+        reviewer.setReviewer_id(30L);
+        reviewer.setUser_id(3L);
+        when(reviewerRepository.findByUserId(3L)).thenReturn(Optional.of(reviewer));
+
+        ReviewAssignment assignment = new ReviewAssignment();
+        assignment.setAssignment_id(100L);
+        assignment.setPaper_id(1L);
+        assignment.setReviewer_id(30L);
+        assignment.setStatus("pending");
+        when(reviewAssignmentRepository.findById(100L)).thenReturn(Optional.of(assignment));
+        when(reviewAssignmentRepository.findByPaperId(1L)).thenReturn(List.of(assignment));
+
+        when(scoreCriterionRepository.existsById(anyInt())).thenAnswer(i -> (Integer) i.getArgument(0) <= 4);
+        when(reviewRepository.save(any(Review.class))).thenAnswer(i -> {
+            Review r = i.getArgument(0);
+            r.setReview_id(60L);
+            return r;
+        });
+        when(reviewScoreRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+    }
+
+    private String reviewer() {
+        return "Bearer " + tokens.issue(3L, "Reviewer");
+    }
+
+    @Test
+    void theCriterionScoresAndConfidenceAreSavedWithTheReview() throws Exception {
+        mvc.perform(post("/api/reviews").header("Authorization", reviewer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"assignment_id\":100,\"overall_score\":75,\"recommendation\":\"accept\",\"confidence\":4,"
+                                + "\"scores\":[{\"criterion_id\":1,\"score\":10},{\"criterion_id\":2,\"score\":5}]}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.confidence").value(4))
+                .andExpect(jsonPath("$.overall_score").value(75.0));
+
+        ArgumentCaptor<ReviewScore> scores = ArgumentCaptor.forClass(ReviewScore.class);
+        verify(reviewScoreRepository, times(2)).save(scores.capture());
+        assertThat(scores.getAllValues()).extracting(ReviewScore::getReview_id).containsOnly(60L);
+        assertThat(scores.getAllValues()).extracting(ReviewScore::getCriterion_id).containsExactly(1, 2);
+        assertThat(scores.getAllValues()).extracting(ReviewScore::getScore).containsExactly(10.0, 5.0);
+    }
+
+    @Test
+    void theReviewerIsTheOneTheAssignmentIsFor() throws Exception {
+        mvc.perform(post("/api/reviews").header("Authorization", reviewer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"assignment_id\":100,\"reviewer_id\":99,\"overall_score\":50,\"recommendation\":\"reject\"}"))
+                .andExpect(status().isCreated());
+
+        ArgumentCaptor<Review> saved = ArgumentCaptor.forClass(Review.class);
+        verify(reviewRepository).save(saved.capture());
+        assertThat(saved.getValue().getReviewer_id()).isEqualTo(30L);
+    }
+
+    @Test
+    void scoresOutsideTheirRangeAreRefused() throws Exception {
+        String[] bad = {
+                "{\"assignment_id\":100,\"overall_score\":120,\"recommendation\":\"accept\"}",
+                "{\"assignment_id\":100,\"overall_score\":-1,\"recommendation\":\"accept\"}",
+                "{\"assignment_id\":100,\"overall_score\":70,\"recommendation\":\"accept\",\"confidence\":6}",
+                "{\"assignment_id\":100,\"overall_score\":70,\"recommendation\":\"accept\",\"scores\":[{\"criterion_id\":1,\"score\":11}]}",
+                "{\"assignment_id\":100,\"overall_score\":70,\"recommendation\":\"accept\",\"scores\":[{\"criterion_id\":9,\"score\":5}]}"
+        };
+        for (String body : bad) {
+            mvc.perform(post("/api/reviews").header("Authorization", reviewer()).contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isBadRequest());
+        }
+        verify(reviewRepository, never()).save(any());
+        verify(reviewScoreRepository, never()).save(any());
+    }
+}

@@ -40,6 +40,10 @@ class ReviewAccessTest {
     @MockitoBean
     private ReviewRepository reviewRepository;
     @MockitoBean
+    private ReviewScoreRepository reviewScoreRepository;
+    @MockitoBean
+    private ScoreCriterionRepository scoreCriterionRepository;
+    @MockitoBean
     private ReviewAssignmentRepository reviewAssignmentRepository;
     @MockitoBean
     private PaperRepository paperRepository;

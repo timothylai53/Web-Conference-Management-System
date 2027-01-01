@@ -580,6 +580,8 @@ The reviewers' private discussion of a paper. Only the Chair (and Admin) and the
 | Update Review Score              | PUT        | /review-scores/{reviewId}/{criterionId} | http://localhost:8080/review-scores/{reviewId}/{criterionId} | Update an existing review score            |
 | Delete Review Score              | DELETE     | /review-scores/{reviewId}/{criterionId} | http://localhost:8080/review-scores/{reviewId}/{criterionId} | Delete a review score by composite ID      |
 
+The grading page scores the criteria the Chair set up (`/score-criteria`), each from 0 to 10, and shows the overall score as a percentage of the maximum. Submitting a review (`POST /reviews`) sends the per-criterion scores in a `scores` list together with an optional confidence (1-5); the server stores them with the review in one transaction, takes the reviewer from the assignment, and refuses scores outside those ranges or for unknown criteria (400).
+
 #### 25. Score Criteria
 
 | Operation                   | HTTP Method | Endpoint            | URL                                      | Description                          |

@@ -3,16 +3,21 @@ package com.webcrafters.confease_backend.controller;
 import com.webcrafters.confease_backend.security.Ownership;
 import com.webcrafters.confease_backend.security.AuthUser;
 import com.webcrafters.confease_backend.model.Review;
+import com.webcrafters.confease_backend.model.ReviewScore;
 import com.webcrafters.confease_backend.model.ReviewAssignment;
 import com.webcrafters.confease_backend.model.Paper;
 import com.webcrafters.confease_backend.model.Status;
 import com.webcrafters.confease_backend.repository.ReviewRepository;
 import com.webcrafters.confease_backend.repository.ReviewAssignmentRepository;
 import com.webcrafters.confease_backend.repository.PaperRepository;
+import com.webcrafters.confease_backend.repository.ReviewScoreRepository;
+import com.webcrafters.confease_backend.repository.ScoreCriterionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -34,6 +39,32 @@ public class ReviewController {
     @Autowired
     private Ownership ownership;
 
+    @Autowired
+    private ReviewScoreRepository reviewScoreRepository;
+
+    @Autowired
+    private ScoreCriterionRepository scoreCriterionRepository;
+
+    private static void require(boolean ok, String message) {
+        if (!ok) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+        }
+    }
+
+    /** Overall 0-100 (what the grading page sends), each criterion 0-10 for a known criterion, confidence 1-5. */
+    private void checkScores(Review review) {
+        Double overall = review.getOverall_score();
+        require(overall == null || (overall >= 0 && overall <= 100), "The overall score must be between 0 and 100");
+        Integer confidence = review.getConfidence();
+        require(confidence == null || (confidence >= 1 && confidence <= 5), "Confidence must be between 1 and 5");
+        if (review.getScores() != null) {
+            for (ReviewScore s : review.getScores()) {
+                require(s.getScore() != null && s.getScore() >= 0 && s.getScore() <= 10, "Each criterion is scored from 0 to 10");
+                require(s.getCriterion_id() != null && scoreCriterionRepository.existsById(s.getCriterion_id()), "Unknown score criterion");
+            }
+        }
+    }
+
     // Get all reviews
     @GetMapping
     public ResponseEntity<List<Review>> getAllReviews() {
@@ -54,9 +85,22 @@ public class ReviewController {
 
     // Create a new review
     @PostMapping
+    @Transactional
     public ResponseEntity<Review> createReview(@RequestBody Review review, AuthUser currentUser) {
         Ownership.require(ownership.ownsAssignment(currentUser, review.getAssignment_id()));
+        checkScores(review);
+        // The review belongs to the reviewer of the assignment, whatever the body says
+        reviewAssignmentRepository.findById(review.getAssignment_id())
+                .ifPresent(a -> review.setReviewer_id(a.getReviewer_id()));
+        List<ReviewScore> scores = review.getScores();
         Review savedReview = reviewRepository.save(review);
+        if (scores != null) {
+            for (ReviewScore s : scores) {
+                s.setReview_id(savedReview.getReview_id());
+                reviewScoreRepository.save(s);
+            }
+            savedReview.setScores(scores);
+        }
         
         // Mark the assignment reviewed
         Long paperId = null;

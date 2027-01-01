@@ -167,11 +167,12 @@ CREATE TABLE review (
                         review_id BIGINT PRIMARY KEY AUTO_INCREMENT,
                         assignment_id BIGINT,
                         reviewer_id BIGINT,
-                        overall_score DECIMAL(3,2),
+                        overall_score DECIMAL(5,2),                           -- 0-100
                         comments_to_author TEXT,
                         comments_to_chair TEXT,
                         recommendation ENUM('accept','minor_revision','major_revision','reject'),
                         round_number INT DEFAULT 1,
+                        confidence TINYINT,                                   -- 1-5, optional
                         due_date DATE,
                         attachment VARCHAR(255),
                         reviewed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -196,7 +197,7 @@ CREATE TABLE score_criterion (
 CREATE TABLE review_score (
                               review_id BIGINT,
                               criterion_id INT,
-                              score DECIMAL(3,2),
+                              score DECIMAL(4,2),                             -- 0-10
                               PRIMARY KEY (review_id, criterion_id),
                               FOREIGN KEY (review_id) REFERENCES review(review_id),
                               FOREIGN KEY (criterion_id) REFERENCES score_criterion(criterion_id)
