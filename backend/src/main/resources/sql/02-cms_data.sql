@@ -86,7 +86,7 @@ VALUES
 -- ----------------------------
 INSERT INTO review (assignment_id, reviewer_id, overall_score, comments_to_author, comments_to_chair, recommendation)
 VALUES
-    (1, 1, 8.5, 'Well-written and innovative.', 'Promising research direction.', 'accept');
+    (1, 1, 85, 'Well-written and innovative.', 'Promising research direction.', 'accept');
 
 -- ----------------------------
 -- 11. Insert Score Criteria
