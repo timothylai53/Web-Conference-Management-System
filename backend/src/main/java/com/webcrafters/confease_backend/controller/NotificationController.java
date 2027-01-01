@@ -7,6 +7,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.sql.Timestamp;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -18,10 +20,14 @@ public class NotificationController {
     @Autowired
     private NotificationRepository notificationRepository;
 
-    // Get all notifications
+    // Get all notifications, newest first (the admin dashboard lists them in this order)
     @GetMapping
     public ResponseEntity<List<Notification>> getAllNotifications() {
-        List<Notification> notifications = notificationRepository.findAll();
+        List<Notification> notifications = notificationRepository.findAll().stream()
+                .sorted(Comparator.comparing(Notification::getSent_at, Comparator.nullsFirst(Comparator.<Timestamp>naturalOrder()))
+                        .thenComparing(Notification::getNotification_id, Comparator.nullsFirst(Comparator.<Long>naturalOrder()))
+                        .reversed())
+                .toList();
         return ResponseEntity.ok(notifications);
     }
 

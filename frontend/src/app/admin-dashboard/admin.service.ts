@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { ActivityLog, AdminSummary } from './admin.model';
+import { ActivityLog, AdminSummary, DashboardNotification, EmailLog } from './admin.model';
 import { environment } from '../../environments/environment';
 
 @Injectable({
@@ -15,6 +15,16 @@ export class AdminService {
   // Counts for the dashboard's stat cards
   getSummary(): Observable<AdminSummary> {
     return this.http.get<AdminSummary>(`${environment.apiUrl}/admin/summary`);
+  }
+
+  // Notifications sent to users, newest first
+  getNotifications(): Observable<DashboardNotification[]> {
+    return this.http.get<DashboardNotification[]>(`${environment.apiUrl}/notifications`);
+  }
+
+  // Emails the system sent, newest first
+  getEmailLogs(): Observable<EmailLog[]> {
+    return this.http.get<EmailLog[]>(`${environment.apiUrl}/email-logs`);
   }
 
   // Get all activity logs

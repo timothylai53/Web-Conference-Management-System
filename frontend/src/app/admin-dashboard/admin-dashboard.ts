@@ -22,8 +22,11 @@ export class AdminDashboard implements OnInit {
   private authService = inject(AuthService);
 
   activityLogs: ActivityLog[] = [];
-  notifications: DashboardNotification[] = [];
-  emailLogs: EmailLog[] = [];
+  /** Null until they arrive, or if they couldn't be loaded (then the matching error is set). */
+  notifications: DashboardNotification[] | null = null;
+  notificationsError = '';
+  emailLogs: EmailLog[] | null = null;
+  emailLogsError = '';
   pendingApplications: ReviewerApplication[] = [];
   isLoading = true;
   /** Counts for the stat cards; null until they arrive, or if they couldn't be loaded. */
@@ -38,6 +41,8 @@ export class AdminDashboard implements OnInit {
   ngOnInit(): void {
     this.loadSummary();
     this.loadActivityLogs();
+    this.loadNotifications();
+    this.loadEmailLogs();
     this.loadPendingApplications();
   }
 
@@ -57,6 +62,26 @@ export class AdminDashboard implements OnInit {
       error: (error) => {
         console.error('Error fetching activity logs:', error);
         this.isLoading = false;
+      },
+    });
+  }
+
+  loadNotifications(): void {
+    this.adminService.getNotifications().subscribe({
+      next: (data) => this.notifications = data,
+      error: (error) => {
+        console.error('Error fetching notifications:', error);
+        this.notificationsError = "Couldn't load notifications. Try refreshing the page.";
+      },
+    });
+  }
+
+  loadEmailLogs(): void {
+    this.adminService.getEmailLogs().subscribe({
+      next: (data) => this.emailLogs = data,
+      error: (error) => {
+        console.error('Error fetching email logs:', error);
+        this.emailLogsError = "Couldn't load email logs. Try refreshing the page.";
       },
     });
   }

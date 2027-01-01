@@ -163,29 +163,35 @@
         </section>
       }
 
-      <!-- NOTIFICATIONS -->
-      <section class="section mb-8">
+      <!-- NOTIFICATIONS: newest first from /api/notifications -->
+      <section class="section notifications-panel mb-8">
         <div class="section-header flex justify-between items-center mb-4">
           <h2 class="section-title text-2xl font-semibold">Notifications</h2>
-          <span class=""></span>
         </div>
 
-        <div class="notification-list space-y-4">
-          @for (notification of notifications; track notification) {
-            <div class="notification p-4 bg-gray-700 rounded-lg hover:bg-gray-600 transition">
-              <i [attr.data-lucide]="notification.icon" class="text-blue-500"></i>
-              <div>
-                <strong>{{ notification.title }}</strong>
-                <span class="block text-sm text-gray-400">{{ notification.time }}</span>
+        @if (notificationsError) {
+          <p class="form-error" role="alert">{{ notificationsError }}</p>
+        } @else if (notifications) {
+          <div class="notification-list space-y-4">
+            @for (notification of notifications; track notification.notification_id) {
+              <div class="notification p-4 bg-gray-700 rounded-lg hover:bg-gray-600 transition">
+                <div>
+                  <strong>{{ notification.message }}</strong>
+                  <span class="notification-meta">
+                    {{ notification.type }} · {{ (notification.sent_at | date:'medium') ?? 'time unknown' }}
+                    @if (notification.is_read === false) {
+                      · <span class="notification-unread">Unread</span>
+                    }
+                  </span>
+                </div>
               </div>
-            </div>
-          }
-        </div>
-
-        <!-- Placeholder banner below the notifications -->
-        <div class="empty-notifications-banner p-6 bg-gray-800 text-center text-gray-400 rounded-lg shadow-lg mt-6">
-          <p class="text-xl font-semibold">Notifications will appear here once available.</p>
-        </div>
+            } @empty {
+              <div class="empty-notifications-banner p-6 bg-gray-800 text-center text-gray-400 rounded-lg shadow-lg">
+                <p class="text-xl font-semibold">No notifications yet.</p>
+              </div>
+            }
+          </div>
+        }
       </section>
 
 
@@ -236,10 +242,13 @@
           </table>
         </div>
       </section>
-      <!-- EMAIL LOG TABLE -->
-      <section class="section mb-8">
+      <!-- EMAIL LOG TABLE: newest first from /api/email-logs -->
+      <section class="section email-logs-panel mb-8">
         <h2 class="section-title text-2xl font-semibold mb-4">Email Logs</h2>
 
+        @if (emailLogsError) {
+          <p class="form-error" role="alert">{{ emailLogsError }}</p>
+        } @else if (emailLogs) {
         <div class="table-container overflow-x-auto">
           <table class="min-w-full bg-gray-800 text-sm rounded-lg">
             <thead>
@@ -247,46 +256,32 @@
                 <th class="py-3 px-4 text-left text-gray-400 uppercase">Recipient Email</th>
                 <th class="py-3 px-4 text-left text-gray-400 uppercase">Subject</th>
                 <th class="py-3 px-4 text-left text-gray-400 uppercase">Status</th>
+                <th class="py-3 px-4 text-left text-gray-400 uppercase">Sent At</th>
                 <th class="py-3 px-4 text-left text-gray-400 uppercase">Delivered At</th>
               </tr>
             </thead>
             <tbody>
-              <!-- Dynamic Data (Email Logs) -->
-              @for (email of emailLogs; track email) {
+              @for (email of emailLogs; track email.email_id) {
                 <tr class="hover:bg-gray-700">
                   <td class="py-3 px-4">{{ email.recipient_email }}</td>
                   <td class="py-3 px-4">{{ email.subject }}</td>
                   <td class="py-3 px-4">
-                    <span [class.text-red-500]="email.status === 'Failed'" [class.text-green-500]="email.status === 'Sent'">
-                      {{ email.status }}
+                    <span [class.email-failed]="email.status === 'failed'" [class.email-sent]="email.status === 'sent'">
+                      {{ email.status | titlecase }}
                     </span>
                   </td>
-                  <td class="py-3 px-4">{{ email.delivered_at }}</td>
+                  <td class="py-3 px-4">{{ (email.sent_at | date:'medium') ?? '—' }}</td>
+                  <td class="py-3 px-4">{{ (email.delivered_at | date:'medium') ?? '—' }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td class="py-3 px-4 email-logs-empty" colspan="5">No emails logged yet.</td>
                 </tr>
               }
-
-              <!-- Empty Rows (Statis) -->
-              <tr class="hover:bg-gray-700">
-                <td class="py-3 px-4"></td>
-                <td class="py-3 px-4"></td>
-                <td class="py-3 px-4"></td>
-                <td class="py-3 px-4"></td>
-              </tr>
-              <tr class="hover:bg-gray-700">
-                <td class="py-3 px-4"></td>
-                <td class="py-3 px-4"></td>
-                <td class="py-3 px-4"></td>
-                <td class="py-3 px-4"></td>
-              </tr>
-              <tr class="hover:bg-gray-700">
-                <td class="py-3 px-4"></td>
-                <td class="py-3 px-4"></td>
-                <td class="py-3 px-4"></td>
-                <td class="py-3 px-4"></td>
-              </tr>
             </tbody>
           </table>
         </div>
+        }
       </section>
 
     </main>

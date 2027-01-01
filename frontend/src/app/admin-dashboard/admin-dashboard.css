@@ -292,3 +292,54 @@ table tr:hover td {
 .reject-cancel {
   background-color: #4b5563;
 }
+
+/* --- Notifications (newest first) --- */
+.notifications-panel {
+  margin-bottom: 3rem;
+}
+
+.notification-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.notification,
+.empty-notifications-banner {
+  padding: 1rem 1.5rem;
+  border: 1px solid #4a5568;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2d3748 0%, #374151 100%);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+.notification strong {
+  color: #ffffff;
+}
+
+.notification-meta {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.875rem;
+  color: #9ca3af;
+}
+
+.notification-unread {
+  color: #60a5fa;
+  font-weight: 600;
+}
+
+.empty-notifications-banner,
+.email-logs-empty {
+  text-align: center;
+  color: #9ca3af;
+}
+
+/* --- Email log status --- */
+.email-sent {
+  color: #34d399;
+}
+
+.email-failed {
+  color: #f87171;
+}

@@ -7,6 +7,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.sql.Timestamp;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -18,10 +20,14 @@ public class EmailLogController {
     @Autowired
     private EmailLogRepository emailLogRepository;
 
-    // Get all email logs
+    // Get all email logs, newest first (the admin dashboard lists them in this order)
     @GetMapping
     public ResponseEntity<List<EmailLog>> getAllEmailLogs() {
-        List<EmailLog> emailLogs = emailLogRepository.findAll();
+        List<EmailLog> emailLogs = emailLogRepository.findAll().stream()
+                .sorted(Comparator.comparing(EmailLog::getSent_at, Comparator.nullsFirst(Comparator.<Timestamp>naturalOrder()))
+                        .thenComparing(EmailLog::getEmail_id, Comparator.nullsFirst(Comparator.<Long>naturalOrder()))
+                        .reversed())
+                .toList();
         return ResponseEntity.ok(emailLogs);
     }
 

@@ -9,17 +9,27 @@ export interface ActivityLog {
   logout_time: string;
 }
 
+/** A notification sent to a user (`/api/notifications`, newest first). */
 export interface DashboardNotification {
-  icon: string;
-  title: string;
-  time: string;
+  notification_id: number;
+  user_id: number | null;
+  message: string;
+  type: 'email' | 'system' | null;
+  is_read: boolean | null;
+  sent_at: string | null;
 }
 
+/** An email the system sent, or tried to (`/api/email-logs`, newest first). */
 export interface EmailLog {
+  email_id: number;
+  recipient_id: number | null;
   recipient_email: string;
   subject: string;
-  status: string;
-  delivered_at: string;
+  body: string | null;
+  status: 'sent' | 'failed' | 'queued' | null;
+  sent_by: number | null;
+  sent_at: string | null;
+  delivered_at: string | null;
 }
 
 /** A pending reviewer application (`/api/reviewer-applications/pending`). */

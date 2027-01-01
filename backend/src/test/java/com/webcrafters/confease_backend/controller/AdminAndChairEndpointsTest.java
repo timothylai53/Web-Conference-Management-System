@@ -1,5 +1,7 @@
 package com.webcrafters.confease_backend.controller;
 
+import com.webcrafters.confease_backend.model.EmailLog;
+import com.webcrafters.confease_backend.model.Notification;
 import com.webcrafters.confease_backend.model.Room;
 import com.webcrafters.confease_backend.repository.*;
 import com.webcrafters.confease_backend.security.Ownership;
@@ -13,6 +15,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import java.sql.Timestamp;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -67,6 +71,61 @@ class AdminAndChairEndpointsTest extends ApiTestSupport {
         mvc.perform(post("/api/user-roles").header("Authorization", chair()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"user_id\":8,\"role_id\":1}")).andExpect(status().isForbidden());
         verify(userRoleRepository, never()).save(any());
+    }
+
+    @Test
+    void theDashboardGetsNotificationsNewestFirst() throws Exception {
+        when(notificationRepository.findAll()).thenReturn(List.of(
+                notification(1L, "Deadline extended", "2026-05-01 09:00:00"),
+                notification(2L, "Paper reviewed", "2026-05-03 09:00:00"),
+                notification(3L, "Same moment, added later", "2026-05-03 09:00:00")));
+
+        mvc.perform(get("/api/notifications").header("Authorization", admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].notification_id").value(3))
+                .andExpect(jsonPath("$[1].notification_id").value(2))
+                .andExpect(jsonPath("$[2].notification_id").value(1))
+                .andExpect(jsonPath("$[2].message").value("Deadline extended"))
+                .andExpect(jsonPath("$[2].type").value("system"))
+                .andExpect(jsonPath("$[2].is_read").value(false))
+                .andExpect(jsonPath("$[2].sent_at").exists());
+    }
+
+    @Test
+    void theDashboardGetsEmailLogsNewestFirst() throws Exception {
+        when(emailLogRepository.findAll()).thenReturn(List.of(
+                emailLog(1L, "author1@cms.com", "2026-05-01 09:00:00"),
+                emailLog(2L, "author2@cms.com", "2026-05-02 09:00:00")));
+
+        mvc.perform(get("/api/email-logs").header("Authorization", admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].email_id").value(2))
+                .andExpect(jsonPath("$[1].email_id").value(1))
+                .andExpect(jsonPath("$[1].recipient_email").value("author1@cms.com"))
+                .andExpect(jsonPath("$[1].subject").value("Deadline Update"))
+                .andExpect(jsonPath("$[1].status").value("sent"))
+                .andExpect(jsonPath("$[1].sent_at").exists())
+                .andExpect(jsonPath("$[1].delivered_at").isEmpty());
+    }
+
+    private static Notification notification(long id, String message, String sentAt) {
+        Notification n = new Notification();
+        n.setNotification_id(id);
+        n.setMessage(message);
+        n.setType("system");
+        n.setIs_read(false);
+        n.setSent_at(Timestamp.valueOf(sentAt));
+        return n;
+    }
+
+    private static EmailLog emailLog(long id, String recipient, String sentAt) {
+        EmailLog e = new EmailLog();
+        e.setEmail_id(id);
+        e.setRecipient_email(recipient);
+        e.setSubject("Deadline Update");
+        e.setStatus("sent");
+        e.setSent_at(Timestamp.valueOf(sentAt));
+        return e;
     }
 
     @Test
