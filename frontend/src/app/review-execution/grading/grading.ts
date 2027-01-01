@@ -185,8 +185,7 @@ export class GradingComponent implements OnInit {
 
     this.http.post(`${environment.apiUrl}/reviews`, payload)
       .subscribe({
-        next: (response) => {
-          console.log('Review submitted:', response);
+        next: () => {
           alert('Review submitted successfully!');
           this.router.navigate(['/review-execution/dashboard']);
         },

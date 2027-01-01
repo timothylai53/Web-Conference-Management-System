@@ -1,23 +1,34 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 
-import { ReviewExecution } from './review-execution';
+import { routes } from '../app.routes';
 
 describe('ReviewExecution', () => {
-  let component: ReviewExecution;
-  let fixture: ComponentFixture<ReviewExecution>;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ReviewExecution]
-    })
-    .compileComponents();
-
-    fixture = TestBed.createComponent(ReviewExecution);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
+  beforeEach(() => {
+    localStorage.setItem('currentUser', JSON.stringify({ user_id: 9, role: 'Reviewer' }));
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()]
+    });
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  afterEach(() => localStorage.clear());
+
+  it('opens the reviewer dashboard inside the review area', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/review-execution');
+
+    const page = harness.routeNativeElement as HTMLElement;
+    expect(harness.fixture.nativeElement.querySelector('app-review-execution app-reviewer-dashboard')).not.toBeNull();
+    expect(page.textContent).toContain('Reviewer Dashboard');
+  });
+
+  it('opens a paper discussion inside the review area', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/review-execution/discussion/3');
+
+    expect(harness.fixture.nativeElement.querySelector('app-review-execution app-discussion')).not.toBeNull();
   });
 });

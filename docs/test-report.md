@@ -4,8 +4,8 @@ Run on 2027-01-01 on `main`, Windows 11, JDK 25 building for Java 21, Node 22.
 
 | Suite | Command | Tests | Passed | Failed |
 |-------|---------|-------|--------|--------|
-| Backend unit, API and full-context tests (JUnit 5, MockMvc, H2) | `cd backend && ./mvnw test` | 155 | 155 | 0 |
-| Frontend unit tests (Vitest) | `cd frontend && npm run test:ci` | 74 | 74 | 0 |
+| Backend unit, API and full-context tests (JUnit 5, MockMvc, H2) | `cd backend && ./mvnw test` | 162 | 162 | 0 |
+| Frontend unit tests (Vitest) | `cd frontend && npm run test:ci` | 84 | 84 | 0 |
 | Frontend lint (ESLint, incl. accessibility rules) | `cd frontend && npm run lint` | 0 errors | | 0 warnings * |
 | Backend E2E (Playwright) | `cd backend && ./mvnw test -Pe2e` | 4 | not run here † | |
 
@@ -14,7 +14,7 @@ Run on 2027-01-01 on `main`, Windows 11, JDK 25 building for Java 21, Node 22.
 
 Accessibility and performance results are in [accessibility.md](accessibility.md).
 
-## Backend (155)
+## Backend (162)
 
 The API tests start the Spring MVC layer with mocked repositories, so they need no database. `ConfEaseBackendApplicationTests` starts the whole application against an in-memory H2 database (`src/test/resources/application-test.properties`), so it needs no MySQL server either.
 
@@ -22,11 +22,11 @@ The API tests start the Spring MVC layer with mocked repositories, so they need 
 |------------|-------|----------------|
 | `controller.AuthControllerTest` | 7 | Register stores a BCrypt hash and needs a password; login checks the hash, upgrades legacy plain-text seed passwords on first login, rejects wrong or missing passwords with 401 and returns a signed token with the role |
 | `controller.UserControllerTest` | 11 | Users never see `password_hash`; listing users is Admin only and rejects missing or forged tokens; profile updates keep the password unless a new one is sent (then hashed); only the owner or an Admin can read or change a profile |
-| `controller.PaperControllerTest` | 8 | A paper is always submitted by the logged-in user; authors see, amend and delete only their own papers, reviewers only assigned ones; changing the status keeps the rest of the paper |
+| `controller.PaperControllerTest` | 9 | A paper is always submitted by the logged-in user; authors see, amend and delete only their own papers, reviewers only assigned ones; changing the status keeps the rest of the paper; withdrawing removes its co-authors and keywords first, and a paper already with reviewers can't be withdrawn (409) |
 | `controller.FileControllerTest` | 7 | Downloads need a login; uploads must really be PDF/PNG/JPEG (checked by content) and are named by type; a paper file is for its owner, the Chair and assigned reviewers, a receipt for its owner and the Chair; only the owner deletes; unreferenced files are Admin only |
-| `controller.ReviewAccessTest` | 5 | Reviewers see and submit reviews only for papers assigned to them |
+| `controller.ReviewAccessTest` | 6 | Reviewers see, submit and delete reviews only for papers assigned to them |
 | `controller.DiscussionAccessTest` | 8 | Only the Chair and the paper's assigned reviewers read or post; authors are kept out; the server signs and dates posts; empty messages are refused; only the poster edits; listing everything is for the Chair |
-| `controller.ReviewSubmissionTest` | 3 | A review is saved with each criterion score and the confidence; the reviewer comes from the assignment; scores out of range or for unknown criteria are refused |
+| `controller.ReviewSubmissionTest` | 4 | A review is saved with each criterion score and the confidence; the reviewer comes from the assignment; scores out of range or for unknown criteria are refused; deleting a review removes its scores first |
 | `controller.ReviewScoreAccessTest` | 4 | Only the review's reviewer or the Chair reads or writes its criterion scores; an unknown review is a 400 |
 | `controller.RebuttalAccessTest` | 7 | Authors write rebuttals only for their own papers and edit only theirs; the server sets the author and date; the Chair and the paper's reviewers can read them |
 | `controller.AuthorAccessTest` | 7 | Co-authors are added, changed and removed only by the paper's owner; details (name, email, affiliation, corresponding author) are stored and returned |
@@ -34,7 +34,7 @@ The API tests start the Spring MVC layer with mocked repositories, so they need 
 | `controller.KeywordControllerTest` | 3 | Keywords are trimmed and reused case-insensitively (200 for an existing one, 201 for a new one); blank or over-long keywords are refused |
 | `controller.SessionSchedulingTest` | 4 | A room can't be double-booked (409 naming the clashing session); back-to-back sessions are fine; a session can be moved within its own slot; times must be in order |
 | `controller.ConferenceEventScheduleTest` | 5 | Conferences record who created them and can't end before they start; events and schedule entries need their end after their start |
-| `controller.CrudServiceControllersTest` | 4 | Tracks, roles and reviewers are updated by the id in the address; a missing one is a 404 with a message |
+| `controller.CrudServiceControllersTest` | 8 | Tracks, roles and reviewers are updated by the id in the address; a missing one is a 404 with a message; deleting something still in use is a 409 saying what uses it, a link to a missing record is a 400, never a 500; deleting a session removes its schedule entries first |
 | `controller.AdminAndChairEndpointsTest` | 5 | Logs, notifications and role assignments are Admin only; the Chair sets up rooms and score criteria; edits change the addressed room; a room needs a name and a capacity of at least 1; a room still used by sessions or schedule entries can't be deleted (409 with the reason) |
 | `controller.ReviewDecisionTest` | 3 | Submitting a review marks the assignment reviewed; the paper is accepted when most reviewers accept; a tie leaves it under review |
 | `controller.RegistrationPaymentAccessTest` | 6 | A registration is always for the logged-in user; users list, change and pay only their own registrations and see only their own payments; an Admin sees all payments |
@@ -50,7 +50,9 @@ The API tests start the Spring MVC layer with mocked repositories, so they need 
 | `ConfEaseBackendApplicationTests` | 4 | The whole application starts (all beans, entity mappings and queries); the discussion query returns one paper's thread oldest first from a real database; the API refuses requests without a login |
 | `SchemaScoreColumnsTest` | 2 | The SQL schema's score columns hold a 0-100 overall score and 0-10 criterion scores (Hibernate would otherwise hide a too-small column on start-up) |
 
-## Frontend (74)
+## Frontend (84)
+
+The specs run with zone.js, like the app (`src/test-setup.ts` and `src/test-providers.ts`).
 
 | Spec | Tests | What it checks |
 |------|-------|----------------|
@@ -61,29 +63,27 @@ The API tests start the Spring MVC layer with mocked repositories, so they need 
 | `registration-payment/registration-pricing.spec.ts` | 4 | Prices come from the server's list; early bird discount; matches the backend's defaults |
 | `registration-payment/registration-payment.spec.ts` | 5 | Shows server prices; lists registrations with the amount paid; sends and shows dietary requirements; offers Cancel only before payment |
 | `auth/auth.spec.ts` | 2 | Keeps the token and opens the right page for the role; wrong password message |
-| `conference/conference.spec.ts` | 3 | Loads conferences; the details dialog opens from the keyboard and closes on Escape and on the backdrop |
+| `conference/conference.spec.ts` | 4 | Loads conferences; the details dialog opens from the keyboard and closes on Escape and on the backdrop; explains why a conference in use can't be deleted |
 | `user-profile/user-profile.spec.ts` | 2 | Never sends a password when saving the profile; keeps the role after saving |
 | `shared/status.spec.ts` | 3 | Status values and labels match the database |
 | `app.spec.ts` | 2 | Header, page outlet and footer render |
-| `admin-dashboard/admin-dashboard.spec.ts` | 1 | Lists pending reviewer applications |
+| `admin-dashboard/admin-dashboard.spec.ts` | 5 | Lists pending reviewer applications; shows the result of an approval on the page; asks for the rejection reason on the page (no pop-up) and sends it; won't reject without a reason; shows why an approval failed |
 | `review-execution/discussion/discussion.spec.ts` | 5 | Loads the paper's thread with names ("You" for your own); posts only the paper and message; skips empty messages; follows the route to another paper; explains a 403 |
-| `paper-submission/paper-submission.spec.ts` | 4 | Saves every co-author with their details; links keywords once the paper exists; the conference list shows each start date |
+| `paper-submission/paper-submission.spec.ts` | 5 | Saves every co-author with their details; links keywords once the paper exists; the conference list shows each start date; explains why a paper can't be withdrawn |
 | `review-execution/grading/grading.spec.ts` | 3 | Scores the Chair's criteria out of 100 overall; sends each criterion score and the confidence; needs a recommendation |
 | `review-execution/reviewer-dashboard/reviewer-dashboard.spec.ts` | 2 | Loads the logged-in reviewer's own assignments; opens grading or the discussion |
-| `review-setup/review-setup.component.spec.ts` | 3 | Lists papers still needing review with reviewer counts; assigns for 14 days and marks the paper under review; refuses a duplicate or a full reviewer |
-| `tracks/tracks.spec.ts` | 2 | Shows tracks with their conference and filters by conference; deletes only after confirming |
+| `review-setup/review-setup.component.spec.ts` | 5 | Lists papers still needing review with reviewer counts; assigns for 14 days, marks the paper under review and says so on the page; refuses a duplicate or a full reviewer; shows why an assignment failed; confirms a removal on the page (no pop-ups) |
+| `tracks/tracks.spec.ts` | 3 | Shows tracks with their conference and filters by conference; deletes only after confirming; explains why a track in use can't be deleted |
 | `tracks/track-form.spec.ts` | 2 | A new track starts on the first conference; shows the server's reason when saving fails |
 | `conference/conference-form.spec.ts` | 3 | Asks for required fields; shows the server's reason (such as dates in the wrong order); edits load dates for the date inputs and save |
 | `scheduling-program/room-manager/room-manager.component.spec.ts` | 3 | Shows why a room was refused and keeps the form; explains why a room in use can't be deleted and scrolls to it; clears after saving |
 | `scheduling-program/schedule-view/schedule-view.component.spec.ts` | 3 | Monday-to-Sunday week; a day's sessions in time order with room names; moves a week at a time |
-| `scheduling-program/session-creator/session-creator.component.spec.ts` | 2 | Shows why the server refused a session (such as a room clash) and keeps the form; clears after saving |
+| `scheduling-program/session-creator/session-creator.component.spec.ts` | 3 | Shows why the server refused a session (such as a room clash) and keeps the form; clears after saving; shows why a session couldn't be deleted |
 | `reviewer-registration/reviewer-registration.component.spec.ts` | 3 | Checks the passwords first; sends the application without the confirmation; shows the server's reason |
 | `layout/header/header.component.spec.ts` | 3 | Login link for visitors; each role sees its own pages; logout returns to the landing page |
 | `home-redirect.component.spec.ts` | 1 | Each role lands on its starting page |
-| 2 more specs | 2 | The review execution page and the session service are created without errors |
+| `review-execution/review-execution.spec.ts` | 2 | The review area opens the reviewer dashboard by default and a paper's discussion by its address |
 
 ## Gaps
 
-- The review execution page and the session service still have only "is created" specs.
-- Angular's TestBed runs without zone.js while the app uses it, so specs mark the view for checking after changing state outside an Angular event.
 - The full-context test uses H2 in MySQL mode, not MySQL itself, so MySQL-only SQL in the `sql/` scripts is only exercised by the Docker stack and the E2E run.

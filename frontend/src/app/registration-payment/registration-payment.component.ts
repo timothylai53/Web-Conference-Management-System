@@ -112,22 +112,17 @@ export class RegistrationPaymentComponent implements OnInit {
 
     const user = JSON.parse(currentUser);
     const userId = user.user_id;
-    console.log('👤 Current user ID:', userId);
 
     this.http.get<Conference[]>(`${this.API_BASE_URL}/conferences`).subscribe({
       next: (conferences) => {
-        console.log('📊 Conferences loaded:', conferences);
         this.conferences = conferences || [];
-        console.log('📊 Conference IDs:', this.conferences.map(c => ({ id: c.conference_id, title: c.title })));
 
         // Load only current user's registrations
         this.http.get<Registration[]>(`${this.API_BASE_URL}/registrations/user/${userId}`).subscribe({
           next: (registrations) => {
-            console.log('📊 User registrations loaded:', registrations);
 
             this.http.get<Payment[]>(`${this.API_BASE_URL}/payments`).subscribe({
               next: (payments) => {
-                console.log('📊 Payments loaded:', payments);
                 this.processInvoices(registrations || [], payments || []);
                 this.isLoading = false;
                 this.cdr.detectChanges();
@@ -158,7 +153,6 @@ export class RegistrationPaymentComponent implements OnInit {
   }
 
   private processInvoices(registrations: Registration[], payments: Payment[]): void {
-    console.log('🔄 Processing invoices...');
 
     const existingInvoiceMap = new Map<number, InvoiceDisplay>();
     this.invoices.forEach(invoice => {
@@ -247,8 +241,6 @@ export class RegistrationPaymentComponent implements OnInit {
   }
 
   onConferenceSelect(): void {
-    console.log('🔍 Conference selected:', this.selectedConferenceId);
-    console.log('🔍 Type:', typeof this.selectedConferenceId);
 
     if (this.selectedConferenceId) {
       this.calculatePrice();
@@ -274,8 +266,6 @@ export class RegistrationPaymentComponent implements OnInit {
   }
 
   submitRegistration(): void {
-    console.log('=== SUBMIT REGISTRATION ===');
-    console.log('Selected conference ID:', this.selectedConferenceId);
 
     if (!this.selectedConferenceId) {
       this.showError('Please select a conference');
@@ -294,8 +284,6 @@ export class RegistrationPaymentComponent implements OnInit {
     const conferenceId = Number(this.selectedConferenceId);
     const selectedConference = this.conferences.find(c => c.conference_id === conferenceId);
 
-    console.log('Looking for conference ID:', conferenceId);
-    console.log('Found conference:', selectedConference);
 
     if (!selectedConference) {
       this.showError('Conference not found. Please refresh and try again.');
@@ -313,7 +301,6 @@ export class RegistrationPaymentComponent implements OnInit {
       dietary_requirements: this.dietaryRequirements.trim() || null
     };
 
-    console.log('Sending to backend:', registrationData);
 
     this.http.post<Registration>(`${this.API_BASE_URL}/registrations`, registrationData)
       .pipe(
@@ -326,7 +313,6 @@ export class RegistrationPaymentComponent implements OnInit {
       )
       .subscribe({
         next: (response) => {
-          console.log('✅ Registration successful:', response);
           const amount = priceFor(this.prices, response.registration_type, response.early_bird);
           const earlyBirdRefused = this.earlyBird && !response.early_bird;
 
@@ -562,35 +548,5 @@ export class RegistrationPaymentComponent implements OnInit {
     if (!this.selectedInvoiceId) return 0;
     const invoice = this.invoices.find(i => i.id === this.selectedInvoiceId);
     return invoice ? invoice.amount : 0;
-  }
-
-  testConferenceData(): void {
-    console.log('=== CONFERENCE DATA TEST ===');
-    console.log('selectedConferenceId:', this.selectedConferenceId);
-    console.log('Type:', typeof this.selectedConferenceId);
-    console.log('All conferences:', this.conferences);
-    console.log('Conference IDs:', this.conferences.map(c => ({
-      id: c.conference_id,
-      title: c.title,
-      type: typeof c.conference_id
-    })));
-
-    if (this.selectedConferenceId) {
-      const conferenceId = Number(this.selectedConferenceId);
-      const found = this.conferences.find(c => c.conference_id === conferenceId);
-      console.log('Found conference for ID', conferenceId, ':', found);
-    }
-  }
-
-  debugDates(): void {
-    console.log('=== DATE DEBUG INFO ===');
-    console.log('Current invoices:', this.invoices);
-
-    this.invoices.forEach((invoice) => {
-      console.log(`Invoice #${invoice.id}:`);
-      console.log(`  Conference: ${invoice.conference_name}`);
-      console.log(`  Registration date: ${invoice.registration_date}`);
-      console.log(`  Payment date: ${invoice.payment_date}`);
-    });
   }
 }

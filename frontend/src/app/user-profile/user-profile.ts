@@ -2,9 +2,6 @@ import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { Router, RouterModule } from '@angular/router';
-
-
-// 引入 AuthService
 import { AuthService, User } from '../services/auth.service';
 import { environment } from '../../environments/environment';
 
@@ -22,8 +19,7 @@ export class UserProfileComponent implements OnInit {
   private cd = inject(ChangeDetectorRef);
   authService = inject(AuthService);
 
-  // --- 关键修改：显式添加 public 关键字 ---
-  // 这将解决 "Private member is not accessible" 错误，让 HTML 能够访问它们
+  // Public so the template can use them
   public profileForm!: FormGroup;
   public currentUser: User | null = null;
   public showSuccess = false;
@@ -36,9 +32,8 @@ export class UserProfileComponent implements OnInit {
     }
   }
 
-  // 修改为 public 方法
   public initForm(): void {
-    // 表单初始化逻辑，与 HTML 中的 formControlName 对应
+    // One control per formControlName in the template
     this.profileForm = this.fb.group({
       first_name: [this.currentUser?.first_name || '', Validators.required],
       last_name: [this.currentUser?.last_name || '', Validators.required],
@@ -49,7 +44,6 @@ export class UserProfileComponent implements OnInit {
     });
   }
 
-  // 修改为 public 方法
   public onUpdate(): void {
     const user = this.currentUser;
     if (this.profileForm.invalid || !user) return;
@@ -62,17 +56,17 @@ export class UserProfileComponent implements OnInit {
         // The users endpoint has no role field, so keep the role from the login session
         const savedUser = { ...user, ...res, role: user.role };
 
-        // 1. 通知 AuthService 更新全局状态
+        // 1. Tell AuthService so the header and other pages update
         this.authService.updateUser(savedUser);
 
-        // 2. 更新本地视图数据
+        // 2. Update this page
         this.currentUser = savedUser;
 
-        // 3. 触发成功弹窗
+        // 3. Show the success message
         this.showSuccess = true;
-        this.cd.detectChanges(); // 强制刷新视图，确保弹窗立即显示
+        this.cd.detectChanges(); // show it straight away
 
-        // 4. 2.5秒后自动隐藏弹窗
+        // 4. Hide it again after 2.5 seconds
         setTimeout(() => {
           this.showSuccess = false;
           this.cd.detectChanges();
