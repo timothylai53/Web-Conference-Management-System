@@ -12,6 +12,13 @@
       </div>
     }
 
+    @if (submitted) {
+      <div class="submitted" role="status">
+        <h2>Application sent</h2>
+        <p>An admin will review it. You'll get an email once it's decided, and can sign in with this email and password once it's approved.</p>
+        <button type="button" class="btn-primary" (click)="goBack()">Back to home</button>
+      </div>
+    } @else {
     <form (ngSubmit)="onSubmit()" class="registration-form">
 
       <!-- Personal Information -->
@@ -162,5 +169,6 @@
                             You will be notified via email once your application is approved.
                           </div>
                         </form>
+    }
                       </div>
                     </div>

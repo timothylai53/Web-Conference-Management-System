@@ -28,16 +28,19 @@ export const acceptedPaperGuard: CanActivateFn = () => {
       if (hasAccepted) {
         return true;
       } else {
-        // No accepted papers, show alert and redirect
-        alert('Access denied: You must have at least one accepted paper to access registration and payment.');
-        router.navigate(['/paper-submission']);
+        // The papers page shows the reason; authors are often already on it
+        router.navigate(['/paper-submission'], {
+          state: { message: 'Registration and payment open once one of your papers is accepted.' },
+          onSameUrlNavigation: 'reload'
+        });
         return false;
       }
     }),
-    catchError(error => {
-      console.error('Error checking accepted papers:', error);
-      alert('Error verifying paper acceptance status.');
-      router.navigate(['/']);
+    catchError(() => {
+      router.navigate(['/paper-submission'], {
+        state: { message: "Couldn't check whether one of your papers is accepted; please try again." },
+        onSameUrlNavigation: 'reload'
+      });
       return of(false);
     })
   );

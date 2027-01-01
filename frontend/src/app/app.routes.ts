@@ -111,10 +111,6 @@ export const routes: Routes = [
     path: 'admin-dashboard', 
     loadComponent: () => import('./admin-dashboard/admin-dashboard').then(m => m.AdminDashboard)
   },
-  { 
-    path: 'admin-dashboard/form', 
-    loadComponent: () => import('./admin-dashboard/admin-form').then(m => m.AdminFormComponent)
-  },
   
   // Reviewer Registration
   { 

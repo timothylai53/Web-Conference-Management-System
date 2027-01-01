@@ -71,14 +71,45 @@ describe('GradingComponent', () => {
       ]
     }));
     post.flush({ review_id: 60 });
-    expect(navigate).toHaveBeenCalledWith(['/review-execution/dashboard']);
+    // The dashboard shows it, since this page is left
+    expect(navigate).toHaveBeenCalledWith(['/review-execution/dashboard'], { state: { message: 'Review submitted' } });
+    expect(window.alert).not.toHaveBeenCalled();
   });
 
-  it('needs a recommendation before sending anything', () => {
+  const pageAlert = () => {
+    fixture.detectChanges();
+    return (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')?.textContent ?? '';
+  };
+
+  it('needs a recommendation before sending anything, and says so on the page', () => {
     component.recommendation = '';
     component.submitReview();
 
     httpMock.expectNone(r => r.method === 'POST');
-    expect(window.alert).toHaveBeenCalled();
+    expect(pageAlert()).toContain('Please select a recommendation before submitting');
+    expect(window.alert).not.toHaveBeenCalled();
+  });
+
+  it('shows why the server refused the review', () => {
+    component.recommendation = 'accept';
+    component.submitReview();
+
+    httpMock.expectOne(r => r.method === 'POST' && r.url === `${api}/reviews`)
+      .flush({ message: 'Scores must be between 0 and 10' }, { status: 400, statusText: 'Bad Request' });
+
+    expect(pageAlert()).toContain('Scores must be between 0 and 10');
+    expect(window.alert).not.toHaveBeenCalled();
+  });
+
+  it('says on the page when the paper or the assignment could not be loaded', () => {
+    component.paper = { ...component.paper!, submission_file: 'stored.pdf' };
+    component.downloadPaper();
+    httpMock.expectOne(r => r.url.includes('/files/stored.pdf')).flush(null, { status: 404, statusText: 'Not Found' });
+    expect(pageAlert()).toContain('Could not download the paper.');
+
+    component.loadAssignmentDetails();
+    httpMock.expectOne(`${api}/review-assignments/100`).flush(null, { status: 403, statusText: 'Forbidden' });
+    expect(pageAlert()).toContain('Failed to load assignment details');
+    expect(window.alert).not.toHaveBeenCalled();
   });
 });

@@ -65,7 +65,7 @@ Running the tests yourself:
 | Frontend unit tests | `cd frontend && npm run test:ci` | nothing else running |
 | Frontend lint | `cd frontend && npm run lint` | nothing else running |
 
-ESLint (`frontend/eslint.config.js`) fails the build on errors such as unused code and accessibility problems (unlabelled inputs, mouse-only controls). Templates use the built-in control flow (`@if`, `@for`) and services are injected with `inject()`; the lint rules for both are errors, so the old `*ngIf` and constructor-injection styles don't come back. `any` types and empty functions are errors too: API data is typed with interfaces (for example `scheduling-program/schedule.model.ts`).
+ESLint (`frontend/eslint.config.js`) fails the build on errors such as unused code and accessibility problems (unlabelled inputs, mouse-only controls). Templates use the built-in control flow (`@if`, `@for`) and services are injected with `inject()`; the lint rules for both are errors, so the old `*ngIf` and constructor-injection styles don't come back. `any` types and empty functions are errors too: API data is typed with interfaces (for example `scheduling-program/schedule.model.ts`). `alert()` and `prompt()` are errors as well: pages show messages in place (`.form-error` / `.form-success` in `styles.css`, with the server's reason from `shared/server-message.ts`).
 
 The E2E classes live in `backend/src/test/java/.../e2e/` and are skipped by a plain `mvn test`; the `e2e` Maven profile turns them on. They open the app at `http://host.docker.internal:4200` like Jenkins does; if that name doesn't reach your PC, point them elsewhere with `./mvnw test -Pe2e -De2e.baseUrl=http://127.0.0.1:4200`.
 

@@ -5,11 +5,11 @@ Run on 2027-01-01 on `main`, Windows 11, JDK 25 building for Java 21, Node 22.
 | Suite | Command | Tests | Passed | Failed |
 |-------|---------|-------|--------|--------|
 | Backend unit, API and full-context tests (JUnit 5, MockMvc, H2) | `cd backend && ./mvnw test` | 165 | 165 | 0 |
-| Frontend unit tests (Vitest) | `cd frontend && npm run test:ci` | 89 | 89 | 0 |
+| Frontend unit tests (Vitest) | `cd frontend && npm run test:ci` | 106 | 106 | 0 |
 | Frontend lint (ESLint, incl. accessibility rules) | `cd frontend && npm run lint` | 0 errors | | 0 warnings * |
 | Backend E2E (Playwright) against the Docker stack | `cd backend && ./mvnw test -Pe2e` † | 4 | 4 | 0 |
 
-\* `any` types, empty functions, the old `*ngIf` style and constructor injection are all lint errors, so they can't come back unnoticed.
+\* `any` types, empty functions, the old `*ngIf` style, constructor injection and `alert()`/`prompt()` pop-ups are all lint errors, so they can't come back unnoticed.
 † The E2E tests need the whole stack running. Jenkins runs them after deploying and publishes the Allure report (with screenshots) for each build. Here they ran against the Docker stack built from this commit with `-De2e.baseUrl=http://127.0.0.1:4200 -De2e.browserChannel=msedge` (this PC's `host.docker.internal` entry was out of date, and Windows blocks Playwright 1.41's bundled Chromium); see [docker-check.md](docker-check.md).
 
 Accessibility and performance results are in [accessibility.md](accessibility.md).
@@ -51,7 +51,7 @@ The API tests start the Spring MVC layer with mocked repositories, so they need 
 | `ConfEaseBackendApplicationTests` | 4 | The whole application starts (all beans, entity mappings and queries); the discussion query returns one paper's thread oldest first from a real database; the API refuses requests without a login |
 | `SchemaScoreColumnsTest` | 2 | The SQL schema's score columns hold a 0-100 overall score and 0-10 criterion scores (Hibernate would otherwise hide a too-small column on start-up) |
 
-## Frontend (89)
+## Frontend (106)
 
 The specs run with zone.js, like the app (`src/test-setup.ts` and `src/test-providers.ts`).
 
@@ -63,16 +63,16 @@ The specs run with zone.js, like the app (`src/test-setup.ts` and `src/test-prov
 | `services/file-download.service.spec.ts` | 2 | Upload returns the stored name; downloads go through the API with the token |
 | `registration-payment/registration-pricing.spec.ts` | 4 | Prices come from the server's list; early bird discount; matches the backend's defaults |
 | `registration-payment/registration-payment.spec.ts` | 5 | Shows server prices; lists registrations with the amount paid; sends and shows dietary requirements; offers Cancel only before payment |
-| `auth/auth.spec.ts` | 2 | Keeps the token and opens the right page for the role; wrong password message |
+| `auth/auth.spec.ts` | 3 | Keeps the token and opens the right page for the role; wrong password message; after signing up, asks on the page to sign in (no pop-up) |
 | `conference/conference.spec.ts` | 4 | Loads conferences; the details dialog opens from the keyboard and closes on Escape and on the backdrop; explains why a conference in use can't be deleted |
-| `user-profile/user-profile.spec.ts` | 2 | Never sends a password when saving the profile; keeps the role after saving |
+| `user-profile/user-profile.spec.ts` | 3 | Never sends a password when saving the profile; keeps the role after saving; shows the server's reason on the page when saving fails |
 | `shared/status.spec.ts` | 3 | Status values and labels match the database |
 | `environments/api-url.spec.ts` | 2 | The production build calls the API on the host the page was opened from (localhost, 127.0.0.1, a LAN address or Jenkins' host.docker.internal) |
 | `app.spec.ts` | 2 | Header, page outlet and footer render |
 | `admin-dashboard/admin-dashboard.spec.ts` | 5 | Lists pending reviewer applications; shows the result of an approval on the page; asks for the rejection reason on the page (no pop-up) and sends it; won't reject without a reason; shows why an approval failed |
 | `review-execution/discussion/discussion.spec.ts` | 5 | Loads the paper's thread with names ("You" for your own); posts only the paper and message; skips empty messages; follows the route to another paper; explains a 403 |
-| `paper-submission/paper-submission.spec.ts` | 8 | Saves every co-author with their details; links keywords once the paper exists; the conference list shows each start date; explains why a paper can't be withdrawn; won't send a new paper without its file, title or author details and says why on the page; an amendment keeps its file |
-| `review-execution/grading/grading.spec.ts` | 3 | Scores the Chair's criteria out of 100 overall; sends each criterion score and the confidence; needs a recommendation |
+| `paper-submission/paper-submission.spec.ts` | 14 | Saves every co-author with their details; links keywords once the paper exists; the conference list shows each start date; explains why a paper can't be withdrawn; won't send a new paper without its file, title or author details and says why on the page; an amendment keeps its file; says on the page when a paper is sent, amended or withdrawn and shows the server's reason when refused (no pop-ups); shows why the author was sent here instead of registration; doesn't offer the unfinished camera-ready upload |
+| `review-execution/grading/grading.spec.ts` | 5 | Scores the Chair's criteria out of 100 overall; sends each criterion score and the confidence; needs a recommendation and says so on the page; shows why the server refused the review; says when the paper or assignment couldn't be loaded |
 | `review-execution/reviewer-dashboard/reviewer-dashboard.spec.ts` | 2 | Loads the logged-in reviewer's own assignments; opens grading or the discussion |
 | `review-setup/review-setup.component.spec.ts` | 5 | Lists papers still needing review with reviewer counts; assigns for 14 days, marks the paper under review and says so on the page; refuses a duplicate or a full reviewer; shows why an assignment failed; confirms a removal on the page (no pop-ups) |
 | `tracks/tracks.spec.ts` | 3 | Shows tracks with their conference and filters by conference; deletes only after confirming; explains why a track in use can't be deleted |
@@ -81,10 +81,12 @@ The specs run with zone.js, like the app (`src/test-setup.ts` and `src/test-prov
 | `scheduling-program/room-manager/room-manager.component.spec.ts` | 3 | Shows why a room was refused and keeps the form; explains why a room in use can't be deleted and scrolls to it; clears after saving |
 | `scheduling-program/schedule-view/schedule-view.component.spec.ts` | 3 | Monday-to-Sunday week; a day's sessions in time order with room names; moves a week at a time |
 | `scheduling-program/session-creator/session-creator.component.spec.ts` | 3 | Shows why the server refused a session (such as a room clash) and keeps the form; clears after saving; shows why a session couldn't be deleted |
-| `reviewer-registration/reviewer-registration.component.spec.ts` | 3 | Checks the passwords first; sends the application without the confirmation; shows the server's reason |
-| `layout/header/header.component.spec.ts` | 3 | Login link for visitors; each role sees its own pages; logout returns to the landing page |
+| `reviewer-registration/reviewer-registration.component.spec.ts` | 3 | Checks the passwords first; sends the application without the confirmation and says on the page that it waits for approval; shows the server's reason |
+| `layout/header/header.component.spec.ts` | 4 | Login link for visitors; each role sees its own pages; the avatar's tooltip names the user (the name is hidden on laptop-width windows); logout returns to the landing page |
 | `home-redirect.component.spec.ts` | 1 | Each role lands on its starting page |
-| `review-execution/review-execution.spec.ts` | 2 | The review area opens the reviewer dashboard by default and a paper's discussion by its address |
+| `review-execution/review-execution.spec.ts` | 3 | The review area opens the reviewer dashboard by default and a paper's discussion by its address; the dashboard shows the message the grading page sends back |
+| `guards/accepted-paper.guard.spec.ts` | 3 | Lets an author with an accepted paper into registration; otherwise sends them to their papers with the reason (no pop-up), also when the check fails |
+| `app.routes.spec.ts` | 2 | The unfinished admin form is gone (its address goes to the conference list); an author already on their papers page still sees why Registration is closed |
 
 ## Gaps
 

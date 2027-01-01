@@ -84,7 +84,7 @@
 
     @if (isLoggedIn) {
       <div class="user-profile-trigger">
-        <a routerLink="/user-profile" class="user-profile-link">
+        <a routerLink="/user-profile" class="user-profile-link" [title]="(userName || 'User') + ' (' + userRole + ')'">
           <div class="avatar-circle">{{ userName.charAt(0) || 'U' }}</div>
           <div class="user-info">
             <span class="user-name">{{ userName || 'User' }}</span>

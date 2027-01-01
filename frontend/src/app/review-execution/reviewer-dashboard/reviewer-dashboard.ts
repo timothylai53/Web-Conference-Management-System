@@ -1,5 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 
@@ -31,6 +31,9 @@ export class ReviewerDashboardComponent implements OnInit {
   private authService = inject(AuthService);
   private http = inject(HttpClient);
   private router = inject(Router);
+
+  /** Sent along by the page that opened this one, e.g. "Review submitted" (kept in the history entry). */
+  readonly message: string = (inject(Location).getState() as { message?: string } | null)?.message ?? '';
 
   readonly AssignmentStatus = AssignmentStatus;
   readonly isStatus = isStatus;

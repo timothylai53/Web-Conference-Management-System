@@ -6,6 +6,10 @@
     </div>
   </div>
 
+  @if (message) {
+    <p class="form-success" role="status">{{ message }}</p>
+  }
+
   @if (papers.length > 0) {
     <div class="card">
       <table mat-table [dataSource]="papers" class="data-table">

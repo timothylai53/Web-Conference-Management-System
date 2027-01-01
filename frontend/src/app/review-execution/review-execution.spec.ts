@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { routes } from '../app.routes';
@@ -23,6 +23,15 @@ describe('ReviewExecution', () => {
     const page = harness.routeNativeElement as HTMLElement;
     expect(harness.fixture.nativeElement.querySelector('app-review-execution app-reviewer-dashboard')).not.toBeNull();
     expect(page.textContent).toContain('Reviewer Dashboard');
+  });
+
+  it('shows the message the grading page sends back', async () => {
+    const harness = await RouterTestingHarness.create();
+    await TestBed.inject(Router).navigateByUrl('/review-execution/dashboard', { state: { message: 'Review submitted' } });
+    harness.fixture.detectChanges();
+
+    const status = (harness.fixture.nativeElement as HTMLElement).querySelector('app-reviewer-dashboard [role="status"]');
+    expect(status?.textContent).toContain('Review submitted');
   });
 
   it('opens a paper discussion inside the review area', async () => {
