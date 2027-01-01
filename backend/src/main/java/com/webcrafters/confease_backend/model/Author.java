@@ -1,5 +1,7 @@
 package com.webcrafters.confease_backend.model;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 
 @Entity
@@ -12,7 +14,19 @@ public class Author {
     private Long paper_id;
     private Long user_id;
     private Integer author_order;
+    // The paper form calls it is_corresponding_author
+    @JsonProperty("is_corresponding_author")
+    @JsonAlias("is_corresponding")
     private Boolean is_corresponding;
+    // Co-authors don't need an account, so their details are stored here
+    @Column(length = 100)
+    private String first_name;
+    @Column(length = 100)
+    private String last_name;
+    @Column(length = 255)
+    private String email;
+    @Column(length = 255)
+    private String affiliation;
 
     // Getters and Setters
     public Long getAuthor_id() { return author_id; }
@@ -29,4 +43,16 @@ public class Author {
 
     public Boolean getIs_corresponding() { return is_corresponding; }
     public void setIs_corresponding(Boolean is_corresponding) { this.is_corresponding = is_corresponding; }
+
+    public String getFirst_name() { return first_name; }
+    public void setFirst_name(String first_name) { this.first_name = first_name; }
+
+    public String getLast_name() { return last_name; }
+    public void setLast_name(String last_name) { this.last_name = last_name; }
+
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+
+    public String getAffiliation() { return affiliation; }
+    public void setAffiliation(String affiliation) { this.affiliation = affiliation; }
 }

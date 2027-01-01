@@ -124,6 +124,10 @@ CREATE TABLE author (
                         user_id BIGINT,
                         author_order INT DEFAULT 1,                          -- Author sequence
                         is_corresponding BOOLEAN DEFAULT FALSE,              -- True if corresponding author
+                        first_name VARCHAR(100),                             -- Co-authors need no account
+                        last_name VARCHAR(100),
+                        email VARCHAR(255),
+                        affiliation VARCHAR(255),
                         FOREIGN KEY (paper_id) REFERENCES paper(paper_id),
                         FOREIGN KEY (user_id) REFERENCES user(user_id)
 ) ENGINE=InnoDB;
