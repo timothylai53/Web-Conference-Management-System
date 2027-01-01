@@ -1,34 +1,61 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute } from '@angular/router'; // Import this
-
-// 1. Correct the Import Name
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 import { TracksComponent } from './tracks';
-import { HttpClientTestingModule } from '@angular/common/http/testing'; // You usually need this for Services
+import { environment } from '../../environments/environment';
 
-describe('TracksComponent', () => { // 2. Rename Describe
-  let component: TracksComponent; // 3. Correct Type
-  let fixture: ComponentFixture<TracksComponent>; // 4. Correct Type
+describe('TracksComponent', () => {
+  let component: TracksComponent;
+  let fixture: ComponentFixture<TracksComponent>;
+  let httpMock: HttpTestingController;
+  const api = environment.apiUrl;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      // 5. Use the correct Component Class
-      imports: [TracksComponent, HttpClientTestingModule],
-      providers: [
-        // Mock ActivatedRoute if your component uses it
-        {
-          provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: { get: () => null } } }
-        }
-      ]
-    })
-      .compileComponents();
+      imports: [TracksComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
+    }).compileComponents();
 
-    fixture = TestBed.createComponent(TracksComponent); // 6. Create correct component
+    fixture = TestBed.createComponent(TracksComponent);
     component = fixture.componentInstance;
+    httpMock = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
+
+    httpMock.expectOne(`${api}/conferences`).flush([
+      { conference_id: 1, title: 'Smart Computing' },
+      { conference_id: 2, title: 'Data Science' }
+    ]);
+    httpMock.expectOne(`${api}/tracks`).flush([
+      { track_id: 10, conference_id: 1, name: 'AI' },
+      { track_id: 11, conference_id: 1, name: 'IoT' },
+      { track_id: 12, conference_id: 2, name: 'Statistics' }
+    ]);
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  afterEach(() => vi.restoreAllMocks());
+
+  it('shows every track with its conference, then filters by conference', () => {
+    expect(component.displayedTracks.length).toBe(3);
+    expect(component.getConferenceName(2)).toBe('Data Science');
+    expect(component.getConferenceName(9)).toBe('Unknown Conference');
+
+    component.selectedConferenceId = '1';
+    component.applyFilter();
+
+    expect(component.displayedTracks.map(t => t.name)).toEqual(['AI', 'IoT']);
+  });
+
+  it('deletes a track only after confirming', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    component.deleteTrack(10);
+    httpMock.expectNone(r => r.method === 'DELETE');
+
+    confirm.mockReturnValue(true);
+    component.deleteTrack(10);
+    httpMock.expectOne(r => r.method === 'DELETE' && r.url === `${api}/tracks/10`).flush(null);
+
+    expect(component.displayedTracks.map(t => t.track_id)).toEqual([11, 12]);
   });
 });

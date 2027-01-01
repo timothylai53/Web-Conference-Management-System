@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Logs, notifications and role assignments are for Admins; rooms and score criteria are set up by the Chair. */
@@ -39,6 +40,10 @@ class AdminAndChairEndpointsTest extends ApiTestSupport {
     RoomRepository roomRepository;
     @MockitoBean
     ScoreCriterionRepository scoreCriterionRepository;
+    @MockitoBean
+    SessionRepository sessionRepository;
+    @MockitoBean
+    ScheduleRepository scheduleRepository;
 
     @BeforeEach
     void setUp() {
@@ -100,5 +105,26 @@ class AdminAndChairEndpointsTest extends ApiTestSupport {
         mvc.perform(post("/api/rooms").header("Authorization", chair()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"  \",\"capacity\":10}")).andExpect(status().isBadRequest());
         verify(roomRepository, never()).save(any());
+    }
+
+    @Test
+    void aRoomStillInTheProgrammeCannotBeDeleted() throws Exception {
+        when(roomRepository.existsById(4L)).thenReturn(true);
+        when(sessionRepository.countByRoom(4L)).thenReturn(2L);
+
+        mvc.perform(delete("/api/rooms/4").header("Authorization", chair()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Hall A is still used by 2 sessions; move them to another room first"));
+        verify(roomRepository, never()).deleteById(any());
+
+        when(sessionRepository.countByRoom(4L)).thenReturn(0L);
+        when(scheduleRepository.countByRoom(4L)).thenReturn(1L);
+        mvc.perform(delete("/api/rooms/4").header("Authorization", chair()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Hall A is still used by 1 schedule entry; move it to another room first"));
+
+        when(scheduleRepository.countByRoom(4L)).thenReturn(0L);
+        mvc.perform(delete("/api/rooms/4").header("Authorization", chair())).andExpect(status().isNoContent());
+        verify(roomRepository).deleteById(4L);
     }
 }

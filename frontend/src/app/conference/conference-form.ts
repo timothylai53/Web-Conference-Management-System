@@ -95,7 +95,7 @@ export class ConferenceFormComponent implements OnInit {
       next: () => this.router.navigate(['/conference']),
       error: (e: any) => {
         console.error(e);
-        this.errorMessage = 'Failed to save conference. Please try again.';
+        this.errorMessage = e.error?.message || 'Failed to save conference. Please try again.';
       }
     };
 

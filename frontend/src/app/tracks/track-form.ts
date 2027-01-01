@@ -82,7 +82,7 @@ export class TrackFormComponent implements OnInit {
       },
       error: (e: any) => {
         console.error(e);
-        this.errorMessage = this.isEditMode ? 'Failed to update track.' : 'Failed to create track.';
+        this.errorMessage = e.error?.message || (this.isEditMode ? 'Failed to update track.' : 'Failed to create track.');
         this.cdr.detectChanges();
       }
     };
