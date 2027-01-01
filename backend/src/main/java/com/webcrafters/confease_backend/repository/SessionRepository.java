@@ -17,4 +17,7 @@ public interface SessionRepository extends JpaRepository<Session, Long> {
             + " AND (:excludeId IS NULL OR s.session_id <> :excludeId)")
     List<Session> findOverlapping(@Param("roomId") Long roomId, @Param("start") Timestamp start,
                                   @Param("end") Timestamp end, @Param("excludeId") Long excludeId);
+
+    @Query("SELECT COUNT(s) FROM Session s WHERE s.room_id = :roomId")
+    long countByRoom(@Param("roomId") Long roomId);
 }

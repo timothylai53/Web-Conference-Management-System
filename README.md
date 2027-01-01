@@ -449,6 +449,8 @@ The reviewers' private discussion of a paper. Only the Chair (and Admin) and the
 | Update Room     | PUT        | /rooms/{id} | http://localhost:8080/rooms/{id}   | Update an existing room        |
 | Delete Room     | DELETE     | /rooms/{id} | http://localhost:8080/rooms/{id}   | Delete a room by ID            |
 
+A room that sessions or schedule entries still use can't be deleted: the API answers `409 Conflict` with the reason (for example "Main Hall is still used by 1 schedule entry; move it to another room first"), and the Room Management page shows it above the form.
+
 #### 12. Email Logs
 
 | Operation            | HTTP Method | Endpoint          | URL                                  | Description                     |

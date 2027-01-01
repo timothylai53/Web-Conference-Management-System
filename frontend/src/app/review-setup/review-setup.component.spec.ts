@@ -1,0 +1,85 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
+import { ReviewSetupComponent } from './review-setup.component';
+import { environment } from '../../environments/environment';
+
+describe('ReviewSetupComponent', () => {
+  let component: ReviewSetupComponent;
+  let fixture: ComponentFixture<ReviewSetupComponent>;
+  let httpMock: HttpTestingController;
+  const api = environment.apiUrl;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [ReviewSetupComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(ReviewSetupComponent);
+    component = fixture.componentInstance;
+    httpMock = TestBed.inject(HttpTestingController);
+    vi.spyOn(window, 'alert').mockImplementation(() => undefined);
+    fixture.detectChanges();
+
+    // Reviewer 2 can take 2 papers and already has paper 1; reviewer 3 has room
+    httpMock.expectOne(`${api}/reviewers`).flush([
+      { reviewer_id: 2, max_papers: 2, user: { first_name: 'Jane', last_name: 'Reviewer' } },
+      { reviewer_id: 3, max_papers: 1, user: { first_name: 'Rob', last_name: 'Smith' } }
+    ]);
+    httpMock.expectOne(`${api}/papers`).flush([
+      { paper_id: 1, title: 'Under review', status: 'under_review' },
+      { paper_id: 2, title: 'New paper', status: 'submitted' },
+      { paper_id: 3, title: 'Done', status: 'accepted' }
+    ]);
+    httpMock.expectOne(`${api}/review-assignments`).flush([
+      { assignment_id: 10, paper_id: 1, reviewer_id: 2, status: 'pending' }
+    ]);
+    // TestBed is zoneless, so mark the view after changing state outside an Angular event
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('lists only papers that still need reviewing, with their reviewer counts', () => {
+    expect(component.papers.map(p => p.paper_id)).toEqual([1, 2]);
+    expect(component.getAssignmentCount(1)).toBe(1);
+    expect(component.getAssignmentCount(2)).toBe(0);
+    expect(component.getReviewerName(2)).toBe('Jane Reviewer');
+  });
+
+  it('assigns a reviewer for 14 days and marks the paper under review', () => {
+    const paper = component.papers.find(p => p.paper_id === 2);
+    paper.selectedReviewerId = 3;
+
+    component.assignReviewerToPaper(paper);
+
+    const post = httpMock.expectOne(r => r.method === 'POST' && r.url === `${api}/review-assignments`);
+    expect(post.request.body).toEqual(expect.objectContaining({ paper_id: 2, reviewer_id: 3, status: 'pending' }));
+    const days = (Date.parse(post.request.body.due_date) - Date.parse(post.request.body.assigned_at)) / 86_400_000;
+    expect(Math.round(days)).toBe(14);
+    post.flush({});
+
+    const put = httpMock.expectOne(r => r.method === 'PUT' && r.url === `${api}/papers/2`);
+    expect(put.request.body.status).toBe('under_review');
+    httpMock.expectOne(`${api}/review-assignments`).flush([]);
+  });
+
+  it("won't assign the same reviewer twice or a reviewer who is full", () => {
+    const alreadyAssigned = component.papers.find(p => p.paper_id === 1);
+    alreadyAssigned.selectedReviewerId = 2;
+    component.assignReviewerToPaper(alreadyAssigned);
+
+    component.assignments.push({ assignment_id: 11, paper_id: 5, reviewer_id: 3, status: 'pending' });
+    const paper = component.papers.find(p => p.paper_id === 2);
+    paper.selectedReviewerId = 3;
+    component.assignReviewerToPaper(paper);
+
+    httpMock.expectNone(r => r.method === 'POST');
+    expect(window.alert).toHaveBeenCalledWith('This reviewer is already assigned to this paper');
+    expect(window.alert).toHaveBeenCalledWith('This reviewer has reached their maximum paper capacity');
+  });
+});

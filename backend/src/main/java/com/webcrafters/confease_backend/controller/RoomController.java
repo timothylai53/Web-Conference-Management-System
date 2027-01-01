@@ -2,10 +2,13 @@ package com.webcrafters.confease_backend.controller;
 
 import com.webcrafters.confease_backend.model.Room;
 import com.webcrafters.confease_backend.repository.RoomRepository;
+import com.webcrafters.confease_backend.repository.ScheduleRepository;
+import com.webcrafters.confease_backend.repository.SessionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -17,6 +20,12 @@ public class RoomController {
 
     @Autowired
     private RoomRepository roomRepository;
+
+    @Autowired
+    private SessionRepository sessionRepository;
+
+    @Autowired
+    private ScheduleRepository scheduleRepository;
 
     // Get all rooms
     @GetMapping
@@ -67,11 +76,27 @@ public class RoomController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteRoom(@PathVariable Long id) {
         if (roomRepository.existsById(id)) {
+            checkNotInUse(id);
             roomRepository.deleteById(id);
             return ResponseEntity.noContent().build();
         } else {
             return ResponseEntity.notFound().build();
         }
+    }
+
+    // Sessions and schedule entries point at their room, so deleting it would break them
+    private void checkNotInUse(Long id) {
+        long sessions = sessionRepository.countByRoom(id);
+        long entries = scheduleRepository.countByRoom(id);
+        if (sessions == 0 && entries == 0) {
+            return;
+        }
+        String name = roomRepository.findById(id).map(Room::getName).orElse("This room");
+        String usedBy = sessions > 0
+                ? sessions + (sessions == 1 ? " session; move it" : " sessions; move them")
+                : entries + (entries == 1 ? " schedule entry; move it" : " schedule entries; move them");
+        throw new ResponseStatusException(HttpStatus.CONFLICT,
+                name + " is still used by " + usedBy + " to another room first");
     }
 
     private static void checkRoom(Room room) {
