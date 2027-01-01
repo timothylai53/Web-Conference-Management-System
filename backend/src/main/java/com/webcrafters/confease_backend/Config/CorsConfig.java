@@ -1,4 +1,4 @@
-package com.webcrafters.confease_backend.config; // 确保包名正确，最好建在 config 包下
+package com.webcrafters.confease_backend.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,14 +13,16 @@ public class CorsConfig {
         return new WebMvcConfigurer() {
             @Override
             public void addCorsMappings(CorsRegistry registry) {
-                registry.addMapping("/**") // 允许所有路径
+                registry.addMapping("/**") // every path
                         .allowedOrigins(
+                                // The frontend calls the API on the host its page was opened from
                                 "http://localhost:4200",
-                                "http://host.docker.internal:4200"
-                        ) // 明确允许前端地址
-                        .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS") // 允许的方法
-                        .allowedHeaders("*") // 允许所有 Header
-                        .allowCredentials(true); // 允许携带 Cookie/认证信息
+                                "http://127.0.0.1:4200",
+                                "http://host.docker.internal:4200" // Jenkins
+                        )
+                        .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+                        .allowedHeaders("*")
+                        .allowCredentials(true);
             }
         };
     }

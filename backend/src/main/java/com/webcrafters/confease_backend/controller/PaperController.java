@@ -60,6 +60,10 @@ public class PaperController {
     // Create a new paper
     @PostMapping
     public ResponseEntity<Paper> createPaper(@RequestBody Paper paper, AuthUser currentUser) {
+        // Reviewers need something to read
+        if (paper.getSubmission_file() == null || paper.getSubmission_file().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please upload the paper file");
+        }
         // A new paper always belongs to the caller and starts as Submitted
         paper.setSubmitted_by(currentUser.userId());
         paper.setStatus(Status.Paper.SUBMITTED);

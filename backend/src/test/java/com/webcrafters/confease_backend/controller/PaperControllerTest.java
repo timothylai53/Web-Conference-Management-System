@@ -70,13 +70,26 @@ class PaperControllerTest {
 
         mvc.perform(post("/api/papers").header("Authorization", as(OTHER_AUTHOR, "Author"))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"Mine\",\"submitted_by\":99,\"status\":\"Accepted\"}"))
+                        .content("{\"title\":\"Mine\",\"submission_file\":\"mine.pdf\",\"submitted_by\":99,\"status\":\"Accepted\"}"))
                 .andExpect(status().isCreated());
 
         ArgumentCaptor<Paper> saved = ArgumentCaptor.forClass(Paper.class);
         verify(paperRepository).save(saved.capture());
         assertThat(saved.getValue().getSubmitted_by()).isEqualTo(OTHER_AUTHOR);
         assertThat(saved.getValue().getStatus()).isEqualTo("submitted");
+    }
+
+    @Test
+    void aNewPaperNeedsItsFile() throws Exception {
+        // Reviewers would have nothing to read
+        for (String body : List.of("{\"title\":\"No file\"}", "{\"title\":\"No file\",\"submission_file\":\" \"}")) {
+            mvc.perform(post("/api/papers").header("Authorization", as(OWNER, "Author"))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value("Please upload the paper file"));
+        }
+        verify(paperRepository, never()).save(any());
     }
 
     @Test

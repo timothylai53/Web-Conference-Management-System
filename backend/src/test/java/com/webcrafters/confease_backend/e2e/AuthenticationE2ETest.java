@@ -17,7 +17,8 @@ public class AuthenticationE2ETest {
     private BrowserContext context;
     private Page page;
 
-    private static final String BASE_URL = "http://host.docker.internal:4200";
+    // Jenkins default; run elsewhere with -De2e.baseUrl=http://127.0.0.1:4200
+    private static final String BASE_URL = System.getProperty("e2e.baseUrl", "http://host.docker.internal:4200");
 
     @BeforeAll
     static void setupBrowser() {
@@ -26,6 +27,9 @@ public class AuthenticationE2ETest {
                 new BrowserType.LaunchOptions()
                         .setHeadless(true)
                         .setSlowMo(50)
+                        // Unset in Jenkins (Playwright's own Chromium); -De2e.browserChannel=msedge or chrome
+                        // uses an installed browser instead
+                        .setChannel(System.getProperty("e2e.browserChannel"))
         );
     }
 

@@ -75,6 +75,51 @@ describe('PaperSubmission', () => {
     expect(link.request.body).toEqual({ paper_id: 3, keyword_id: 9 });
   });
 
+  describe('submitting', () => {
+    const ada = { first_name: 'Ada', last_name: 'Lovelace', email: 'ada@uni.edu', affiliation: '', is_corresponding_author: true, author_order: 1 };
+    let alert: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      alert = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
+      component.paperInfo = { title: 'Robots', abstractText: 'About robots', track_id: 1, conference_id: 1 };
+      component.authors = [ada];
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it("won't submit a new paper without its file, and says why on the page", async () => {
+      await component.submitPaper();
+
+      httpMock.expectNone(r => r.method === 'POST');
+      expect(component.errorMessage).toBe('Please upload a submission file');
+      expect(alert).not.toHaveBeenCalled();
+    });
+
+    it('checks the paper details and authors too', async () => {
+      component.fileInfo.submission_file = new File(['%PDF'], 'robots.pdf', { type: 'application/pdf' });
+      component.paperInfo.title = ' ';
+      await component.submitPaper();
+      expect(component.errorMessage).toBe('Please enter paper title');
+
+      component.paperInfo.title = 'Robots';
+      component.authors = [{ ...ada, email: '' }];
+      await component.submitPaper();
+      expect(component.errorMessage).toBe('Please fill in author first name and email');
+
+      httpMock.expectNone(r => r.method === 'POST');
+    });
+
+    it('lets an amendment keep the file it already has', async () => {
+      component.isAmendment = true;
+      component.amendingPaperId = 3;
+
+      await component.submitPaper();
+
+      const amend = httpMock.expectOne(r => r.method === 'POST' && r.url === `${api}/papers/3/amend`);
+      expect(amend.request.body.submission_file).toBeUndefined();
+    });
+  });
+
   it("shows why a paper can't be withdrawn instead of a generic failure", () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     const alert = vi.spyOn(window, 'alert').mockImplementation(() => undefined);

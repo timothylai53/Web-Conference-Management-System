@@ -4,17 +4,17 @@ Run on 2027-01-01 on `main`, Windows 11, JDK 25 building for Java 21, Node 22.
 
 | Suite | Command | Tests | Passed | Failed |
 |-------|---------|-------|--------|--------|
-| Backend unit, API and full-context tests (JUnit 5, MockMvc, H2) | `cd backend && ./mvnw test` | 162 | 162 | 0 |
-| Frontend unit tests (Vitest) | `cd frontend && npm run test:ci` | 84 | 84 | 0 |
+| Backend unit, API and full-context tests (JUnit 5, MockMvc, H2) | `cd backend && ./mvnw test` | 165 | 165 | 0 |
+| Frontend unit tests (Vitest) | `cd frontend && npm run test:ci` | 89 | 89 | 0 |
 | Frontend lint (ESLint, incl. accessibility rules) | `cd frontend && npm run lint` | 0 errors | | 0 warnings * |
-| Backend E2E (Playwright) | `cd backend && ./mvnw test -Pe2e` | 4 | not run here † | |
+| Backend E2E (Playwright) against the Docker stack | `cd backend && ./mvnw test -Pe2e` † | 4 | 4 | 0 |
 
 \* `any` types, empty functions, the old `*ngIf` style and constructor injection are all lint errors, so they can't come back unnoticed.
-† The E2E tests need the whole stack running and Playwright's browsers. Jenkins runs them after deploying and publishes the Allure report (with screenshots) for each build; the last published run passed 4 of 4 (see the README's CI section).
+† The E2E tests need the whole stack running. Jenkins runs them after deploying and publishes the Allure report (with screenshots) for each build. Here they ran against the Docker stack built from this commit with `-De2e.baseUrl=http://127.0.0.1:4200 -De2e.browserChannel=msedge` (this PC's `host.docker.internal` entry was out of date, and Windows blocks Playwright 1.41's bundled Chromium); see [docker-check.md](docker-check.md).
 
 Accessibility and performance results are in [accessibility.md](accessibility.md).
 
-## Backend (162)
+## Backend (165)
 
 The API tests start the Spring MVC layer with mocked repositories, so they need no database. `ConfEaseBackendApplicationTests` starts the whole application against an in-memory H2 database (`src/test/resources/application-test.properties`), so it needs no MySQL server either.
 
@@ -22,7 +22,7 @@ The API tests start the Spring MVC layer with mocked repositories, so they need 
 |------------|-------|----------------|
 | `controller.AuthControllerTest` | 7 | Register stores a BCrypt hash and needs a password; login checks the hash, upgrades legacy plain-text seed passwords on first login, rejects wrong or missing passwords with 401 and returns a signed token with the role |
 | `controller.UserControllerTest` | 11 | Users never see `password_hash`; listing users is Admin only and rejects missing or forged tokens; profile updates keep the password unless a new one is sent (then hashed); only the owner or an Admin can read or change a profile |
-| `controller.PaperControllerTest` | 9 | A paper is always submitted by the logged-in user; authors see, amend and delete only their own papers, reviewers only assigned ones; changing the status keeps the rest of the paper; withdrawing removes its co-authors and keywords first, and a paper already with reviewers can't be withdrawn (409) |
+| `controller.PaperControllerTest` | 10 | A paper is always submitted by the logged-in user and needs its file; authors see, amend and delete only their own papers, reviewers only assigned ones; changing the status keeps the rest of the paper; withdrawing removes its co-authors and keywords first, and a paper already with reviewers can't be withdrawn (409) |
 | `controller.FileControllerTest` | 7 | Downloads need a login; uploads must really be PDF/PNG/JPEG (checked by content) and are named by type; a paper file is for its owner, the Chair and assigned reviewers, a receipt for its owner and the Chair; only the owner deletes; unreferenced files are Admin only |
 | `controller.ReviewAccessTest` | 6 | Reviewers see, submit and delete reviews only for papers assigned to them |
 | `controller.DiscussionAccessTest` | 8 | Only the Chair and the paper's assigned reviewers read or post; authors are kept out; the server signs and dates posts; empty messages are refused; only the poster edits; listing everything is for the Chair |
@@ -46,11 +46,12 @@ The API tests start the Spring MVC layer with mocked repositories, so they need 
 | `model.StatusTest` | 4 | Paper, assignment and recommendation values are stored in the database's spelling, whatever spelling comes in; missing values stay missing |
 | `DatabaseInitConfigTest` | 4 | Backend start-up doesn't run the schema scripts (data survives restarts); Docker seeds a new database from the SQL folder; the DB healthcheck pings over TCP; the opt-in reset includes every table |
 | `config.OpenApiConfigTest` | 2 | The Swagger docs describe the API and the Bearer login token |
+| `config.CorsConfigTest` | 2 | The API accepts the frontend from localhost, 127.0.0.1 and Jenkins' host.docker.internal, and no other site |
 | `PipelineConfigTest` | 1 | The images Jenkins tags and pushes are the ones docker compose builds |
 | `ConfEaseBackendApplicationTests` | 4 | The whole application starts (all beans, entity mappings and queries); the discussion query returns one paper's thread oldest first from a real database; the API refuses requests without a login |
 | `SchemaScoreColumnsTest` | 2 | The SQL schema's score columns hold a 0-100 overall score and 0-10 criterion scores (Hibernate would otherwise hide a too-small column on start-up) |
 
-## Frontend (84)
+## Frontend (89)
 
 The specs run with zone.js, like the app (`src/test-setup.ts` and `src/test-providers.ts`).
 
@@ -66,10 +67,11 @@ The specs run with zone.js, like the app (`src/test-setup.ts` and `src/test-prov
 | `conference/conference.spec.ts` | 4 | Loads conferences; the details dialog opens from the keyboard and closes on Escape and on the backdrop; explains why a conference in use can't be deleted |
 | `user-profile/user-profile.spec.ts` | 2 | Never sends a password when saving the profile; keeps the role after saving |
 | `shared/status.spec.ts` | 3 | Status values and labels match the database |
+| `environments/api-url.spec.ts` | 2 | The production build calls the API on the host the page was opened from (localhost, 127.0.0.1, a LAN address or Jenkins' host.docker.internal) |
 | `app.spec.ts` | 2 | Header, page outlet and footer render |
 | `admin-dashboard/admin-dashboard.spec.ts` | 5 | Lists pending reviewer applications; shows the result of an approval on the page; asks for the rejection reason on the page (no pop-up) and sends it; won't reject without a reason; shows why an approval failed |
 | `review-execution/discussion/discussion.spec.ts` | 5 | Loads the paper's thread with names ("You" for your own); posts only the paper and message; skips empty messages; follows the route to another paper; explains a 403 |
-| `paper-submission/paper-submission.spec.ts` | 5 | Saves every co-author with their details; links keywords once the paper exists; the conference list shows each start date; explains why a paper can't be withdrawn |
+| `paper-submission/paper-submission.spec.ts` | 8 | Saves every co-author with their details; links keywords once the paper exists; the conference list shows each start date; explains why a paper can't be withdrawn; won't send a new paper without its file, title or author details and says why on the page; an amendment keeps its file |
 | `review-execution/grading/grading.spec.ts` | 3 | Scores the Chair's criteria out of 100 overall; sends each criterion score and the confidence; needs a recommendation |
 | `review-execution/reviewer-dashboard/reviewer-dashboard.spec.ts` | 2 | Loads the logged-in reviewer's own assignments; opens grading or the discussion |
 | `review-setup/review-setup.component.spec.ts` | 5 | Lists papers still needing review with reviewer counts; assigns for 14 days, marks the paper under review and says so on the page; refuses a duplicate or a full reviewer; shows why an assignment failed; confirms a removal on the page (no pop-ups) |

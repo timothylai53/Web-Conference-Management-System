@@ -17,7 +17,8 @@ public class PaperSubmissionE2ETest {
     private BrowserContext context;
     private Page page;
 
-    private static final String FRONTEND_URL = "http://host.docker.internal:4200";
+    // Jenkins default; run elsewhere with -De2e.baseUrl=http://127.0.0.1:4200
+    private static final String FRONTEND_URL = System.getProperty("e2e.baseUrl", "http://host.docker.internal:4200");
 
     /* =======================
        Browser lifecycle
@@ -30,6 +31,9 @@ public class PaperSubmissionE2ETest {
                 new BrowserType.LaunchOptions()
                         .setHeadless(true)
                         .setSlowMo(50)
+                        // Unset in Jenkins (Playwright's own Chromium); -De2e.browserChannel=msedge or chrome
+                        // uses an installed browser instead
+                        .setChannel(System.getProperty("e2e.browserChannel"))
         );
     }
 
@@ -72,6 +76,8 @@ public class PaperSubmissionE2ETest {
     @Severity(SeverityLevel.CRITICAL)
     @Description("Author submits a new paper successfully (Improved Stable Version)")
     void testSuccessfulPaperSubmission() {
+        // Unique, so the check below finds this run's paper
+        String title = "AI Research Paper (CI) " + System.currentTimeMillis();
 
         step("Login as Author", () -> {
             page.navigate(FRONTEND_URL);
@@ -112,13 +118,9 @@ public class PaperSubmissionE2ETest {
         });
 
         step("Step 2 – Paper information", () -> {
-            page.getByRole(
-                    AriaRole.TEXTBOX,
-                    new Page.GetByRoleOptions().setName("Enter paper title")
-            ).fill("AI Research Paper (CI)");
+            page.locator("#paper-title").fill(title);
 
-            Locator trackSelect = page.locator("select")
-                    .filter(new Locator.FilterOptions().setHasText("Select a track"));
+            Locator trackSelect = page.locator("#paper-track-id");
 
             page.waitForCondition(
                     () -> trackSelect.locator("option").count() > 1,
@@ -127,29 +129,36 @@ public class PaperSubmissionE2ETest {
 
             trackSelect.selectOption(new SelectOption().setIndex(1));
 
-            page.getByRole(
-                    AriaRole.TEXTBOX,
-                    new Page.GetByRoleOptions().setName("Enter paper abstract")
-            ).fill("Automated submission test.");
+            page.locator("#paper-abstractText").fill("Automated submission test.");
 
             clickNext();
         });
 
         step("Step 3 – Author information", () -> {
-            page.getByRole(AriaRole.TEXTBOX).nth(0).fill("Test");
-            page.getByRole(AriaRole.TEXTBOX).nth(1).fill("User");
+            // Every step stays in the page, so fields are found by id, not by position
+            page.locator("#paper-first-name-0").fill("Test");
+            page.locator("#paper-last-name-0").fill("User");
+            page.locator("#paper-email-0").fill("testuser@example.com");
 
-            page.locator("input[type='email']").fill("testuser@example.com");
-
-            page.getByRole(
-                    AriaRole.TEXTBOX,
-                    new Page.GetByRoleOptions().setName("University/Organization")
-            ).fill("Test University");
+            page.locator("#paper-affiliation-0").fill("Test University");
 
             clickNext();
         });
 
-        step("Step 4 – Optional step", this::clickNext);
+        step("Step 4 – Upload the paper", () -> {
+            // A tiny real PDF: the server checks the content, not just the name.
+            // Attached in the page because allure-playwright-java 1.1.0 crashes on setInputFiles
+            // with Playwright 1.41 (it reads a "files" field the driver no longer sends).
+            page.locator("input[type='file']").evaluate("""
+                    input => {
+                      const files = new DataTransfer();
+                      files.items.add(new File(['%PDF-1.4\\n1 0 obj<<>>endobj\\ntrailer<<>>\\n%%EOF\\n'],
+                                               'ci-paper.pdf', { type: 'application/pdf' }));
+                      input.files = files.files;
+                      input.dispatchEvent(new Event('change', { bubbles: true }));
+                    }""");
+            clickNext();
+        });
 
         step("Step 5 – Keywords & Submit", () -> {
 
@@ -172,6 +181,15 @@ public class PaperSubmissionE2ETest {
             submitBtn.scrollIntoViewIfNeeded();
             page.waitForTimeout(500);
             submitBtn.evaluate("el => el.click()");
+        });
+
+        step("The paper is in the author's list", () -> {
+            Locator saved = page.getByText(title).first();
+            Locator reason = page.locator(".error-banner");
+            // Either the paper shows up or the page says why it wasn't sent
+            saved.or(reason).first().waitFor(new Locator.WaitForOptions().setTimeout(15000));
+            Assertions.assertFalse(reason.isVisible(), () -> "The page refused the paper: " + reason.textContent());
+            Assertions.assertTrue(saved.isVisible(), "The submitted paper should be listed");
         });
     }
 
