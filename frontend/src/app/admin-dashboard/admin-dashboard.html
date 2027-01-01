@@ -71,6 +71,14 @@
         </div>
       </section>
 
+      <!-- RESULT OF THE LAST APPROVE / REJECT -->
+      @if (message) {
+        <p class="form-success" role="status">{{ message }}</p>
+      }
+      @if (errorMessage) {
+        <p class="form-error" role="alert">{{ errorMessage }}</p>
+      }
+
       <!-- PENDING REVIEWER APPLICATIONS -->
       @if (pendingApplications.length > 0) {
         <section class="section mb-8">
@@ -141,6 +149,22 @@
               </tbody>
             </table>
           </div>
+
+          <!-- Reason for the application being rejected (outside the table so it isn't scrolled sideways) -->
+          @for (app of pendingApplications; track app) {
+            @if (rejectingId === app.application_id) {
+              <div class="reject-panel">
+                <label for="reject-reason">Why is {{ app.first_name }} {{ app.last_name }}'s application rejected?</label>
+                <textarea #reason id="reject-reason" name="rejectReason" rows="3"></textarea>
+                <div class="reject-actions">
+                  <button type="button" class="reject-confirm" (click)="confirmReject(app.application_id, reason.value)">
+                    Confirm reject
+                  </button>
+                  <button type="button" class="reject-cancel" (click)="cancelReject()">Cancel</button>
+                </div>
+              </div>
+            }
+          }
         </section>
       }
 

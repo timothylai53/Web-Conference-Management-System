@@ -106,6 +106,16 @@ input, textarea, select {
   background: #fef2f2;
 }
 
+/* What an action did (shown with role="status") */
+.form-success {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--success-green);
+  border-radius: 8px;
+  color: #047857;
+  background: #ecfdf5;
+}
+
 /* Angular Material theme imports would go here if using prebuilt themes */
 /* @import '@angular/material/prebuilt-themes/indigo-pink.css'; */
 

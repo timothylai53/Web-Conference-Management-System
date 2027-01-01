@@ -72,7 +72,6 @@ export class ReviewerDashboardComponent implements OnInit {
       .subscribe({
         next: (data) => {
           this.papers = data;
-          console.log('Assignments loaded:', data);
         },
         error: (err) => {
           console.error('Failed to load assignments', err);
