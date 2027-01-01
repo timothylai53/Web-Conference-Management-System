@@ -44,7 +44,8 @@ public class RoleController {
     @PutMapping("/{id}")
     public ResponseEntity<Role> updateRole(@PathVariable Integer id, @RequestBody Role roleDetails) {
         try {
-            Role updated = roleService.update(id, roleDetails); // use update()
+            roleDetails.setRole_id(id);
+            Role updated = roleService.update(id, roleDetails);
             return new ResponseEntity<>(updated, HttpStatus.OK);
         } catch (RuntimeException e) {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);

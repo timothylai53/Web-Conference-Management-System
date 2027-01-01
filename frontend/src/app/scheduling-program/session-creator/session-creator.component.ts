@@ -1,4 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -22,6 +23,8 @@ export class SessionCreatorComponent implements OnInit {
   session: any = {};
   sessions: any[] = [];
   rooms: any[] = [];
+  /** Why the last save was refused (e.g. the room is taken); empty when there is nothing to report. */
+  errorMessage = '';
 
   ngOnInit(): void {
     this.loadRooms();
@@ -48,17 +51,20 @@ export class SessionCreatorComponent implements OnInit {
       end_time: this.session.end_time ? new Date(this.session.end_time).toISOString() : null
     };
 
-    if (this.session.session_id) {
-      this.sessionService.updateSession(this.session.session_id, sessionData).subscribe(() => {
+    const save = this.session.session_id
+      ? this.sessionService.updateSession(this.session.session_id, sessionData)
+      : this.sessionService.addSession(sessionData);
+    save.subscribe({
+      next: () => {
+        this.errorMessage = '';
         this.session = {};
         this.loadSessions();
-      });
-    } else {
-      this.sessionService.addSession(sessionData).subscribe(() => {
-        this.session = {};
-        this.loadSessions();
-      });
-    }
+      },
+      // Keep what was typed so the time or room can be changed
+      error: (err: HttpErrorResponse) => {
+        this.errorMessage = err.error?.message || 'The session could not be saved. Please try again.';
+      }
+    });
   }
 
   editSession(session: any) {
