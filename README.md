@@ -67,7 +67,7 @@ Running the tests yourself:
 
 ESLint (`frontend/eslint.config.js`) fails the build on errors such as unused code and accessibility problems (unlabelled inputs, mouse-only controls). Templates use the built-in control flow (`@if`, `@for`) and services are injected with `inject()`; the lint rules for both are errors, so the old `*ngIf` and constructor-injection styles don't come back. `any` types and empty functions are errors too: API data is typed with interfaces (for example `scheduling-program/schedule.model.ts`).
 
-The E2E classes live in `backend/src/test/java/.../e2e/` and are skipped by a plain `mvn test`; the `e2e` Maven profile turns them on.
+The E2E classes live in `backend/src/test/java/.../e2e/` and are skipped by a plain `mvn test`; the `e2e` Maven profile turns them on. They open the app at `http://host.docker.internal:4200` like Jenkins does; if that name doesn't reach your PC, point them elsewhere with `./mvnw test -Pe2e -De2e.baseUrl=http://127.0.0.1:4200`.
 
 The latest results, with what each test class covers, are in [docs/test-report.md](docs/test-report.md).
 
@@ -131,14 +131,19 @@ The frontend reads the backend address from one place:
 
 | File | Used by | API address |
 |------|---------|-------------|
-| `frontend/src/environments/environment.ts` | `ng build` (Docker image, Jenkins) | `http://host.docker.internal:8080/api` |
+| `frontend/src/environments/environment.ts` | `ng build` (Docker image, Jenkins) | Port 8080 on the host the page was opened from: `http://localhost:8080/api` from http://localhost:4200, `http://host.docker.internal:8080/api` in Jenkins |
 | `frontend/src/environments/environment.development.ts` | `npm start` / `ng serve`, `ng test` | `http://localhost:8080/api` |
 
+The backend image copies the built jar (as Jenkins does), so build it first:
+
 ```bash
+cd backend && ./mvnw package -DskipTests && cd ..
 docker-compose up --build -d
 ```
 
 Frontend: http://localhost:4200 · Backend: http://localhost:8080
+
+Opening a page other than the home page directly (or refreshing one) shows nginx's 404 in the Docker build, because the image has no fallback to `index.html`; start from http://localhost:4200 and navigate from there. [docs/docker-check.md](docs/docker-check.md) has the results of the last full Docker check and suggested fixes for the Docker files.
 
 The database is created and seeded from `backend/src/main/resources/sql/` the first time the `mysql_data` volume is created; after that your data is kept across restarts. To start again from the seed data, run `docker-compose down -v` and then `docker-compose up -d`. See [the SQL folder's README](backend/src/main/resources/sql/README.md) for details and for running without Docker.
 

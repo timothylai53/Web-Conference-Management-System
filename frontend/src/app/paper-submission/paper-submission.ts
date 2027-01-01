@@ -288,58 +288,18 @@ export class PaperSubmission implements OnInit {
     this.currentView = 'detail';
   }
 
-  // Wizard Navigation
-  nextStep() {
-    if (this.currentStep < 4) {
-      if (this.validateStep(this.currentStep)) {
-        this.currentStep++;
-      }
+  /** What the wizard is still missing before the paper can be sent, or '' when it's complete. */
+  missingInfo(): string {
+    if (!this.paperInfo.title.trim()) return 'Please enter paper title';
+    if (!this.paperInfo.abstractText.trim()) return 'Please enter abstract';
+    if (!Number(this.paperInfo.track_id)) return 'Please select a track';
+    if (this.authors.length === 0) return 'Please add at least one author';
+    if (this.authors.some(a => !a.first_name.trim() || !a.email.trim())) {
+      return 'Please fill in author first name and email';
     }
-  }
-
-  previousStep() {
-    if (this.currentStep > 1) {
-      this.currentStep--;
-    }
-  }
-
-  validateStep(step: number): boolean {
-    switch(step) {
-      case 1:
-        if (!this.paperInfo.title.trim()) {
-          alert('Please enter paper title');
-          return false;
-        }
-        if (!this.paperInfo.abstractText.trim()) {
-          alert('Please enter abstract');
-          return false;
-        }
-        if (!this.paperInfo.track_id) {
-          alert('Please select a track');
-          return false;
-        }
-        return true;
-      case 2:
-        if (this.authors.length === 0) {
-          alert('Please add at least one author');
-          return false;
-        }
-        for (const author of this.authors) {
-          if (!author.first_name.trim() || !author.email.trim()) {
-            alert('Please fill in author first name and email');
-            return false;
-          }
-        }
-        return true;
-      case 3:
-        if (!this.fileInfo.submission_file) {
-          alert('Please upload a submission file');
-          return false;
-        }
-        return true;
-      default:
-        return true;
-    }
+    // An amendment keeps its current file unless a new one is chosen
+    if (!this.fileInfo.submission_file && !this.isAmendment) return 'Please upload a submission file';
+    return '';
   }
 
   // Author Management
@@ -428,8 +388,14 @@ export class PaperSubmission implements OnInit {
 
   // Submit Paper (Final Step)
   async submitPaper() {
-    if (!this.validateStep(4)) return;
-    
+    // The stepper's Next buttons don't check anything, so check it all here
+    const missing = this.missingInfo();
+    if (missing) {
+      this.errorMessage = missing;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     this.loading = true;
     this.errorMessage = '';
     
