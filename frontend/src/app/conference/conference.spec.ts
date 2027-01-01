@@ -75,7 +75,6 @@ describe('ConferenceComponent', () => {
     fixture.componentInstance.deleteConference(1);
     httpMock.expectOne(r => r.method === 'DELETE' && r.url === `${environment.apiUrl}/conferences/1`)
       .flush({ message: 'This conference is still used by tracks; move or delete those first' }, { status: 409, statusText: 'Conflict' });
-    fixture.componentRef.changeDetectorRef.markForCheck();
     fixture.detectChanges();
 
     const alert = (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]');

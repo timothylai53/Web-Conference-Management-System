@@ -38,7 +38,6 @@ describe('TrackFormComponent', () => {
 
     httpMock.expectOne(r => r.method === 'POST' && r.url === `${environment.apiUrl}/tracks`)
       .flush({ message: 'Only the Chair can add tracks' }, { status: 403, statusText: 'Forbidden' });
-    fixture.componentRef.changeDetectorRef.markForCheck();
     fixture.detectChanges();
 
     expect(component.errorMessage).toBe('Only the Chair can add tracks');

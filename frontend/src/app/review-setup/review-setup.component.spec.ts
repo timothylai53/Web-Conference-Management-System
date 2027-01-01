@@ -37,8 +37,6 @@ describe('ReviewSetupComponent', () => {
     httpMock.expectOne(`${api}/review-assignments`).flush([
       { assignment_id: 10, paper_id: 1, reviewer_id: 2, status: 'pending' }
     ]);
-    // TestBed is zoneless, so mark the view after changing state outside an Angular event
-    fixture.componentRef.changeDetectorRef.markForCheck();
     fixture.detectChanges();
   });
 

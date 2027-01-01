@@ -65,7 +65,6 @@ describe('TracksComponent', () => {
     component.deleteTrack(10);
     httpMock.expectOne(r => r.method === 'DELETE' && r.url === `${api}/tracks/10`)
       .flush({ message: 'This track is still used by papers; move or delete those first' }, { status: 409, statusText: 'Conflict' });
-    fixture.componentRef.changeDetectorRef.markForCheck();
     fixture.detectChanges();
 
     expect(component.displayedTracks.map(t => t.track_id)).toContain(10);

@@ -31,7 +31,6 @@ describe('RoomManagerComponent', () => {
 
     httpMock.expectOne(r => r.method === 'POST' && r.url === rooms)
       .flush({ message: "A room's capacity must be at least 1" }, { status: 400, statusText: 'Bad Request' });
-    fixture.componentRef.changeDetectorRef.markForCheck();
     fixture.detectChanges();
 
     expect(component.errorMessage).toBe("A room's capacity must be at least 1");
