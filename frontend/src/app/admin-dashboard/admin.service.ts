@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { ActivityLog } from './admin.model';
+import { ActivityLog, AdminSummary } from './admin.model';
 import { environment } from '../../environments/environment';
 
 @Injectable({
@@ -11,6 +11,11 @@ export class AdminService {
   private http = inject(HttpClient);
 
   private apiUrl = `${environment.apiUrl}/log-activities`;
+
+  // Counts for the dashboard's stat cards
+  getSummary(): Observable<AdminSummary> {
+    return this.http.get<AdminSummary>(`${environment.apiUrl}/admin/summary`);
+  }
 
   // Get all activity logs
   getActivityLogs(): Observable<ActivityLog[]> {

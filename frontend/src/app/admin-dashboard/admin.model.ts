@@ -40,3 +40,11 @@ export interface ReviewerApplication {
 export interface ApplicationDecision {
   message: string;
 }
+
+/** The counts on the stat cards (`/api/admin/summary`). */
+export interface AdminSummary {
+  users: number;
+  papers: number;
+  pendingReviews: number;
+  activeConferences: number;
+}

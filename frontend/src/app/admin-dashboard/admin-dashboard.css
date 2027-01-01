@@ -127,16 +127,6 @@ body {
   margin-bottom: 0.5rem;
 }
 
-.stat-change.positive {
-  color: #48bb78;
-  font-weight: 600;
-}
-
-.stat-change.negative {
-  color: #f56565;
-  font-weight: 600;
-}
-
 /* --- Table --- */
 .table-container {
   overflow-x: auto;

@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { AdminService } from './admin.service';
-import { ActivityLog, ApplicationDecision, DashboardNotification, EmailLog, ReviewerApplication } from './admin.model';
+import { ActivityLog, AdminSummary, ApplicationDecision, DashboardNotification, EmailLog, ReviewerApplication } from './admin.model';
 import { AuthService } from '../services/auth.service';
 import { environment } from '../../environments/environment';
 import { serverMessage } from '../shared/server-message';
@@ -26,6 +26,8 @@ export class AdminDashboard implements OnInit {
   emailLogs: EmailLog[] = [];
   pendingApplications: ReviewerApplication[] = [];
   isLoading = true;
+  /** Counts for the stat cards; null until they arrive, or if they couldn't be loaded. */
+  summary: AdminSummary | null = null;
 
   /** What the last approve/reject did, or why it didn't happen. */
   message = '';
@@ -34,8 +36,16 @@ export class AdminDashboard implements OnInit {
   rejectingId: number | null = null;
 
   ngOnInit(): void {
+    this.loadSummary();
     this.loadActivityLogs();
     this.loadPendingApplications();
+  }
+
+  loadSummary(): void {
+    this.adminService.getSummary().subscribe({
+      next: (data) => this.summary = data,
+      error: (error) => console.error('Error fetching dashboard counts:', error),
+    });
   }
 
   loadActivityLogs(): void {
