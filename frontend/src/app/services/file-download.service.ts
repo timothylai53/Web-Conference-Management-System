@@ -20,6 +20,11 @@ export class FileDownloadService {
       .pipe(map(response => response.filename));
   }
 
+  // Only the caller's latest upload, and only while nothing names it
+  takeBackUpload(filename: string): Observable<unknown> {
+    return this.http.delete(`${this.API}/upload/${encodeURIComponent(filename)}`);
+  }
+
   save(filename: string, saveAs: string = filename): Observable<void> {
     return this.http.get(`${this.API}/${encodeURIComponent(filename)}`, { responseType: 'blob' }).pipe(
       map(blob => {
