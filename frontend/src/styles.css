@@ -63,21 +63,6 @@
 
   /* Type */
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-
-  /* Older names, still read by pages that haven't moved to the tokens above yet */
-  --primary-navy: rgb(10, 22, 40);
-  --secondary-navy: rgb(26, 35, 50);
-  --accent-purple: rgb(139, 92, 246);
-  --accent-blue: rgb(59, 130, 246);
-  --accent-pink: rgb(236, 72, 153);
-  --text-light: rgba(255, 255, 255, 0.9);
-  --text-muted: rgba(255, 255, 255, 0.6);
-  --text-dark: rgba(0, 0, 0, 0.87);
-  --border-color: rgba(255, 255, 255, 0.08);
-  --card-bg: rgba(255, 255, 255, 0.05);
-  --success-green: #10b981;
-  --warning-yellow: #f59e0b;
-  --error-red: #ef4444;
 }
 
 /* ---------- Base ---------- */

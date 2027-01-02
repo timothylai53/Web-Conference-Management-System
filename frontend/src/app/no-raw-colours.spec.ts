@@ -1,5 +1,6 @@
 // Pages already moved to the Style A tokens (docs/superpowers/specs/2027-01-02-style-a-redesign-design.md).
 // Their stylesheets may only use var(--...) colours, so the look stays in styles.css.
+import globalCss from '../styles.css' with { loader: 'text' };
 import appCss from './app.css' with { loader: 'text' };
 import headerCss from './layout/header/header.component.css' with { loader: 'text' };
 import footerCss from './layout/footer/footer.component.css' with { loader: 'text' };
@@ -73,5 +74,11 @@ describe('rawColours', () => {
 describe('converted pages use only tokens', () => {
   it.each(CONVERTED)('$name', ({ css }) => {
     expect(rawColours(css)).toEqual([]);
+  });
+});
+
+describe('styles.css', () => {
+  it('no longer defines the colour names from before Style A', () => {
+    expect(globalCss).not.toMatch(/--(primary-navy|secondary-navy|accent-[a-z]+|text-light|text-muted|text-dark|border-color|card-bg|success-green|warning-yellow|error-red)\s*:/);
   });
 });
