@@ -5,7 +5,7 @@ Run on 2027-01-02 on `main`, Windows 11, JDK 25 building for Java 21, Node 22.
 | Suite | Command | Tests | Passed | Failed |
 |-------|---------|-------|--------|--------|
 | Backend unit, API and full-context tests (JUnit 5, MockMvc, H2) | `cd backend && ./mvnw test` | 170 | 170 | 0 |
-| Frontend unit tests (Vitest) | `cd frontend && npm run test:ci` | 161 | 161 | 0 |
+| Frontend unit tests (Vitest) | `cd frontend && npm run test:ci` | 162 | 162 | 0 |
 | Frontend lint (ESLint, incl. accessibility rules) | `cd frontend && npm run lint` | 0 errors | | 0 warnings * |
 | Backend E2E (Playwright) against the Docker stack | `cd backend && ./mvnw test -Pe2e` † | 4 | 4 | 0 |
 
@@ -58,7 +58,7 @@ The API tests start the Spring MVC layer with mocked repositories, so they need 
 | `ConfEaseBackendApplicationTests` | 4 | The whole application starts (all beans, entity mappings and queries); the discussion query returns one paper's thread oldest first from a real database; the API refuses requests without a login |
 | `SchemaScoreColumnsTest` | 2 | The SQL schema's score columns hold a 0-100 overall score and 0-10 criterion scores (Hibernate would otherwise hide a too-small column on start-up) |
 
-## Frontend (161)
+## Frontend (162)
 
 The specs run with zone.js, like the app (`src/test-setup.ts` and `src/test-providers.ts`).
 
@@ -90,7 +90,7 @@ The specs run with zone.js, like the app (`src/test-setup.ts` and `src/test-prov
 | `scheduling-program/session-creator/session-creator.component.spec.ts` | 3 | Shows why the server refused a session (such as a room clash) and keeps the form; clears after saving; shows why a session couldn't be deleted |
 | `reviewer-registration/reviewer-registration.component.spec.ts` | 4 | Checks the passwords first; sends the application without the confirmation and says on the page that it waits for approval; shows the server's reason, as an alert that stays until the next try |
 | `layout/header/header.component.spec.ts` | 9 | Login link for visitors; each role sees its own pages; the avatar's tooltip names the user (the name is hidden on laptop-width windows); logout returns to the landing page; on phones the menu button opens and closes the pages list, which also closes after choosing a page and on Escape; visitors get no menu button; the logout button is labelled |
-| `layout/footer/footer.component.spec.ts` | 4 | No link goes nowhere (no `href="#"`); the platform links open the app's pages; the logo has its pixel size so the name beside it doesn't move; API Documentation opens Swagger UI on the backend, and outside links open in a new tab with `rel="noopener"` |
+| `layout/footer/footer.component.spec.ts` | 5 | No link goes nowhere (no `href="#"`); the platform links open the app's pages; the logo has its pixel size so the name beside it doesn't move; the copyright line shows the current year; API Documentation opens Swagger UI on the backend, and outside links open in a new tab with `rel="noopener"` |
 | `no-raw-colours.spec.ts` | 25 | Every page stylesheet uses only the colour tokens in `styles.css` (no hex, `rgb()` or named colours); the checker itself finds raw colours and ignores tokens and comments; `styles.css` no longer defines the colour names from before Style A; the ink and muted text colours reach 4.5:1 on both page backgrounds (white and the soft grey), with the contrast formula checked against known WCAG values |
 | `home-redirect.component.spec.ts` | 1 | Each role lands on its starting page |
 | `review-execution/review-execution.spec.ts` | 3 | The review area opens the reviewer dashboard by default and a paper's discussion by its address; the dashboard shows the message the grading page sends back |
