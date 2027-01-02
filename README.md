@@ -6,10 +6,12 @@ A full-stack platform for running academic conferences. It covers paper submissi
 > 📺 [Video presentation](https://youtu.be/k4AKBp7g1rQ)
 
 <p align="center">
-  <img width="49%" src="docs/screenshots\406d9519-6b73-4c03-ab1f-6ee4500f883c.jpg" alt="Admin dashboard" />
-  <img width="49%" src="docs/screenshots\85a6f23d-fb14-4c65-960f-bf3a5ee6fd57.jpg" alt="Paper submission" />
-  <img width="49%" src="docs/screenshots\a903ad1d-cfd7-4598-9bff-4a8e101fe1eb.jpg" alt="Reviewer dashboard" />
-  <img width="49%" src="docs/screenshots\0b1d27de-03d3-42da-a745-dff78f2b5899.jpg" alt="Conference schedule" />
+  <img width="49%" src="docs/screenshots/style-a-home.png" alt="Home page" />
+  <img width="49%" src="docs/screenshots/style-a-admin-dashboard.png" alt="Admin dashboard" />
+  <img width="49%" src="docs/screenshots/style-a-paper-submissions.png" alt="Paper submissions" />
+  <img width="49%" src="docs/screenshots/style-a-reviewer-dashboard.png" alt="Reviewer dashboard" />
+  <img width="49%" src="docs/screenshots/style-a-grading.png" alt="Reviewing a paper" />
+  <img width="49%" src="docs/screenshots/style-a-schedule.png" alt="Conference schedule" />
 </p>
 
 ## Features
@@ -289,11 +291,11 @@ cd backend
 
 | No | Screenshot | Description |
 |----|------------|-------------|
-| 1  | <img width="700" src="docs/screenshots\bdf753ec-7b6f-477d-81ce-3db0749d0258.jpg" /> |  Auth-user-profile(sign in)        |
+| 1  | <img width="700" src="docs/screenshots/style-a-login.png" /> |  Auth-user-profile(sign in)        |
 | 2  | <img width="700" src="docs/screenshots\a8ece979-61c7-4499-97e2-6ab7976037b7.jpg" /> |  Auth-user-profile(create account) |
 | 3  | <img width="700" src="docs/screenshots\8ca5871d-8d61-41cd-93c9-7597fc88ee3c.jpg" /> |  Auth-user-profile(view & update profile)        |
-| 4  | <img width="700" src="docs/screenshots\406d9519-6b73-4c03-ab1f-6ee4500f883c.jpg" /> |  Admin-dashboard                       |
-| 5  | <img width="700" src="docs/screenshots\70b2a971-3c05-4266-96b9-de39630bdf35.jpg" /> |  Conference(Main Page)                 |
+| 4  | <img width="700" src="docs/screenshots/style-a-admin-dashboard.png" /> |  Admin-dashboard                       |
+| 5  | <img width="700" src="docs/screenshots/style-a-conferences.png" /> |  Conference(Main Page)                 |
 | 6  | <img width="700" src="docs/screenshots\2741eef5-317f-4a86-a73f-d3286cbf8533.jpg" /> |  Conference(Explore events)        |
 | 7  | <img width="700" src="docs/screenshots\978124a1-0e7d-4379-bfee-0587b304ff7d.jpg" /> |  Conference Information (Explore events)  |
 | 8  | <img width="700" src="docs/screenshots\857f5637-d30b-43e5-8ca3-22d8fb61a7c4.jpg" /> |  Conference(Edit Conference)  |
@@ -301,23 +303,23 @@ cd backend
 | 10 | <img width="700" src="docs/screenshots\40aa93bb-45f7-43fd-a805-8608ed90b0e8.jpg" /> |  Conference(View Tracks)           |
 | 11 | <img width="700" src="docs/screenshots\18fff5bd-5c01-4930-af91-cb7f107c0b71.jpg" /> |  Conference(Edit Tracks)           |
 | 12 | <img width="700" src="docs/screenshots\5dce2a66-14a8-4df1-ae06-b9f8e2d7d367.jpg" /> |  Conference (Create New Tracks)    |    
-| 13 | <img width="700" src="docs/screenshots\1d277423-b8a4-4f02-9736-308a3a9d86f6.jpg" /> |  Conference Registration           |
+| 13 | <img width="700" src="docs/screenshots/style-a-registration.png" /> |  Conference Registration           |
 | 14 | <img width="700" src="docs/screenshots\a35ede1a-2624-45ac-8fdc-ad19b2ff688a.jpg"/>  |  Conference Registration (Payment) |
 | 15 | <img width="700" src="docs/screenshots\084cf685-6c6a-460f-bc8f-4259f9d3a8cf.jpg" /> |  Conference Registration (Payment-registration) |
-| 16 | <img width="700" src="docs/screenshots\85a6f23d-fb14-4c65-960f-bf3a5ee6fd57.jpg" /> |  Paper-submission (main page)          |
+| 16 | <img width="700" src="docs/screenshots/style-a-paper-submissions.png" /> |  Paper-submission (main page)          |
 | 17 | <img width="700" src="docs/screenshots\f285da32-8394-4d89-8cfc-8f42d8f6d7bf.jpg" /> |  Paper-submission (view paper details) |
 | 18 | <img width="700" src="docs/screenshots\f0f440e1-ace7-4f9c-9e4c-7415fbcc12be.jpg" /> |  Paper-submission (submit new paper-select conference)   |
 | 19 | <img width="700" src="docs/screenshots\68221a26-a2b3-488d-be4d-77523b9e373e.jpg" /> |  Paper-submission (submit new paper-paper infomation)   |
 | 20 | <img width="700" src="docs/screenshots\542e6ad7-88b7-487d-9382-9734a0ff8341.jpg" /> |  Paper-submission (submit new paper-author details)   |
 | 21 | <img width="700" src="docs/screenshots\839080a7-930f-4d40-adfc-f17bb1b8ea2b.jpg" /> |  Paper-submission (submit new paper-upload files)   |
 | 22 | <img width="700" src="docs/screenshots\01ee2432-4a6e-4536-a82d-b4c4ff3ffea0.jpg" /> |  Paper-submission (submit new paper-keyword/tags)   |
-| 23 | <img width="700" src="docs/screenshots\0b1d27de-03d3-42da-a745-dff78f2b5899.jpg" /> |  Conference Schedule  |
+| 23 | <img width="700" src="docs/screenshots/style-a-schedule.png" /> |  Conference Schedule  |
 | 24 | <img width="700" src="docs/screenshots\7bfae0e6-f9a3-4a22-8620-fe82e6b3d0b7.jpg" /> |   Session Management  |
 | 25 | <img width="700" src="docs/screenshots\325337d1-893c-4818-ad56-deab0f706fd3.jpg" /> |     Room Management                      |
 | 26 | <img width="700" src="docs/screenshots\cd855bce-5a24-458a-b350-d886b37e3cde.jpg" /> |   Reviewer Dashboard(Before accepting) |
-| 27 | <img width="700" src="docs/screenshots\640b159f-efa0-44e3-bb99-6d3ef6f22a8e.jpg" /> |   Review Paper |
-| 27 | <img width="700" src="docs/screenshots\a903ad1d-cfd7-4598-9bff-4a8e101fe1eb.jpg" /> |    Reviewer Dashboard(Accepted)    |
-| 28 | <img width="700" src="docs/screenshots\9c8a67d0-ec05-40e7-a4bd-04ec33130975.jpg" /> |  Review setup                          |
+| 27 | <img width="700" src="docs/screenshots/style-a-grading.png" /> |   Review Paper |
+| 27 | <img width="700" src="docs/screenshots/style-a-reviewer-dashboard.png" /> |    Reviewer Dashboard(Accepted)    |
+| 28 | <img width="700" src="docs/screenshots/style-a-review-setup.png" /> |  Review setup                          |
 
 </details>
 
