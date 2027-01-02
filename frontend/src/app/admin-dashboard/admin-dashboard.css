@@ -330,7 +330,8 @@ table tr:hover td {
 }
 
 .empty-notifications-banner,
-.email-logs-empty {
+.email-logs-empty,
+.activity-logs-empty {
   text-align: center;
   color: #9ca3af;
 }

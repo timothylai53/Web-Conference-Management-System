@@ -7,6 +7,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.sql.Timestamp;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -18,10 +20,14 @@ public class LogActivityController {
     @Autowired
     private LogActivityRepository logActivityRepository;
 
-    // Get all log activities
+    // Get all log activities, newest first (the admin dashboard lists them in this order)
     @GetMapping
     public ResponseEntity<List<LogActivity>> getAllLogActivities() {
-        List<LogActivity> logActivities = logActivityRepository.findAll();
+        List<LogActivity> logActivities = logActivityRepository.findAll().stream()
+                .sorted(Comparator.comparing(LogActivity::getLogin_time, Comparator.nullsFirst(Comparator.<Timestamp>naturalOrder()))
+                        .thenComparing(LogActivity::getLog_id, Comparator.nullsFirst(Comparator.<Long>naturalOrder()))
+                        .reversed())
+                .toList();
         return ResponseEntity.ok(logActivities);
     }
 

@@ -1,12 +1,11 @@
+/** Something a user did (`/api/log-activities`, newest first); login_time is when it happened. */
 export interface ActivityLog {
   log_id: number;
-  user_id: number;
-  user?: string;  // Optional user name
-  action: string;
-  details: string;
-  time?: string;  // Optional time field
-  login_time: string;
-  logout_time: string;
+  user_id: number | null;
+  action: string | null;
+  details: string | null;
+  login_time: string | null;
+  logout_time: string | null;
 }
 
 /** A notification sent to a user (`/api/notifications`, newest first). */

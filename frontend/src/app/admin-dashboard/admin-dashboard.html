@@ -195,52 +195,40 @@
       </section>
 
 
-      <!-- ACTIVITY TABLE -->
-      <section class="section mb-8">
+      <!-- ACTIVITY TABLE: newest first from /api/log-activities -->
+      <section class="section activity-logs-panel mb-8">
         <h2 class="section-title text-2xl font-semibold mb-4">Activity Logs</h2>
 
+        @if (activityLogsError) {
+          <p class="form-error" role="alert">{{ activityLogsError }}</p>
+        } @else if (activityLogs) {
         <div class="table-container overflow-x-auto">
           <table class="min-w-full bg-gray-800 text-sm rounded-lg">
             <thead>
               <tr>
-                <th class="py-3 px-4 text-left text-gray-400 uppercase">User</th>
+                <th class="py-3 px-4 text-left text-gray-400 uppercase">User ID</th>
                 <th class="py-3 px-4 text-left text-gray-400 uppercase">Action</th>
                 <th class="py-3 px-4 text-left text-gray-400 uppercase">Details</th>
                 <th class="py-3 px-4 text-left text-gray-400 uppercase">Time</th>
               </tr>
             </thead>
             <tbody>
-              @for (log of activityLogs; track log) {
+              @for (log of activityLogs; track log.log_id) {
                 <tr class="hover:bg-gray-700">
-                  <td class="py-3 px-4">{{ log.user }}</td>
+                  <td class="py-3 px-4">{{ log.user_id ?? '—' }}</td>
                   <td class="py-3 px-4">{{ log.action }}</td>
                   <td class="py-3 px-4">{{ log.details }}</td>
-                  <td class="py-3 px-4">{{ log.time }}</td>
+                  <td class="py-3 px-4">{{ (log.login_time | date:'medium') ?? '—' }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td class="py-3 px-4 activity-logs-empty" colspan="4">No activity yet.</td>
                 </tr>
               }
-              <!-- 3 Row Kosong di Bawah Setiap Column (Statis) -->
-              <tr class="hover:bg-gray-700">
-                <td class="py-3 px-4"></td>
-                <td class="py-3 px-4"></td>
-                <td class="py-3 px-4"></td>
-                <td class="py-3 px-4"></td>
-
-              </tr>
-              <tr class="hover:bg-gray-700">
-                <td class="py-3 px-4"></td>
-                <td class="py-3 px-4"></td>
-                <td class="py-3 px-4"></td>
-                <td class="py-3 px-4"></td>
-              </tr>
-              <tr class="hover:bg-gray-700">
-                <td class="py-3 px-4"></td>
-                <td class="py-3 px-4"></td>
-                <td class="py-3 px-4"></td>
-                <td class="py-3 px-4"></td>
-              </tr>
             </tbody>
           </table>
         </div>
+        }
       </section>
       <!-- EMAIL LOG TABLE: newest first from /api/email-logs -->
       <section class="section email-logs-panel mb-8">

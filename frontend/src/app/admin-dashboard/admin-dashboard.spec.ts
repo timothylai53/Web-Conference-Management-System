@@ -146,6 +146,47 @@ describe('AdminDashboard', () => {
     expect(emailRows()).toEqual([]);
   });
 
+  const activityPanel = () => page().querySelector('.activity-logs-panel') as HTMLElement;
+  const activityHeaders = () =>
+    Array.from(activityPanel().querySelectorAll('thead th')).map(th => th.textContent?.trim());
+  const activityRows = () =>
+    Array.from(activityPanel().querySelectorAll('tbody tr')).map(row =>
+      Array.from(row.querySelectorAll('td')).map(td => td.textContent?.trim()));
+
+  it('lists the activity logs the server sends, with who and when, without blank filler rows', () => {
+    httpMock.expectOne(`${environment.apiUrl}/log-activities`).flush([
+      { log_id: 4, user_id: 1, action: 'login', details: 'Admin accessed system settings', login_time: '2025-05-03T09:00:00.000+00:00', logout_time: '2025-05-03T09:45:00.000+00:00' },
+      { log_id: 2, user_id: null, action: 'submit_paper', details: 'Submitted "Smart City Traffic Optimization"', login_time: '2025-05-01T09:00:00.000+00:00', logout_time: null }
+    ]);
+    fixture.detectChanges();
+
+    expect(activityHeaders()).toEqual(['User ID', 'Action', 'Details', 'Time']);
+    const rows = activityRows();
+    expect(rows.length).toBe(2);
+    expect(rows[0].slice(0, 3)).toEqual(['1', 'login', 'Admin accessed system settings']);
+    expect(rows[0][3]).toContain('May 3, 2025');
+    expect(rows[1].slice(0, 3)).toEqual(['—', 'submit_paper', 'Submitted "Smart City Traffic Optimization"']);
+    expect(rows[1][3]).toContain('May 1, 2025');
+  });
+
+  it('says there is no activity only once the server has answered with none', () => {
+    expect(activityRows()).toEqual([]);
+
+    httpMock.expectOne(`${environment.apiUrl}/log-activities`).flush([]);
+    fixture.detectChanges();
+
+    expect(activityRows()).toEqual([['No activity yet.']]);
+  });
+
+  it("says so when the activity logs couldn't be loaded", () => {
+    httpMock.expectOne(`${environment.apiUrl}/log-activities`)
+      .flush({ message: 'Server error' }, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    expect(activityPanel().querySelector('.form-error')?.textContent).toContain("Couldn't load activity logs");
+    expect(activityRows()).toEqual([]);
+  });
+
   it('lists the pending reviewer applications', () => {
     httpMock.match(`${environment.apiUrl}/log-activities`).forEach(req => req.flush([]));
     httpMock.expectOne(`${environment.apiUrl}/reviewer-applications/pending`)
