@@ -59,7 +59,7 @@ import { environment } from '../../../environments/environment';
       </div>
 
       <div class="footer-bottom">
-        <p>&copy; 2025 ScholarSync System. All rights reserved.</p>
+        <p>&copy; {{ year }} ScholarSync System. All rights reserved.</p>
         <div class="meta-links">
           <span>System Status: <span class="status-ok">● Operational</span></span>
         </div>
@@ -73,4 +73,6 @@ export class FooterComponent {
   readonly docsUrl = `${this.repoUrl}/blob/main/docs/`;
   /** Swagger UI, served by the backend next to the API */
   readonly apiDocsUrl = environment.apiUrl.replace(/\/api$/, '/swagger-ui/index.html');
+  /** Taken from the clock so the copyright line never goes stale */
+  readonly year = new Date().getFullYear();
 }

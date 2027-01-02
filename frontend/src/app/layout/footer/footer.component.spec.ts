@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 import { FooterComponent } from './footer.component';
 
 describe('FooterComponent', () => {
@@ -36,6 +37,19 @@ describe('FooterComponent', () => {
     const logo = page.querySelector('.footer-logo img')!;
     expect(logo.getAttribute('width')).toBe('160');
     expect(logo.getAttribute('height')).toBe('136');
+  });
+
+  it('shows the current year in the copyright line', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date(2031, 5, 1));
+      const fixture = TestBed.createComponent(FooterComponent);
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).querySelector('.footer-bottom')?.textContent)
+        .toContain('© 2031 ScholarSync');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('opens the API docs on the backend and outside links in a new tab safely', () => {
