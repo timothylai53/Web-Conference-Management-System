@@ -48,6 +48,59 @@ describe('PaperSubmission', () => {
     expect(option.textContent).toContain('ICSC - Penang (Aug 10, 2027)');
   });
 
+  describe('tracks and conferences', () => {
+    const page = () => fixture.nativeElement as HTMLElement;
+    const tracks = [
+      { track_id: 1, conference_id: 1, name: 'Artificial Intelligence' },
+      { track_id: 5, conference_id: 2, name: 'Bioinformatics' }
+    ];
+    const conferences = [
+      { conference_id: 1, title: 'ICSC', location: 'Penang', start_date: '2027-08-10', end_date: '2027-08-12', status: 'upcoming' as const },
+      { conference_id: 2, title: 'BIOC', location: 'Perak', start_date: '2027-09-10', end_date: '2027-09-12', status: 'upcoming' as const }
+    ];
+
+    // Both load at once; the track name used to be looked up only when the papers arrived
+    it("names each paper's track even when the tracks arrive after the papers", () => {
+      component.loadTracks();
+      component.loadPapers();
+      httpMock.expectOne(`${api}/papers/user/8`).flush([{ paper_id: 3, track_id: 1, conference_id: 1, title: 'Robots', status: 'submitted' }]);
+      httpMock.expectOne(`${api}/tracks`).flush(tracks);
+      fixture.detectChanges();
+
+      expect(page().textContent).toContain('Artificial Intelligence');
+      expect(page().textContent).not.toContain('Unknown Track');
+    });
+
+    it("doesn't make up tracks when they can't be loaded", () => {
+      component.loadTracks();
+      httpMock.expectOne(`${api}/tracks`).flush(null, { status: 500, statusText: 'Server Error' });
+
+      expect(component.tracks).toEqual([]);
+      expect(component.errorMessage).toContain('tracks');
+    });
+
+    it('offers only the tracks of the chosen conference, as numbers', () => {
+      component.tracks = tracks;
+      component.conferences = conferences;
+      component.showWizard();
+      fixture.detectChanges();
+
+      const conference = page().querySelector('#paper-conference-id') as HTMLSelectElement;
+      conference.selectedIndex = 2;
+      conference.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+
+      expect(component.paperInfo.conference_id).toBe(2);
+      const offered = Array.from(page().querySelectorAll('#paper-track-id option')).map(o => o.textContent?.trim());
+      expect(offered).toEqual(['Select a track', 'Bioinformatics']);
+    });
+
+    it('needs a conference before the paper can be sent', () => {
+      component.paperInfo = { title: 'Robots', abstractText: 'About robots', track_id: 1, conference_id: 0 };
+      expect(component.missingInfo()).toBe('Please select a conference');
+    });
+  });
+
   it('saves every co-author with their details', () => {
     component.authors = [
       { first_name: 'Ada', last_name: 'Lovelace', email: 'ada@uni.edu', affiliation: 'UUM', is_corresponding_author: true, author_order: 1 },
@@ -207,7 +260,7 @@ describe('PaperSubmission', () => {
   });
 
   it("doesn't offer a camera-ready upload that doesn't exist yet", () => {
-    component.showDetail({ paper_id: 3, title: 'Robots', track_id: 1, trackName: 'AI', abstractText: 'About robots', status: 'accepted' });
+    component.showDetail({ paper_id: 3, title: 'Robots', track_id: 1, abstractText: 'About robots', status: 'accepted' });
     fixture.detectChanges();
 
     const page = fixture.nativeElement as HTMLElement;

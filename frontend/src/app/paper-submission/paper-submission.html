@@ -47,7 +47,7 @@
           </ng-container>
           <ng-container matColumnDef="track">
             <th mat-header-cell *matHeaderCellDef>Track</th>
-            <td mat-cell *matCellDef="let paper" class="muted-cell">{{ paper.trackName }}</td>
+            <td mat-cell *matCellDef="let paper" class="muted-cell">{{ trackName(paper.track_id) }}</td>
           </ng-container>
           <ng-container matColumnDef="status">
             <th mat-header-cell *matHeaderCellDef>Status</th>
@@ -122,10 +122,10 @@
             <h2 class="step-title">Select Conference</h2>
             <div class="ui-field">
               <label class="ui-label" for="paper-conference-id">Conference *</label>
-              <select id="paper-conference-id" class="ui-input" [(ngModel)]="paperInfo.conference_id" name="conference_id" required>
-                <option [value]="0">Select a conference</option>
+              <select id="paper-conference-id" class="ui-input" [(ngModel)]="paperInfo.conference_id" (ngModelChange)="onConferenceChange()" name="conference_id" required>
+                <option [ngValue]="0">Select a conference</option>
                 @for (conf of conferences; track conf) {
-                  <option [value]="conf.conference_id">
+                  <option [ngValue]="conf.conference_id">
                     {{ conf.title }} - {{ conf.location }} ({{ conf.start_date | date:'mediumDate' }})
                   </option>
                 }
@@ -136,7 +136,7 @@
             }
             <div class="step-actions">
               <button type="button" class="ui-btn ui-btn-secondary" matStepperPrevious disabled>Previous</button>
-              <button type="button" class="ui-btn ui-btn-primary" matStepperNext [disabled]="paperInfo.conference_id === 0">Next</button>
+              <button type="button" class="ui-btn ui-btn-primary" matStepperNext [disabled]="!paperInfo.conference_id">Next</button>
             </div>
           </div>
         </mat-step>
@@ -152,9 +152,9 @@
             <div class="ui-field">
               <label class="ui-label" for="paper-track-id">Track *</label>
               <select id="paper-track-id" class="ui-input" [(ngModel)]="paperInfo.track_id" required>
-                <option [value]="0">Select a track</option>
-                @for (track of tracks; track track) {
-                  <option [value]="track.track_id">{{ track.name }}</option>
+                <option [ngValue]="0">Select a track</option>
+                @for (track of tracksForConference(); track track) {
+                  <option [ngValue]="track.track_id">{{ track.name }}</option>
                 }
               </select>
             </div>
@@ -346,7 +346,7 @@
             </div>
             <div class="info-item">
               <dt>Track</dt>
-              <dd>{{ selectedPaper.trackName }}</dd>
+              <dd>{{ trackName(selectedPaper.track_id) }}</dd>
             </div>
             <div class="info-item">
               <dt>Version</dt>

@@ -31,7 +31,6 @@ interface PaperDisplay {
   paper_id?: number;
   title: string;
   track_id: number;
-  trackName: string;
   conference_id?: number;
   abstractText: string;
   submission_file?: string;
@@ -171,14 +170,9 @@ export class PaperSubmission implements OnInit {
       },
       error: (error) => {
         console.error('Error loading tracks:', error);
-        this.errorMessage = 'Backend connection failed. Using default tracks.';
-        this.tracks = [
-          { track_id: 1, name: 'Artificial Intelligence' },
-          { track_id: 2, name: 'Machine Learning' },
-          { track_id: 3, name: 'Data Science' },
-          { track_id: 4, name: 'Web Development' },
-          { track_id: 5, name: 'Software Engineering' }
-        ];
+        // Made-up tracks would only fail when the paper is sent
+        this.errorMessage = 'Could not load the tracks; please reload the page.';
+        this.tracks = [];
       }
     });
   }
@@ -203,12 +197,10 @@ export class PaperSubmission implements OnInit {
     this.paperService.getPapersByUserId(userId).subscribe({
       next: (papers) => {
         this.submittedPapers = papers.map(paper => {
-          const track = this.tracks.find(t => t.track_id === paper.track_id);
           const mapped = {
             paper_id: paper.paper_id,
             title: paper.title,
             track_id: paper.track_id,
-            trackName: track?.name || 'Unknown Track',
             conference_id: paper.conference_id,
             abstractText: paper.abstractText,
             submission_file: paper.submission_file,
@@ -293,6 +285,7 @@ export class PaperSubmission implements OnInit {
 
   /** What the wizard is still missing before the paper can be sent, or '' when it's complete. */
   missingInfo(): string {
+    if (!Number(this.paperInfo.conference_id)) return 'Please select a conference';
     if (!this.paperInfo.title.trim()) return 'Please enter paper title';
     if (!this.paperInfo.abstractText.trim()) return 'Please enter abstract';
     if (!Number(this.paperInfo.track_id)) return 'Please select a track';
@@ -580,6 +573,23 @@ export class PaperSubmission implements OnInit {
   readonly isStatus = isStatus;
   readonly statusLabel = statusLabel;
   readonly tone = statusTone;
+
+  /** Looked up when shown, so it is right whichever of papers and tracks loads first. */
+  trackName(trackId?: number): string {
+    return this.tracks.find(t => t.track_id === Number(trackId))?.name ?? 'Unknown Track';
+  }
+
+  /** The chosen conference's tracks only. */
+  tracksForConference(): Track[] {
+    return this.tracks.filter(t => t.conference_id === Number(this.paperInfo.conference_id));
+  }
+
+  /** A track from the previous conference can't stay chosen. */
+  onConferenceChange(): void {
+    if (!this.tracksForConference().some(t => t.track_id === Number(this.paperInfo.track_id))) {
+      this.paperInfo.track_id = 0;
+    }
+  }
 
   getConferenceName(conferenceId?: number): string {
 
