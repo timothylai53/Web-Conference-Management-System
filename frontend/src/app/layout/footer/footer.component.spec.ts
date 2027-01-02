@@ -31,6 +31,13 @@ describe('FooterComponent', () => {
     expect(link('Become a Reviewer')?.getAttribute('href')).toBe('/reviewer-registration');
   });
 
+  // Without them the logo is 0 px wide until it loads, and the name beside it moves (layout shift)
+  it('gives the logo its pixel size so the brand name does not move', () => {
+    const logo = page.querySelector('.footer-logo img')!;
+    expect(logo.getAttribute('width')).toBe('160');
+    expect(logo.getAttribute('height')).toBe('136');
+  });
+
   it('opens the API docs on the backend and outside links in a new tab safely', () => {
     expect(link('API Documentation')?.getAttribute('href')).toBe('http://localhost:8080/swagger-ui/index.html');
     for (const a of links().filter(l => l.getAttribute('href')?.startsWith('http'))) {

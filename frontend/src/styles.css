@@ -10,7 +10,7 @@
   --color-navy-deep: #14163f;
   --color-ink: #0d253d;
   --color-ink-2: #273951;
-  --color-muted: #64748d;
+  --color-muted: #5f6f88; /* 4.8:1 on canvas-soft; #64748d fell just short of 4.5:1 */
   --color-canvas: #ffffff;
   --color-canvas-soft: #f6f9fc;
   --color-hairline: #e3e8ee;

@@ -13,7 +13,7 @@ import { environment } from '../../../environments/environment';
 
         <div class="footer-col brand-col">
           <div class="footer-logo">
-            <img src="/assets/logo.png" alt="ScholarSync" class="footer-logo-img">
+            <img src="/assets/logo.png" alt="ScholarSync" class="footer-logo-img" width="160" height="136">
             ScholarSync
           </div>
           <p class="footer-desc">

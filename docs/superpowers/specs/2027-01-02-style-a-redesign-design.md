@@ -62,7 +62,7 @@ The owner left the how to the builder; approach 1 was stated in the conversation
 | `--color-navy` | `#1c1e54` | Header, footer, home page hero |
 | `--color-ink` | `#0d253d` | Body text, headings |
 | `--color-ink-2` | `#273951` | Secondary text on white |
-| `--color-muted` | `#64748d` | Helper text, captions, table header labels |
+| `--color-muted` | `#5f6f88` | Helper text, captions, table header labels (darkened from `#64748d`, which was 4.49:1 on `--color-canvas-soft`) |
 | `--color-canvas` | `#ffffff` | Cards, tables, inputs |
 | `--color-canvas-soft` | `#f6f9fc` | Page background, table header row, row hover |
 | `--color-hairline` | `#e3e8ee` | Card, table and divider borders |
