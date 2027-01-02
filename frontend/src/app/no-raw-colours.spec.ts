@@ -1,0 +1,42 @@
+// Pages already moved to the Style A tokens (docs/superpowers/specs/2027-01-02-style-a-redesign-design.md).
+// Their stylesheets may only use var(--...) colours, so the look stays in styles.css.
+import appCss from './app.css' with { loader: 'text' };
+
+const CONVERTED: { name: string; css: string }[] = [
+  { name: 'app/app.css', css: appCss },
+];
+
+const RAW = [
+  /#[0-9a-f]{3,8}\b/i,
+  /\b(rgb|rgba|hsl|hsla)\(/i,
+  /\b(white|black|red|blue|green|gray|grey|navy|orange|yellow|purple|pink|silver)\b/i,
+];
+
+/** Each declaration value in `css` that spells out a colour instead of using a token. */
+function rawColours(css: string): string[] {
+  return css
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .split(/[{};]/)
+    .filter(part => part.includes(':') && !part.trim().startsWith('@'))
+    .map(part => part.slice(part.indexOf(':') + 1).trim())
+    .filter(value => RAW.some(pattern => pattern.test(value)));
+}
+
+describe('rawColours', () => {
+  it('finds hex, rgb/hsl and named colours', () => {
+    expect(rawColours('a{color:#fff}')).toEqual(['#fff']);
+    expect(rawColours('a{background:rgba(0,0,0,.1)}').length).toBe(1);
+    expect(rawColours('a{border:1px solid white}').length).toBe(1);
+  });
+
+  it('allows tokens, keywords and commented-out colours', () => {
+    expect(rawColours('a{white-space:nowrap;color:var(--color-ink);background:transparent;fill:currentColor}')).toEqual([]);
+    expect(rawColours('/* #fff */ a{color:var(--x)}')).toEqual([]);
+  });
+});
+
+describe('converted pages use only tokens', () => {
+  it.each(CONVERTED)('$name', ({ css }) => {
+    expect(rawColours(css)).toEqual([]);
+  });
+});
