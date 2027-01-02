@@ -3,14 +3,12 @@ import { CommonModule, Location } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 
-import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
-import { MatButtonModule } from '@angular/material/button';
 
 import { ReviewerService, ReviewAssignment } from '../reviewer.service';
 import { AuthService } from '../../services/auth.service';
 import { environment } from '../../../environments/environment';
-import { AssignmentStatus, isStatus, statusLabel } from '../../shared/status';
+import { statusLabel, statusTone } from '../../shared/status';
 
 @Component({
   selector: 'app-reviewer-dashboard',
@@ -18,9 +16,7 @@ import { AssignmentStatus, isStatus, statusLabel } from '../../shared/status';
   imports: [
     CommonModule,
     RouterModule,
-    MatCardModule,
-    MatTableModule,
-    MatButtonModule
+    MatTableModule
   ],
   templateUrl: './reviewer-dashboard.html',
   styleUrls: ['./reviewer-dashboard.css'],
@@ -35,9 +31,8 @@ export class ReviewerDashboardComponent implements OnInit {
   /** Sent along by the page that opened this one, e.g. "Review submitted" (kept in the history entry). */
   readonly message: string = (inject(Location).getState() as { message?: string } | null)?.message ?? '';
 
-  readonly AssignmentStatus = AssignmentStatus;
-  readonly isStatus = isStatus;
   readonly statusLabel = statusLabel;
+  readonly tone = statusTone;
 
 
   papers: ReviewAssignment[] = [];

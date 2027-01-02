@@ -1,8 +1,8 @@
-<div class="page-container">
-  <div class="page-header">
+<div class="ui-page">
+  <div class="ui-page-header">
     <div>
-      <h1 class="page-title">Reviewer Dashboard</h1>
-      <p class="page-subtitle">Review and evaluate assigned conference papers</p>
+      <h1 class="ui-page-title">Reviewer Dashboard</h1>
+      <p class="ui-page-subtitle">Review and evaluate assigned conference papers</p>
     </div>
   </div>
 
@@ -11,46 +11,29 @@
   }
 
   @if (papers.length > 0) {
-    <div class="card">
-      <table mat-table [dataSource]="papers" class="data-table">
-        <!-- Paper Title -->
+    <div class="ui-table-wrap">
+      <table mat-table [dataSource]="papers" class="ui-table assignments-table">
         <ng-container matColumnDef="paperTitle">
-          <th mat-header-cell *matHeaderCellDef> Paper Title </th>
-          <td mat-cell *matCellDef="let paper" class="title-cell">
-            {{ paper.paperTitle }}
-          </td>
+          <th mat-header-cell *matHeaderCellDef>Paper Title</th>
+          <td mat-cell *matCellDef="let paper" class="title-cell">{{ paper.paperTitle }}</td>
         </ng-container>
-        <!-- Status -->
         <ng-container matColumnDef="status">
-          <th mat-header-cell *matHeaderCellDef> Status </th>
+          <th mat-header-cell *matHeaderCellDef>Status</th>
           <td mat-cell *matCellDef="let paper">
-          <span class="status-badge" [ngClass]="{
-            'status-completed': isStatus(paper.status, AssignmentStatus.REVIEWED),
-            'status-pending': !isStatus(paper.status, AssignmentStatus.REVIEWED)
-          }">
-              {{ statusLabel(paper.status) }}
-            </span>
+            <span [class]="'ui-badge ui-badge-' + tone(paper.status)">{{ statusLabel(paper.status) }}</span>
           </td>
         </ng-container>
-        <!-- Due Date -->
         <ng-container matColumnDef="dueDate">
-          <th mat-header-cell *matHeaderCellDef> Due Date </th>
-          <td mat-cell *matCellDef="let paper">
-            {{ paper.dueDate | date:'mediumDate' }}
-          </td>
+          <th mat-header-cell *matHeaderCellDef>Due Date</th>
+          <td mat-cell *matCellDef="let paper" class="date-cell">{{ paper.dueDate | date:'mediumDate' }}</td>
         </ng-container>
-        <!-- Action -->
         <ng-container matColumnDef="action">
-          <th mat-header-cell *matHeaderCellDef style="text-align: right;"> Action </th>
-          <td mat-cell *matCellDef="let paper" class="actions-cell">
-            <button mat-raised-button class="btn btn-primary"
-              (click)="reviewPaper(paper.assignmentId)">
-              Review
-            </button>
-            <button mat-stroked-button class="btn btn-secondary"
-              (click)="discussPaper(paper.paperId)">
-              Discuss
-            </button>
+          <th mat-header-cell *matHeaderCellDef class="actions-head">Action</th>
+          <td mat-cell *matCellDef="let paper">
+            <div class="row-actions">
+              <button type="button" class="ui-btn ui-btn-primary ui-btn-sm" (click)="reviewPaper(paper.assignmentId)">Review</button>
+              <button type="button" class="ui-btn ui-btn-secondary ui-btn-sm" (click)="discussPaper(paper.paperId)">Discuss</button>
+            </div>
           </td>
         </ng-container>
         <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
@@ -60,12 +43,10 @@
   }
 
   @if (papers.length === 0) {
-    <div class="card">
-      <div class="empty-state">
-        <div class="empty-icon">📋</div>
-        <h3>No review assignments found</h3>
-        <p>Review assignments will appear here once they are assigned to you.</p>
-      </div>
+    <div class="ui-card ui-empty">
+      <span class="material-icons empty-icon" aria-hidden="true">assignment</span>
+      <h2 class="empty-title">No review assignments found</h2>
+      <p>Review assignments will appear here once they are assigned to you.</p>
     </div>
   }
 </div>

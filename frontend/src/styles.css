@@ -379,6 +379,11 @@ input, textarea, select {
   white-space: nowrap;
 }
 
+/* A row with no status yet still shows something */
+.ui-badge:empty::before {
+  content: "\2014";
+}
+
 .ui-badge-success { background: var(--tone-success-bg); color: var(--tone-success-fg); }
 .ui-badge-warning { background: var(--tone-warning-bg); color: var(--tone-warning-fg); }
 .ui-badge-danger { background: var(--tone-danger-bg); color: var(--tone-danger-fg); }
