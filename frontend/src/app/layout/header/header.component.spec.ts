@@ -46,6 +46,12 @@ describe('HeaderComponent', () => {
   });
 
   // On laptop-width windows only the avatar shows, so it carries the name
+  // Registration is for authors with an accepted paper, so the guard sent the Admin away from it
+  it("doesn't offer the Admin the registration page", () => {
+    const admin = render({ user_id: 1, role: 'Admin', first_name: 'Ada', last_name: 'Admin' });
+    expect(admin.links).not.toContain('/registration-payment');
+  });
+
   it("names the signed-in user on the avatar's tooltip", () => {
     const { fixture } = render({ user_id: 1, role: 'Admin', first_name: 'Ada', last_name: 'Admin' });
     const profile = fixture.nativeElement.querySelector('a[href="/user-profile"]') as HTMLAnchorElement;

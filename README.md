@@ -261,7 +261,7 @@ The backend constants are in `model/Status.java` and the frontend ones in `src/a
 
 ### Registration fees
 
-The backend decides the fee (`service/RegistrationPricing.java`); the page only shows it, using `GET /api/registrations/prices`.
+Registration is for authors with an accepted paper: the Registration page (in the author's menu) sends anyone else back to their papers with the reason (`guards/accepted-paper.guard.ts`). The backend decides the fee (`service/RegistrationPricing.java`); the page only shows it, using `GET /api/registrations/prices`.
 
 | Registration type | Fee |
 |---|---|
