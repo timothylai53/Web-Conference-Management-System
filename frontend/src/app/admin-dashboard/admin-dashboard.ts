@@ -145,6 +145,8 @@ export class AdminDashboard implements OnInit {
     this.message = response.message;
     this.errorMessage = '';
     this.loadPendingApplications();
+    // An approval creates the reviewer's account
+    this.loadSummary();
   }
 
   private isLoggedIn(): boolean {
