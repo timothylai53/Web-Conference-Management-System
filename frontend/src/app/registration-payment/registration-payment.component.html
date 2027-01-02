@@ -1,54 +1,57 @@
-<!-- Main Layout -->
-<div class="page-container">
-
-  <!-- LEFT CARD: Registration Form -->
-  <div class="registration-card">
-    <div class="registration-header">
-      <h2>Conference Registration</h2>
-      <div class="registration-subtitle">Secure Premium Registration Portal</div>
+<div class="ui-page">
+  <div class="ui-page-header">
+    <div>
+      <h1 class="ui-page-title">Conference Registration</h1>
+      <p class="ui-page-subtitle">Secure Premium Registration Portal</p>
     </div>
+  </div>
 
-    <form (ngSubmit)="submitRegistration()" #registrationForm="ngForm">
-      <!-- Conference Selection -->
-      <div class="form-group">
-        <label for="reg-conference" class="form-label">Select Conference</label>
-        <select id="reg-conference"
-          class="form-select"
-          [(ngModel)]="selectedConferenceId"
-          name="conference"
-          (change)="onConferenceSelect()"
-          required>
-          <option [value]="null">Choose a conference...</option>
-          @for (conference of conferences; track conference) {
-            <option [value]="conference.conference_id">
-              {{ conference.title }}
-            </option>
+  <!-- While the payment dialog is open it shows the messages itself -->
+  @if (errorMessage && !showPaymentModal) {
+    <p class="form-error" role="alert">{{ errorMessage }}</p>
+  }
+  @if (successMessage && !showPaymentModal) {
+    <p class="form-success" role="status">{{ successMessage }}</p>
+  }
+
+  <div class="reg-layout">
+    <!-- Registration form -->
+    <section class="ui-card registration-card">
+      <h2 class="ui-card-title">New Registration</h2>
+
+      <form (ngSubmit)="submitRegistration()" #registrationForm="ngForm">
+        <div class="ui-field">
+          <label for="reg-conference" class="ui-label">Select Conference</label>
+          <select id="reg-conference"
+            class="ui-input"
+            [(ngModel)]="selectedConferenceId"
+            name="conference"
+            (change)="onConferenceSelect()"
+            required>
+            <option [value]="null">Choose a conference...</option>
+            @for (conference of conferences; track conference) {
+              <option [value]="conference.conference_id">{{ conference.title }}</option>
+            }
+          </select>
+          @if (selectedConferenceId) {
+            <span class="ui-help">{{ getSelectedConferenceDate() }}</span>
           }
-        </select>
-        @if (selectedConferenceId) {
-          <div class="conference-date-display">
-            {{ getSelectedConferenceDate() }}
-          </div>
-        }
-      </div>
+        </div>
 
-      <!-- Registration Type -->
-      <div class="form-group">
-        <label for="reg-registration-type" class="form-label">Registration Type</label>
-        <select id="reg-registration-type"
-          class="form-select"
-          [(ngModel)]="registrationType"
-          name="registrationType"
-          (change)="calculatePrice()"
-          required>
-          <option value="student">Student Registration - RM {{ prices.student }}</option>
-          <option value="attendee">Professional Registration - RM {{ prices.attendee }}</option>
-        </select>
-      </div>
+        <div class="ui-field">
+          <label for="reg-registration-type" class="ui-label">Registration Type</label>
+          <select id="reg-registration-type"
+            class="ui-input"
+            [(ngModel)]="registrationType"
+            name="registrationType"
+            (change)="calculatePrice()"
+            required>
+            <option value="student">Student Registration - RM {{ prices.student }}</option>
+            <option value="attendee">Professional Registration - RM {{ prices.attendee }}</option>
+          </select>
+        </div>
 
-      <!-- Early Bird Discount -->
-      <div class="form-group">
-        <div class="checkbox-container">
+        <div class="ui-field checkbox-field">
           <input
             type="checkbox"
             class="checkbox-input"
@@ -56,366 +59,273 @@
             (ngModelChange)="calculatePrice()"
             name="earlyBird"
             id="earlyBird">
-            <label class="checkbox-label" for="earlyBird">
-              Early Bird Discount (-RM {{ prices.earlyBirdDiscount }})
-              <span class="discount-note">Available for registrations completed {{ prices.earlyBirdDays }} days before conference</span>
-            </label>
-          </div>
+          <label class="checkbox-label" for="earlyBird">
+            Early Bird Discount (-RM {{ prices.earlyBirdDiscount }})
+            <span class="ui-help">Available for registrations completed {{ prices.earlyBirdDays }} days before conference</span>
+          </label>
         </div>
 
-        <!-- Dietary Requirements -->
-        <div class="form-group">
-          <label for="reg-dietaryRequirements" class="form-label">Dietary Requirements (Optional)</label>
+        <div class="ui-field">
+          <label for="reg-dietaryRequirements" class="ui-label">Dietary Requirements (Optional)</label>
           <input id="reg-dietaryRequirements"
             type="text"
-            class="form-input"
+            class="ui-input"
             [(ngModel)]="dietaryRequirements"
             name="dietaryRequirements"
             maxlength="255"
             placeholder="e.g., Vegetarian, Halal, Gluten-Free">
-          </div>
-
-          <!-- Price Display -->
-          <div class="price-display">
-            <div class="price-label">Total Amount</div>
-            <div class="price-amount">
-              <span class="price-currency">RM</span>
-              {{ registrationPrice }}
-            </div>
-            <div class="price-note">Includes access to all sessions, conference materials, and lunch</div>
-          </div>
-
-          <!-- Action Buttons -->
-          <div class="form-actions">
-            <button
-              type="submit"
-              class="btn-primary"
-              [disabled]="!selectedConferenceId || isProcessing">
-              @if (!isProcessing) {
-                <span>Complete Registration</span>
-              }
-              @if (isProcessing) {
-                <span>Processing...</span>
-              }
-            </button>
-
-            <button
-              type="button"
-              class="btn-secondary"
-              (click)="resetForm()">
-              Clear Form
-            </button>
-          </div>
-        </form>
-
-        <!-- Features List -->
-        <div class="features-list">
-          <div class="feature-item">
-            <div class="feature-icon">✓</div>
-            <div class="feature-text">Secure SSL Encryption</div>
-          </div>
-          <div class="feature-item">
-            <div class="feature-icon">✓</div>
-            <div class="feature-text">Instant Confirmation</div>
-          </div>
-          <div class="feature-item">
-            <div class="feature-icon">✓</div>
-            <div class="feature-text">24/7 Support</div>
-          </div>
-          <div class="feature-item">
-            <div class="feature-icon">✓</div>
-            <div class="feature-text">Flexible Payment Options</div>
-          </div>
         </div>
+
+        <div class="price-display">
+          <div class="price-label">Total Amount</div>
+          <div class="price-amount">RM {{ registrationPrice }}</div>
+          <div class="ui-help">Includes access to all sessions, conference materials, and lunch</div>
+        </div>
+
+        <div class="form-actions">
+          <button
+            type="submit"
+            class="ui-btn ui-btn-primary"
+            [disabled]="!selectedConferenceId || isProcessing">
+            {{ isProcessing ? 'Processing...' : 'Complete Registration' }}
+          </button>
+          <button type="button" class="ui-btn ui-btn-secondary" (click)="resetForm()">Clear Form</button>
+        </div>
+      </form>
+
+      <ul class="features-list">
+        <li><span class="material-icons" aria-hidden="true">check_circle</span> Secure SSL Encryption</li>
+        <li><span class="material-icons" aria-hidden="true">check_circle</span> Instant Confirmation</li>
+        <li><span class="material-icons" aria-hidden="true">check_circle</span> 24/7 Support</li>
+        <li><span class="material-icons" aria-hidden="true">check_circle</span> Flexible Payment Options</li>
+      </ul>
+    </section>
+
+    <!-- The user's registrations -->
+    <section class="invoices-section">
+      <div class="invoices-header">
+        <h2 class="ui-section-title">My Registrations</h2>
+        <span class="ui-badge ui-badge-neutral">{{ invoices.length }} Total</span>
       </div>
 
-      <!-- RIGHT CARD: Invoices/Registrations -->
-      <div class="invoices-card">
-        <div class="invoices-header">
-          <h2>My Registrations</h2>
-          <div class="invoice-count">{{ invoices.length }} Total</div>
+      @if (isLoading) {
+        <div class="ui-card ui-empty">Loading your registrations...</div>
+      }
+
+      @if (!isLoading && invoices.length === 0) {
+        <div class="ui-card ui-empty">
+          <span class="material-icons empty-icon" aria-hidden="true">event_note</span>
+          <h3 class="empty-title">No Registrations Found</h3>
+          <p>You haven't registered for any conferences yet. Complete the registration form to get started.</p>
         </div>
+      }
 
-        <!-- Loading State -->
-        @if (isLoading) {
-          <div class="loading-state">
-            <div class="loading-spinner"></div>
-            <div>Loading your registrations...</div>
-          </div>
-        }
-
-        <!-- Error State -->
-        @if (errorMessage) {
-          <div class="error-state">
-            <div class="error-icon"></div>
-            <div class="error-text">{{ errorMessage }}</div>
-          </div>
-        }
-
-        <!-- Empty State -->
-        @if (!isLoading && invoices.length === 0) {
-          <div class="empty-state">
-            <div class="empty-icon"></div>
-            <h3>No Registrations Found</h3>
-            <p>You haven't registered for any conferences yet. Complete the registration form to get started.</p>
-          </div>
-        }
-
-        <!-- Invoices Table -->
-        @if (!isLoading && invoices.length > 0) {
-          <div class="invoices-container">
-            <table class="invoice-table">
-              <thead>
+      @if (!isLoading && invoices.length > 0) {
+        <div class="ui-table-wrap">
+          <table class="ui-table invoice-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Conference</th>
+                <th>Status</th>
+                <th class="ui-num">Amount</th>
+                <th>Receipt</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (invoice of invoices; track invoice) {
                 <tr>
-                  <th>ID</th>
-                  <th>Conference</th>
-                  <th>Status</th>
-                  <th>Amount</th>
-                  <th>Receipt</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (invoice of invoices; track invoice) {
-                  <tr>
-                    <td>#{{ invoice.id }}</td>
-                    <td>
-                      <div class="conference-name">{{ invoice.conference_name }}</div>
-                      <div class="conference-date">Registered: {{ invoice.registration_date }}</div>
-                      @if (invoice.dietary_requirements) {
-                        <div class="conference-date">Diet: {{ invoice.dietary_requirements }}</div>
-                      }
-                      @if (invoice.payment_date) {
-                        <div class="payment-date">
-                          Paid: {{ invoice.payment_date }}
-                        </div>
-                      }
-                    </td>
-                    <td>
-                      <span [class]="getStatusBadgeClass(invoice.status)">
-                        {{ getStatusText(invoice.status) }}
-                      </span>
-                    </td>
-                    <td class="amount-cell">{{ formatCurrency(invoice.amount) }}</td>
-                    <td>
-                      @if (invoice.receipt) {
-                        <span class="receipt-link" role="button" tabindex="0" (click)="downloadReceipt(invoice.receipt)" (keydown.enter)="downloadReceipt(invoice.receipt)">
-                          Download
-                        </span>
-                      }
-                      @if (!invoice.receipt) {
-                        <span class="no-receipt">
-                          —
-                        </span>
-                      }
-                    </td>
-                    <td>
-                      <div class="action-buttons">
-                        @if (invoice.status === 'pending') {
-                          <button
-                            class="btn-pay"
-                            (click)="payNow(invoice)"
-                            [disabled]="isProcessing">
-                            Pay Now
-                          </button>
-                        }
-                        <!-- Paid registrations can't be cancelled here (refunds go through the Chair) -->
-                        @if (invoice.status === 'pending') {
-                          <button
-                            class="btn-cancel"
-                            (click)="cancelRegistration(invoice.id)"
-                            [disabled]="isProcessing">
-                            Cancel
-                          </button>
-                        }
-                      </div>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-            <!-- Summary Footer -->
-            <div class="invoice-summary">
-              <div class="summary-item">
-                <span class="summary-label">Total Registrations:</span>
-                <span class="summary-value">{{ invoices.length }}</span>
-              </div>
-              <div class="summary-item">
-                <span class="summary-label">Paid Amount:</span>
-                <span class="summary-value">
-                  {{ formatCurrency(getPaidTotal()) }}
-                </span>
-              </div>
-              <div class="summary-item">
-                <span class="summary-label">Pending Amount:</span>
-                <span class="summary-value pending">
-                  {{ formatCurrency(getPendingTotal()) }}
-                </span>
-              </div>
-            </div>
-          </div>
-        }
-      </div>
-    </div>
-
-    <!-- Payment Modal -->
-    @if (showPaymentModal) {
-      <div class="modal-overlay" tabindex="-1" (click)="$event.target === $event.currentTarget && closePaymentModal()" (keydown.escape)="closePaymentModal()">
-        <div class="payment-modal" role="dialog" aria-modal="true">
-          <div class="modal-content">
-            <div class="modal-header">
-              <h3>Complete Payment</h3>
-              <div class="modal-subtitle">Secure Payment Gateway</div>
-            </div>
-            <!-- Progress Steps -->
-            <div class="progress-steps">
-              <div class="progress-step">
-                <div [class]="'step-indicator ' + (currentStep >= 1 ? 'active' : '') + (currentStep > 1 ? ' completed' : '')">
-                  {{ currentStep > 1 ? '✓' : '1' }}
-                </div>
-                <div [class]="'step-label ' + (currentStep >= 1 ? 'active' : '') + (currentStep > 1 ? ' completed' : '')">
-                  Registration
-                </div>
-              </div>
-              <div class="progress-step">
-                <div [class]="'step-indicator ' + (currentStep >= 2 ? 'active' : '') + (currentStep > 2 ? ' completed' : '')">
-                  {{ currentStep > 2 ? '✓' : '2' }}
-                </div>
-                <div [class]="'step-label ' + (currentStep >= 2 ? 'active' : '') + (currentStep > 2 ? ' completed' : '')">
-                  Payment
-                </div>
-              </div>
-              <div class="progress-step">
-                <div [class]="'step-indicator ' + (currentStep >= 3 ? 'active' : '')">
-                  {{ currentStep >= 3 ? '✓' : '3' }}
-                </div>
-                <div [class]="'step-label ' + (currentStep >= 3 ? 'active' : '')">
-                  Confirmation
-                </div>
-              </div>
-            </div>
-            <!-- Step 2: Payment -->
-            @if (currentStep === 2) {
-              <div class="payment-step">
-                <div class="payment-details">
-                  <div class="detail-row">
-                    <span class="detail-label">Registration ID:</span>
-                    <span class="detail-value">#{{ selectedInvoiceId }}</span>
-                  </div>
-                  <div class="detail-row">
-                    <span class="detail-label">Conference:</span>
-                    <span class="detail-value">{{ getSelectedInvoiceConferenceName() }}</span>
-                  </div>
-                  <div class="detail-row">
-                    <span class="detail-label">Amount Due:</span>
-                    <span class="detail-value amount">{{ formatCurrency(getSelectedInvoiceAmount()) }}</span>
-                  </div>
-                  <div class="detail-row">
-                    <span class="detail-label">Payment Method:</span>
-                    <select class="form-select" [(ngModel)]="paymentMethod">
-                      <option value="bank_transfer">Bank Transfer</option>
-                      <option value="credit_card">Credit Card</option>
-                      <option value="paypal">PayPal</option>
-                    </select>
-                  </div>
-                </div>
-                <!-- File Upload -->
-                <div class="form-group">
-                  <label for="reg-receipt-file" class="form-label">Upload Payment Receipt</label>
-                  <div class="file-upload">
-                    <input id="reg-receipt-file"
-                      type="file"
-                      (change)="onReceiptSelected($event)"
-                      accept=".pdf,.jpg,.jpeg,.png">
-                      <div class="upload-icon"></div>
-                      <div class="upload-text">Click to upload receipt</div>
-                      <div class="upload-hint">PDF, JPG, PNG up to 5MB</div>
-                    </div>
-                    @if (receiptFile) {
-                      <div class="file-preview">
-                        <div class="file-icon"></div>
-                        <div class="file-name">{{ receiptFile.name }}</div>
-                        <div class="file-remove" role="button" tabindex="0" aria-label="Remove receipt" (click)="receiptFile = null" (keydown.enter)="receiptFile = null">✕</div>
-                      </div>
+                  <td class="id-cell">#{{ invoice.id }}</td>
+                  <td class="conference-cell">
+                    <div class="conference-name">{{ invoice.conference_name }}</div>
+                    <div class="cell-note">Registered: {{ invoice.registration_date }}</div>
+                    @if (invoice.dietary_requirements) {
+                      <div class="cell-note">Diet: {{ invoice.dietary_requirements }}</div>
                     }
-                  </div>
-                  <!-- Payment Instructions -->
-                  <div class="payment-instructions">
-                    <h4>Payment Instructions:</h4>
-                    <ol>
-                      <li>Transfer <strong>{{ formatCurrency(getSelectedInvoiceAmount()) }}</strong> to:</li>
-                      <li>Bank: <strong>Maybank Berhad</strong></li>
-                      <li>Account: <strong>5648 1234 5678</strong></li>
-                      <li>Reference: <strong>CONF-{{ selectedInvoiceId }}</strong></li>
-                      <li>Upload proof of payment</li>
-                    </ol>
-                  </div>
-                  <!-- Action Buttons -->
-                  <div class="modal-actions">
-                    <button
-                      class="btn-primary"
-                      (click)="submitPayment()"
-                      [disabled]="!receiptFile || isProcessing">
-                      @if (!isProcessing) {
-                        <span>Submit Payment</span>
+                    @if (invoice.payment_date) {
+                      <div class="cell-note">Paid: {{ invoice.payment_date }}</div>
+                    }
+                  </td>
+                  <td>
+                    <span [class]="'ui-badge ui-badge-' + tone(invoice.status)">{{ getStatusText(invoice.status) }}</span>
+                  </td>
+                  <td class="ui-num">{{ formatCurrency(invoice.amount) }}</td>
+                  <td>
+                    @if (invoice.receipt) {
+                      <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="downloadReceipt(invoice.receipt)">
+                        <span class="material-icons" aria-hidden="true">download</span>
+                        Download
+                      </button>
+                    } @else {
+                      <span class="no-receipt">—</span>
+                    }
+                  </td>
+                  <td>
+                    <div class="action-buttons">
+                      @if (invoice.status === 'pending') {
+                        <button type="button" class="ui-btn ui-btn-secondary ui-btn-sm" (click)="payNow(invoice)" [disabled]="isProcessing">
+                          Pay Now
+                        </button>
                       }
-                      @if (isProcessing) {
-                        <span>Processing...</span>
+                      <!-- Paid registrations can't be cancelled here (refunds go through the Chair) -->
+                      @if (invoice.status === 'pending') {
+                        <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm btn-cancel" (click)="cancelRegistration(invoice.id)" [disabled]="isProcessing">
+                          Cancel
+                        </button>
                       }
-                    </button>
-                    <button
-                      class="btn-secondary"
-                      (click)="closePaymentModal()">
-                      Cancel Payment
-                    </button>
-                  </div>
-                </div>
+                    </div>
+                  </td>
+                </tr>
               }
-              <!-- Step 3: Confirmation -->
-              @if (currentStep === 3) {
-                <div class="success-state">
-                  <div class="success-icon">✓</div>
-                  <h3 class="success-title">Payment Successful!</h3>
-                  <p class="success-message">
-                    Your payment has been received and your registration is now confirmed.
-                  </p>
-                  <div class="confirmation-details">
-                    <div class="confirmation-row">
-                      <span>Confirmation Number:</span>
-                      <strong>CONF-{{ selectedInvoiceId }}-PAID</strong>
-                    </div>
-                    <div class="confirmation-row">
-                      <span>Conference:</span>
-                      <span>{{ getSelectedInvoiceConferenceName() }}</span>
-                    </div>
-                    <div class="confirmation-row">
-                      <span>Payment Date:</span>
-                      <span>{{ getCurrentDate() }}</span>
-                    </div>
-                  </div>
-                  <button
-                    class="btn-primary"
-                    (click)="closePaymentModal()">
-                    Return to Dashboard
-                  </button>
-                </div>
-              }
-            </div>
+            </tbody>
+          </table>
+        </div>
+
+        <dl class="invoice-summary">
+          <div class="summary-item">
+            <dt>Total Registrations</dt>
+            <dd class="ui-num">{{ invoices.length }}</dd>
           </div>
-        </div>
+          <div class="summary-item">
+            <dt>Paid Amount</dt>
+            <dd class="ui-num">{{ formatCurrency(getPaidTotal()) }}</dd>
+          </div>
+          <div class="summary-item">
+            <dt>Pending Amount</dt>
+            <dd class="ui-num pending">{{ formatCurrency(getPendingTotal()) }}</dd>
+          </div>
+        </dl>
       }
+    </section>
+  </div>
+</div>
 
-      <!-- Notifications -->
+<!-- Payment dialog -->
+@if (showPaymentModal) {
+  <div class="ui-backdrop" tabindex="-1" (click)="$event.target === $event.currentTarget && closePaymentModal()" (keydown.escape)="closePaymentModal()">
+    <div class="ui-dialog payment-modal" role="dialog" aria-modal="true" aria-labelledby="payment-title">
+      <div class="modal-header">
+        <h2 id="payment-title" class="modal-title">Complete Payment</h2>
+        <p class="ui-help">Secure Payment Gateway</p>
+      </div>
+
       @if (errorMessage) {
-        <div class="notification notification-error">
-          <span></span>
-          <span>{{ errorMessage }}</span>
+        <p class="form-error" role="alert">{{ errorMessage }}</p>
+      }
+      @if (successMessage) {
+        <p class="form-success" role="status">{{ successMessage }}</p>
+      }
+
+      <ol class="progress-steps">
+        <li class="progress-step" [class.active]="currentStep >= 1" [class.completed]="currentStep > 1">
+          <span class="step-indicator">
+            @if (currentStep > 1) { <span class="material-icons" aria-hidden="true">check</span> } @else { 1 }
+          </span>
+          <span class="step-label">Registration</span>
+        </li>
+        <li class="progress-step" [class.active]="currentStep >= 2" [class.completed]="currentStep > 2">
+          <span class="step-indicator">
+            @if (currentStep > 2) { <span class="material-icons" aria-hidden="true">check</span> } @else { 2 }
+          </span>
+          <span class="step-label">Payment</span>
+        </li>
+        <li class="progress-step" [class.active]="currentStep >= 3" [class.completed]="currentStep >= 3">
+          <span class="step-indicator">
+            @if (currentStep >= 3) { <span class="material-icons" aria-hidden="true">check</span> } @else { 3 }
+          </span>
+          <span class="step-label">Confirmation</span>
+        </li>
+      </ol>
+
+      @if (currentStep === 2) {
+        <dl class="payment-details">
+          <div class="detail-row">
+            <dt>Registration ID</dt>
+            <dd>#{{ selectedInvoiceId }}</dd>
+          </div>
+          <div class="detail-row">
+            <dt>Conference</dt>
+            <dd>{{ getSelectedInvoiceConferenceName() }}</dd>
+          </div>
+          <div class="detail-row">
+            <dt>Amount Due</dt>
+            <dd class="ui-num amount">{{ formatCurrency(getSelectedInvoiceAmount()) }}</dd>
+          </div>
+        </dl>
+
+        <div class="ui-field">
+          <label for="reg-payment-method" class="ui-label">Payment Method</label>
+          <select id="reg-payment-method" class="ui-input" [(ngModel)]="paymentMethod">
+            <option value="bank_transfer">Bank Transfer</option>
+            <option value="credit_card">Credit Card</option>
+            <option value="paypal">PayPal</option>
+          </select>
+        </div>
+
+        <div class="ui-field">
+          <label for="reg-receipt-file" class="ui-label">Upload Payment Receipt</label>
+          <div class="file-upload">
+            <input id="reg-receipt-file"
+              type="file"
+              (change)="onReceiptSelected($event)"
+              accept=".pdf,.jpg,.jpeg,.png">
+            <span class="material-icons upload-icon" aria-hidden="true">upload_file</span>
+            <span class="upload-text">Click to upload receipt</span>
+            <span class="ui-help">PDF, JPG, PNG up to 5MB</span>
+          </div>
+          @if (receiptFile) {
+            <div class="file-preview">
+              <span class="material-icons" aria-hidden="true">description</span>
+              <span class="file-name">{{ receiptFile.name }}</span>
+              <button type="button" class="ui-icon-btn" aria-label="Remove receipt" (click)="receiptFile = null">
+                <span class="material-icons" aria-hidden="true">close</span>
+              </button>
+            </div>
+          }
+        </div>
+
+        <div class="payment-instructions">
+          <h3 class="instructions-title">Payment Instructions:</h3>
+          <ol>
+            <li>Transfer <strong>{{ formatCurrency(getSelectedInvoiceAmount()) }}</strong> to:</li>
+            <li>Bank: <strong>Maybank Berhad</strong></li>
+            <li>Account: <strong>5648 1234 5678</strong></li>
+            <li>Reference: <strong>CONF-{{ selectedInvoiceId }}</strong></li>
+            <li>Upload proof of payment</li>
+          </ol>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="ui-btn ui-btn-secondary" (click)="closePaymentModal()">Cancel Payment</button>
+          <button type="button" class="ui-btn ui-btn-primary" (click)="submitPayment()" [disabled]="!receiptFile || isProcessing">
+            {{ isProcessing ? 'Processing...' : 'Submit Payment' }}
+          </button>
         </div>
       }
 
-      @if (successMessage) {
-        <div class="notification notification-success">
-          <span>✓</span>
-          <span>{{ successMessage }}</span>
+      @if (currentStep === 3) {
+        <div class="success-state">
+          <span class="material-icons success-icon" aria-hidden="true">check_circle</span>
+          <h3 class="success-title">Payment Successful!</h3>
+          <p class="success-message">Your payment has been received and your registration is now confirmed.</p>
+          <dl class="payment-details">
+            <div class="detail-row">
+              <dt>Confirmation Number</dt>
+              <dd><strong>CONF-{{ selectedInvoiceId }}-PAID</strong></dd>
+            </div>
+            <div class="detail-row">
+              <dt>Conference</dt>
+              <dd>{{ getSelectedInvoiceConferenceName() }}</dd>
+            </div>
+            <div class="detail-row">
+              <dt>Payment Date</dt>
+              <dd>{{ getCurrentDate() }}</dd>
+            </div>
+          </dl>
+          <button type="button" class="ui-btn ui-btn-primary" (click)="closePaymentModal()">Return to Dashboard</button>
         </div>
       }
+    </div>
+  </div>
+}

@@ -7,6 +7,7 @@ import { catchError, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { FileDownloadService } from '../services/file-download.service';
 import { DEFAULT_PRICES, PriceList, priceFor } from './registration-pricing';
+import { statusTone } from '../shared/status';
 
 interface Conference {
   conference_id: number;
@@ -462,18 +463,7 @@ export class RegistrationPaymentComponent implements OnInit {
     });
   }
 
-  getStatusBadgeClass(status: string): string {
-    switch (status) {
-      case 'paid':
-        return 'status-badge status-paid';
-      case 'pending':
-        return 'status-badge status-pending';
-      case 'cancelled':
-        return 'status-badge status-cancelled';
-      default:
-        return 'status-badge';
-    }
-  }
+  readonly tone = statusTone;
 
   getStatusText(status: string): string {
     switch (status) {
