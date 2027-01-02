@@ -27,7 +27,7 @@ The check used the repo's `docker-compose.yml`, `backend/Dockerfile` and `fronte
 
 These belong to the Docker setup, so they're left for whoever owns it.
 
-1. **Refreshing or opening a deep link gives a 404.** nginx has no fallback to `index.html`, so http://localhost:4200/admin-dashboard (or a refresh on any page but the home page) shows nginx's 404. Fix: add `frontend/nginx.conf`
+1. **Refreshing or opening a deep link gives a 404.** *Done on 2027-01-02, with the Docker owner's file changed on request: `frontend/nginx.conf` (which also turns gzip on) and the `COPY` line below. Docker wasn't running then, so it hasn't been checked on a rebuilt image yet.* nginx had no fallback to `index.html`, so http://localhost:4200/admin-dashboard (or a refresh on any page but the home page) showed nginx's 404. The fix: add `frontend/nginx.conf`
 
    ```nginx
    server {

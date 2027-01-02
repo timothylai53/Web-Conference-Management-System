@@ -145,7 +145,7 @@ docker-compose up --build -d
 
 Frontend: http://localhost:4200 · Backend: http://localhost:8080
 
-Opening a page other than the home page directly (or refreshing one) shows nginx's 404 in the Docker build, because the image has no fallback to `index.html`; start from http://localhost:4200 and navigate from there. [docs/docker-check.md](docs/docker-check.md) has the results of the last full Docker check and suggested fixes for the Docker files.
+The frontend image's nginx site (`frontend/nginx.conf`) sends app pages such as `/conference` to `index.html`, so a page can be opened directly or refreshed, and it sends JavaScript, CSS and JSON compressed. [docs/docker-check.md](docs/docker-check.md) has the results of the last full Docker check and suggested fixes for the Docker files.
 
 The database is created and seeded from `backend/src/main/resources/sql/` the first time the `mysql_data` volume is created; after that your data is kept across restarts. To start again from the seed data, run `docker-compose down -v` and then `docker-compose up -d`. See [the SQL folder's README](backend/src/main/resources/sql/README.md) for details and for running without Docker.
 

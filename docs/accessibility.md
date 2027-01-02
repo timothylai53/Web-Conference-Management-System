@@ -51,7 +51,7 @@ ESLint's accessibility rules (`templateAccessibility` in `frontend/eslint.config
 
 ## Still open
 
-- **Mobile load time.** On the simulated slow phone the first text appears after about 4.2–4.6 s. The biggest saving Lighthouse lists is text compression (about 269 KB, 1.6 s): the test server sent files uncompressed, and the Docker image's nginx runs with its default configuration, which has gzip off too. Turning gzip on in nginx would fix it; the Docker files are owned separately, so they weren't changed here. The next saving is about 142 KB of JavaScript that the first page doesn't use.
+- **Mobile load time.** On the simulated slow phone the first text appears after about 4.2–4.6 s. The biggest saving Lighthouse lists is text compression (about 269 KB, 1.6 s): the test server sent files uncompressed, and the Docker image's nginx runs with its default configuration, which has gzip off too. `frontend/nginx.conf` now turns gzip on for the Docker image (added on 2027-01-02, after these measurements); the scores here haven't been re-measured with it. The next saving is about 142 KB of JavaScript that the first page doesn't use.
 - **Logged-in pages** (paper submission, reviewing, registration) were checked only by the lint rules, not by Lighthouse, because Lighthouse runs without a login.
 - **Colour contrast inside the app pages** wasn't measured by Lighthouse, for the same reason. They use the same colour tokens, and the contrast test covers the text colours on both page backgrounds; other pairs (badges, buttons) were not measured.
 

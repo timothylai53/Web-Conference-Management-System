@@ -27,6 +27,9 @@ RUN npm run test:ci
 # Use a lightweight Nginx image to serve the static assets
 FROM nginx:alpine
 
+# The app's site: compressed JS/CSS and app pages that survive a reload (see nginx.conf)
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+
 # Copy the compiled build artifacts from the build stage to Nginx's default HTML directory
 # ⚠️ Note: For Angular 17+, the default path is usually 'dist/frontend/browser'.
 # If your project name is different, please update the path according to your actual 'dist' subfolder name.
