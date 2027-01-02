@@ -180,4 +180,32 @@ class UserControllerTest {
                         .content("{\"first_name\":\"Fixed\"}"))
                 .andExpect(status().isOk());
     }
+
+    // The unique email column refused it with "This conflicts with data that is already saved"
+    @Test
+    void changingToAnEmailAnotherAccountUsesSaysSo() throws Exception {
+        when(userRepository.findById(7L)).thenReturn(Optional.of(existingUser()));
+        User other = new User();
+        other.setUser_id(8L);
+        other.setEmail("taken@test.com");
+        when(userRepository.findByEmail("taken@test.com")).thenReturn(Optional.of(other));
+
+        mvc.perform(put("/api/users/7").header("Authorization", as(7, "Author"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"taken@test.com\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("That email is already used by another account"));
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void keepingYourOwnEmailIsFine() throws Exception {
+        User me = existingUser();
+        when(userRepository.findById(7L)).thenReturn(Optional.of(me));
+        when(userRepository.findByEmail("author@test.com")).thenReturn(Optional.of(me));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        mvc.perform(put("/api/users/7").header("Authorization", as(7, "Author"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"author@test.com\",\"first_name\":\"New\"}"))
+                .andExpect(status().isOk());
+    }
 }
