@@ -65,6 +65,22 @@ describe('ConferenceComponent', () => {
       fixture.detectChanges();
       expect(page().querySelector('[role="dialog"]')).toBeNull();
     });
+
+    // There is no /conference/edit route; the form lives at /conference/form/:id
+    it('links Edit Details to the conference form', () => {
+      (page().querySelector('.conf-title') as HTMLElement).click();
+      fixture.detectChanges();
+      expect(page().querySelector('[role="dialog"] a[href="/conference/form/1"]')?.textContent).toContain('Edit Details');
+    });
+  });
+
+  it('links the empty list to the conference form', () => {
+    httpMock.expectOne(`${environment.apiUrl}/conferences`).flush([]);
+    fixture.detectChanges();
+
+    const create = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a'))
+      .find(a => a.textContent?.includes('Create New'));
+    expect(create?.getAttribute('href')).toBe('/conference/form');
   });
 
   it("shows why the server won't delete a conference", () => {

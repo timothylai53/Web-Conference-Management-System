@@ -6,6 +6,7 @@ import { ConferenceService } from './conference.service';
 import { Conference } from './conference.model';
 import { AuthService } from '../services/auth.service';
 import { serverMessage } from '../shared/server-message';
+import { statusTone } from '../shared/status';
 
 @Component({
   selector: 'app-conference',
@@ -19,6 +20,7 @@ export class ConferenceComponent implements OnInit {
   private conferenceService = inject(ConferenceService);
   private cdr = inject(ChangeDetectorRef);
   authService = inject(AuthService);
+  readonly tone = statusTone;
 
   conferences: Conference[] = [];
 
