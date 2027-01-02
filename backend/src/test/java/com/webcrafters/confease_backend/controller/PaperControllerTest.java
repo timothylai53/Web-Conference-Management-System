@@ -1,11 +1,14 @@
 package com.webcrafters.confease_backend.controller;
 
+import com.webcrafters.confease_backend.model.Conference;
 import com.webcrafters.confease_backend.model.Paper;
 import com.webcrafters.confease_backend.model.ReviewAssignment;
 import com.webcrafters.confease_backend.model.Reviewer;
+import com.webcrafters.confease_backend.model.Track;
 import com.webcrafters.confease_backend.repository.*;
 import com.webcrafters.confease_backend.security.Ownership;
 import com.webcrafters.confease_backend.security.TokenService;
+import com.webcrafters.confease_backend.service.ConferenceDeadlines;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
@@ -16,6 +19,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.sql.Date;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -27,7 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(PaperController.class)
-@Import({TokenService.class, Ownership.class})
+@Import({TokenService.class, Ownership.class, ConferenceDeadlines.class})
 class PaperControllerTest {
 
     private static final long OWNER = 5L;
@@ -50,6 +55,10 @@ class PaperControllerTest {
     private AuthorRepository authorRepository;
     @MockitoBean
     private PaperKeywordRepository paperKeywordRepository;
+    @MockitoBean
+    private TrackRepository trackRepository;
+    @MockitoBean
+    private ConferenceRepository conferenceRepository;
 
     private String as(long userId, String role) {
         return "Bearer " + tokens.issue(userId, role);
@@ -64,13 +73,36 @@ class PaperControllerTest {
         return p;
     }
 
+    /** Track 3 belongs to conference 1, whose dates are set by the caller. */
+    private Conference track3InConference1() {
+        Track track = new Track();
+        track.setTrack_id(3L);
+        track.setConference_id(1L);
+        when(trackRepository.findById(3L)).thenReturn(Optional.of(track));
+        Conference conference = new Conference();
+        conference.setConference_id(1L);
+        when(conferenceRepository.findById(1L)).thenReturn(Optional.of(conference));
+        return conference;
+    }
+
+    private static Date daysFromToday(int days) {
+        return Date.valueOf(LocalDate.now().plusDays(days));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions submit(String body) throws Exception {
+        when(paperRepository.save(any(Paper.class))).thenAnswer(inv -> inv.getArgument(0));
+        return mvc.perform(post("/api/papers").header("Authorization", as(OWNER, "Author"))
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
     @Test
     void aNewPaperIsAlwaysSubmittedByTheLoggedInUser() throws Exception {
+        track3InConference1();
         when(paperRepository.save(any(Paper.class))).thenAnswer(inv -> inv.getArgument(0));
 
         mvc.perform(post("/api/papers").header("Authorization", as(OTHER_AUTHOR, "Author"))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"Mine\",\"submission_file\":\"mine.pdf\",\"submitted_by\":99,\"status\":\"Accepted\"}"))
+                        .content("{\"title\":\"Mine\",\"track_id\":3,\"submission_file\":\"mine.pdf\",\"submitted_by\":99,\"status\":\"Accepted\"}"))
                 .andExpect(status().isCreated());
 
         ArgumentCaptor<Paper> saved = ArgumentCaptor.forClass(Paper.class);
@@ -192,5 +224,102 @@ class PaperControllerTest {
         assertThat(paper.getTitle()).isEqualTo("Paper");
         assertThat(paper.getStatus()).isEqualTo("under_review");
         assertThat(paper.getSubmitted_by()).isEqualTo(OWNER);
+    }
+
+    // A paper naming one conference and another conference's track showed up in the wrong lists
+    @Test
+    void aNewPaperTakesItsConferenceFromItsTrack() throws Exception {
+        track3InConference1();
+
+        submit("{\"title\":\"Mine\",\"track_id\":3,\"conference_id\":9,\"submission_file\":\"mine.pdf\"}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.conference_id").value(1));
+    }
+
+    @Test
+    void aNewPaperNeedsATrackThatExists() throws Exception {
+        when(trackRepository.findById(77L)).thenReturn(Optional.empty());
+
+        for (String body : List.of("{\"title\":\"Mine\",\"track_id\":77,\"submission_file\":\"mine.pdf\"}",
+                "{\"title\":\"Mine\",\"submission_file\":\"mine.pdf\"}")) {
+            submit(body).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value("Please choose a track"));
+        }
+        verify(paperRepository, never()).save(any());
+    }
+
+    // The conference form says its deadlines control the workflow, but papers were taken at any time
+    @Test
+    void noNewPapersAfterTheSubmissionDeadline() throws Exception {
+        track3InConference1().setSubmission_deadline(daysFromToday(-1));
+
+        submit("{\"title\":\"Late\",\"track_id\":3,\"submission_file\":\"late.pdf\"}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("closed")));
+        verify(paperRepository, never()).save(any());
+    }
+
+    @Test
+    void theLateSubmissionDeadlineKeepsSubmissionsOpenUntilItPasses() throws Exception {
+        Conference conference = track3InConference1();
+        conference.setSubmission_deadline(daysFromToday(-3));
+        conference.setLate_submission_deadline(daysFromToday(0));
+
+        submit("{\"title\":\"Just in time\",\"track_id\":3,\"submission_file\":\"late.pdf\"}")
+                .andExpect(status().isCreated());
+
+        conference.setLate_submission_deadline(daysFromToday(-1));
+        submit("{\"title\":\"Too late\",\"track_id\":3,\"submission_file\":\"late.pdf\"}")
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void aFinishedConferenceTakesNoPapers() throws Exception {
+        track3InConference1().setStatus("completed");
+
+        submit("{\"title\":\"After\",\"track_id\":3,\"submission_file\":\"after.pdf\"}")
+                .andExpect(status().isConflict());
+        verify(paperRepository, never()).save(any());
+    }
+
+    // The page leaves the file out when the author keeps it, and the amend wiped it
+    @Test
+    void amendingWithoutANewFileKeepsTheCurrentFile() throws Exception {
+        Paper paper = paperOwnedBy(OWNER);
+        paper.setTrack_id(3L);
+        paper.setSubmission_file("first.docx");
+        paper.setFile_type("DOCX");
+        when(paperRepository.findById(1L)).thenReturn(Optional.of(paper));
+        when(paperRepository.save(any(Paper.class))).thenAnswer(inv -> inv.getArgument(0));
+        track3InConference1();
+
+        mvc.perform(post("/api/papers/1/amend").header("Authorization", as(OWNER, "Author"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Better\",\"abstractText\":\"Now clearer\",\"track_id\":3,\"file_type\":\"PDF\"}"))
+                .andExpect(status().isOk());
+
+        assertThat(paper.getTitle()).isEqualTo("Better");
+        assertThat(paper.getSubmission_file()).isEqualTo("first.docx");
+        assertThat(paper.getFile_type()).isEqualTo("DOCX");
+        assertThat(paper.getStatus()).isEqualTo("submitted");
+    }
+
+    @Test
+    void amendingIntoAnotherTrackMovesThePaperToThatTracksConference() throws Exception {
+        Paper paper = paperOwnedBy(OWNER);
+        paper.setTrack_id(8L);
+        paper.setConference_id(2L);
+        when(paperRepository.findById(1L)).thenReturn(Optional.of(paper));
+        when(paperRepository.save(any(Paper.class))).thenAnswer(inv -> inv.getArgument(0));
+        track3InConference1();
+
+        mvc.perform(post("/api/papers/1/amend").header("Authorization", as(OWNER, "Author"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Moved\",\"track_id\":3,\"submission_file\":\"new.pdf\",\"file_type\":\"PDF\"}"))
+                .andExpect(status().isOk());
+
+        assertThat(paper.getTrack_id()).isEqualTo(3L);
+        assertThat(paper.getConference_id()).isEqualTo(1L);
+        assertThat(paper.getSubmission_file()).isEqualTo("new.pdf");
     }
 }

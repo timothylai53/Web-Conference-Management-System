@@ -124,7 +124,7 @@
               <label class="ui-label" for="paper-conference-id">Conference *</label>
               <select id="paper-conference-id" class="ui-input" [(ngModel)]="paperInfo.conference_id" (ngModelChange)="onConferenceChange()" name="conference_id" required>
                 <option [ngValue]="0">Select a conference</option>
-                @for (conf of conferences; track conf) {
+                @for (conf of conferencesOnOffer(); track conf.conference_id) {
                   <option [ngValue]="conf.conference_id">
                     {{ conf.title }} - {{ conf.location }} ({{ conf.start_date | date:'mediumDate' }})
                   </option>

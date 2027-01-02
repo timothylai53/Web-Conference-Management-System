@@ -579,6 +579,20 @@ export class PaperSubmission implements OnInit {
     return this.tracks.find(t => t.track_id === Number(trackId))?.name ?? 'Unknown Track';
   }
 
+  /**
+   * A new paper can go only to a conference still taking papers (the server's rule: not finished,
+   * last submission day not passed). An amendment stays with the conference it was sent to.
+   */
+  conferencesOnOffer(): Conference[] {
+    if (this.isAmendment) return this.conferences;
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return this.conferences.filter(c => {
+      const lastDay = c.late_submission_deadline || c.submission_deadline;
+      return c.status !== 'completed' && !(lastDay && lastDay.slice(0, 10) < today);
+    });
+  }
+
   /** The chosen conference's tracks only. */
   tracksForConference(): Track[] {
     return this.tracks.filter(t => t.conference_id === Number(this.paperInfo.conference_id));

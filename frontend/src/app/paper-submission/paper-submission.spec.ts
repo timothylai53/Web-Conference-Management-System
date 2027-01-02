@@ -95,6 +95,38 @@ describe('PaperSubmission', () => {
       expect(offered).toEqual(['Select a track', 'Bioinformatics']);
     });
 
+    const day = (offset: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const offeredConferences = () => Array.from(page().querySelectorAll('#paper-conference-id option'))
+      .map(o => o.textContent!.trim().split(' - ')[0]);
+
+    // The server turns these away, so the author only found out after filling in every step
+    it('offers a new paper only the conferences still taking papers', () => {
+      component.conferences = [
+        { ...conferences[0], conference_id: 1, title: 'Open' },
+        { ...conferences[0], conference_id: 2, title: 'Finished', status: 'completed' },
+        { ...conferences[0], conference_id: 3, title: 'Closed', submission_deadline: day(-1) },
+        { ...conferences[0], conference_id: 4, title: 'Last day', submission_deadline: day(0) },
+        { ...conferences[0], conference_id: 5, title: 'Late window', submission_deadline: day(-2), late_submission_deadline: day(0) }
+      ];
+      component.showWizard();
+      fixture.detectChanges();
+
+      expect(offeredConferences()).toEqual(['Select a conference', 'Open', 'Last day', 'Late window']);
+    });
+
+    it("keeps an amended paper's conference on offer after submissions closed", () => {
+      component.conferences = [{ ...conferences[0], conference_id: 3, title: 'Closed', submission_deadline: day(-1) }];
+      component.showAmendWizard({ paper_id: 3, title: 'Robots', abstractText: 'About robots', track_id: 1, conference_id: 3, status: 'rejected' });
+      httpMock.match(() => true).forEach(req => req.flush([]));
+      fixture.detectChanges();
+
+      expect(offeredConferences()).toContain('Closed');
+    });
+
     it('needs a conference before the paper can be sent', () => {
       component.paperInfo = { title: 'Robots', abstractText: 'About robots', track_id: 1, conference_id: 0 };
       expect(component.missingInfo()).toBe('Please select a conference');
