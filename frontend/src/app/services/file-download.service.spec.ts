@@ -45,4 +45,16 @@ describe('FileDownloadService', () => {
 
     expect(stored).toBe('uuid.pdf');
   });
+
+  // A receipt whose payment was refused would otherwise stay in the upload folder
+  it('takes back an upload through the take-back endpoint', () => {
+    let done = false;
+    service.takeBackUpload('uuid.pdf').subscribe(() => (done = true));
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/files/upload/uuid.pdf`);
+    expect(req.request.method).toBe('DELETE');
+    req.flush(null, { status: 204, statusText: 'No Content' });
+
+    expect(done).toBe(true);
+  });
 });
