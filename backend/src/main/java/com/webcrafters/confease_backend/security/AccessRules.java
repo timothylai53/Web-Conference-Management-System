@@ -36,6 +36,7 @@ public final class AccessRules {
             // Open to everyone
             new Rule("POST", "/api/auth/login", PUBLIC),
             new Rule("POST", "/api/auth/register", PUBLIC),
+            new Rule("GET", "/api/auth/me", ANY_USER),
             new Rule("POST", "/api/reviewer-applications/submit", PUBLIC),
             new Rule("GET", "/api/conferences/**", PUBLIC),
             new Rule("GET", "/api/tracks/**", PUBLIC),

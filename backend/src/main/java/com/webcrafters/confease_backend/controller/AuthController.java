@@ -1,5 +1,7 @@
 package com.webcrafters.confease_backend.controller;
 
+import com.webcrafters.confease_backend.security.AuthUser;
+import com.webcrafters.confease_backend.security.RoleLookup;
 import com.webcrafters.confease_backend.security.TokenService;
 import com.webcrafters.confease_backend.model.User;
 import com.webcrafters.confease_backend.model.UserRole;
@@ -14,7 +16,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -37,6 +38,9 @@ public class AuthController {
 
     @Autowired
     private TokenService tokenService;
+
+    @Autowired
+    private RoleLookup roleLookup;
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody Map<String, String> loginRequest) {
@@ -64,26 +68,23 @@ public class AuthController {
             userRepository.save(user);
         }
 
-        // Get user's role from user_role table
-        String roleName = "Author"; // Default role
-        try {
-            // Find user_role entries for this user
-            List<UserRole> userRoles = userRoleRepository.findByUserId(user.getUser_id());
-            
-            if (!userRoles.isEmpty()) {
-                // Get the first role (users typically have one primary role)
-                Integer roleId = userRoles.get(0).getRole_id();
-                Optional<Role> roleOpt = roleRepository.findById(roleId);
-                if (roleOpt.isPresent()) {
-                    roleName = roleOpt.get().getRole_name();
-                }
-            }
-        } catch (Exception e) {
-            // If role lookup fails, use default "Author"
-            System.err.println("Error fetching role for user " + user.getUser_id() + ": " + e.getMessage());
-        }
+        return ResponseEntity.ok(signedIn(user, roleLookup.roleOf(user.getUser_id())));
+    }
 
-        // Return user info (without password)
+    /**
+     * The logged-in user as they are now, with a fresh token. The page asks on start-up, so a role
+     * the Admin changed shows without logging in again.
+     */
+    @GetMapping("/me")
+    public ResponseEntity<?> me(AuthUser currentUser) {
+        // The role was read from user_role for this request (see AuthInterceptor)
+        return userRepository.findById(currentUser.userId())
+                .<ResponseEntity<?>>map(user -> ResponseEntity.ok(signedIn(user, currentUser.role())))
+                .orElse(ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Please log in")));
+    }
+
+    /** What login answers: the user without their password, and a token carrying their role. */
+    private Map<String, Object> signedIn(User user, String roleName) {
         Map<String, Object> response = new HashMap<>();
         Map<String, Object> userMap = new HashMap<>();
         userMap.put("user_id", user.getUser_id());
@@ -95,10 +96,10 @@ public class AuthController {
         userMap.put("role", roleName);
         userMap.put("category", user.getCategory());
         userMap.put("orcid", user.getOrcid());
-        
+
         response.put("user", userMap);
         response.put("token", tokenService.issue(user.getUser_id(), roleName));
-        return ResponseEntity.ok(response);
+        return response;
     }
 
     @PostMapping("/register")
