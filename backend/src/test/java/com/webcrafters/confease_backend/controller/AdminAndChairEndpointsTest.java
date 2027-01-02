@@ -1,6 +1,7 @@
 package com.webcrafters.confease_backend.controller;
 
 import com.webcrafters.confease_backend.model.EmailLog;
+import com.webcrafters.confease_backend.model.LogActivity;
 import com.webcrafters.confease_backend.model.Notification;
 import com.webcrafters.confease_backend.model.Room;
 import com.webcrafters.confease_backend.repository.*;
@@ -106,6 +107,35 @@ class AdminAndChairEndpointsTest extends ApiTestSupport {
                 .andExpect(jsonPath("$[1].status").value("sent"))
                 .andExpect(jsonPath("$[1].sent_at").exists())
                 .andExpect(jsonPath("$[1].delivered_at").isEmpty());
+    }
+
+    @Test
+    void theDashboardGetsActivityLogsNewestFirst() throws Exception {
+        when(logActivityRepository.findAll()).thenReturn(List.of(
+                logActivity(1L, "login", "2025-05-01 08:00:00"),
+                logActivity(2L, "submit_paper", "2025-05-03 09:00:00"),
+                logActivity(3L, "login", "2025-05-03 09:00:00")));
+
+        mvc.perform(get("/api/log-activities").header("Authorization", admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].log_id").value(3))
+                .andExpect(jsonPath("$[1].log_id").value(2))
+                .andExpect(jsonPath("$[2].log_id").value(1))
+                .andExpect(jsonPath("$[2].user_id").value(3))
+                .andExpect(jsonPath("$[2].action").value("login"))
+                .andExpect(jsonPath("$[2].details").value("Author logged into system"))
+                .andExpect(jsonPath("$[2].login_time").exists())
+                .andExpect(jsonPath("$[2].logout_time").isEmpty());
+    }
+
+    private static LogActivity logActivity(long id, String action, String loginTime) {
+        LogActivity l = new LogActivity();
+        l.setLog_id(id);
+        l.setUser_id(3L);
+        l.setAction(action);
+        l.setDetails("Author logged into system");
+        l.setLogin_time(Timestamp.valueOf(loginTime));
+        return l;
     }
 
     private static Notification notification(long id, String message, String sentAt) {

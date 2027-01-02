@@ -21,14 +21,14 @@ export class AdminDashboard implements OnInit {
   private http = inject(HttpClient);
   private authService = inject(AuthService);
 
-  activityLogs: ActivityLog[] = [];
   /** Null until they arrive, or if they couldn't be loaded (then the matching error is set). */
+  activityLogs: ActivityLog[] | null = null;
+  activityLogsError = '';
   notifications: DashboardNotification[] | null = null;
   notificationsError = '';
   emailLogs: EmailLog[] | null = null;
   emailLogsError = '';
   pendingApplications: ReviewerApplication[] = [];
-  isLoading = true;
   /** Counts for the stat cards; null until they arrive, or if they couldn't be loaded. */
   summary: AdminSummary | null = null;
 
@@ -55,13 +55,10 @@ export class AdminDashboard implements OnInit {
 
   loadActivityLogs(): void {
     this.adminService.getActivityLogs().subscribe({
-      next: (data) => {
-        this.activityLogs = data;
-        this.isLoading = false;
-      },
+      next: (data) => this.activityLogs = data,
       error: (error) => {
         console.error('Error fetching activity logs:', error);
-        this.isLoading = false;
+        this.activityLogsError = "Couldn't load activity logs. Try refreshing the page.";
       },
     });
   }
