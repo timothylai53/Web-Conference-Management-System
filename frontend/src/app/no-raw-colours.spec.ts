@@ -5,6 +5,8 @@ import headerCss from './layout/header/header.component.css' with { loader: 'tex
 import footerCss from './layout/footer/footer.component.css' with { loader: 'text' };
 import paperSubmissionCss from './paper-submission/paper-submission-material.css' with { loader: 'text' };
 import registrationCss from './registration-payment/registration-payment.component.css' with { loader: 'text' };
+import reviewShellCss from './review-execution/review-execution.css' with { loader: 'text' };
+import reviewerDashboardCss from './review-execution/reviewer-dashboard/reviewer-dashboard.css' with { loader: 'text' };
 
 const CONVERTED: { name: string; css: string }[] = [
   { name: 'app/app.css', css: appCss },
@@ -12,6 +14,8 @@ const CONVERTED: { name: string; css: string }[] = [
   { name: 'layout/footer', css: footerCss },
   { name: 'paper-submission', css: paperSubmissionCss },
   { name: 'registration-payment', css: registrationCss },
+  { name: 'review-execution', css: reviewShellCss },
+  { name: 'reviewer-dashboard', css: reviewerDashboardCss },
 ];
 
 const RAW = [
