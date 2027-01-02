@@ -54,6 +54,21 @@ export class AuthService {
       );
   }
 
+  /**
+   * Asks the server who is logged in now. The server reads the role afresh on every request, so
+   * this brings the page (menus, home page) up to date with a role the Admin changed since login.
+   */
+  refreshUser(): Observable<LoginResponse> {
+    return this.http.get<LoginResponse>(`${this.API_URL}/auth/me`)
+      .pipe(
+        tap(response => {
+          if (response && response.user) {
+            this.loginSuccess(response.user, response.token);
+          }
+        })
+      );
+  }
+
   register(userData: Registration): Observable<{ user: User }> {
     return this.http.post<{ user: User }>(`${this.API_URL}/auth/register`, userData)
       .pipe(

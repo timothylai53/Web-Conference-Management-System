@@ -208,4 +208,38 @@ class UserControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"author@test.com\",\"first_name\":\"New\"}"))
                 .andExpect(status().isOk());
     }
+
+    // Nothing verifies emails yet, so only an Admin may mark one verified; the profile page can't
+    @Test
+    void usersCannotMarkTheirOwnEmailVerified() throws Exception {
+        User me = existingUser();
+        me.setIs_email_verified(false);
+        when(userRepository.findById(7L)).thenReturn(Optional.of(me));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        mvc.perform(put("/api/users/7").header("Authorization", as(7, "Author"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"is_email_verified\":true,\"first_name\":\"New\"}"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(saved.capture());
+        assertThat(saved.getValue().getIs_email_verified()).isFalse();
+        assertThat(saved.getValue().getFirst_name()).isEqualTo("New");
+    }
+
+    @Test
+    void anAdminCanMarkAnEmailVerified() throws Exception {
+        User user = existingUser();
+        user.setIs_email_verified(false);
+        when(userRepository.findById(7L)).thenReturn(Optional.of(user));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        mvc.perform(put("/api/users/7").header("Authorization", as(1, "Admin"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"is_email_verified\":true}"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(saved.capture());
+        assertThat(saved.getValue().getIs_email_verified()).isTrue();
+    }
 }

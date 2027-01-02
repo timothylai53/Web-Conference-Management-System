@@ -11,14 +11,16 @@ import java.util.List;
 public class SecurityWebConfig implements WebMvcConfigurer {
 
     private final TokenService tokenService;
+    private final CurrentRoles currentRoles;
 
-    public SecurityWebConfig(TokenService tokenService) {
+    public SecurityWebConfig(TokenService tokenService, CurrentRoles currentRoles) {
         this.tokenService = tokenService;
+        this.currentRoles = currentRoles;
     }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(new AuthInterceptor(tokenService)).addPathPatterns("/api/**");
+        registry.addInterceptor(new AuthInterceptor(tokenService, currentRoles)).addPathPatterns("/api/**");
     }
 
     @Override

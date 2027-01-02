@@ -9,16 +9,18 @@ import java.io.IOException;
 
 /**
  * Reads the "Authorization: Bearer <token>" header on every /api request, stores the
- * logged-in user as a request attribute, and applies {@link AccessRules}.
+ * logged-in user (with the role they hold now) as a request attribute, and applies {@link AccessRules}.
  */
 public class AuthInterceptor implements HandlerInterceptor {
 
     static final String USER_ATTRIBUTE = AuthUser.class.getName();
 
     private final TokenService tokenService;
+    private final CurrentRoles currentRoles;
 
-    public AuthInterceptor(TokenService tokenService) {
+    public AuthInterceptor(TokenService tokenService, CurrentRoles currentRoles) {
         this.tokenService = tokenService;
+        this.currentRoles = currentRoles;
     }
 
     @Override
@@ -28,7 +30,7 @@ public class AuthInterceptor implements HandlerInterceptor {
         AuthUser user = null;
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
-            user = tokenService.verify(header.substring(7)).orElse(null);
+            user = tokenService.verify(header.substring(7)).flatMap(currentRoles::current).orElse(null);
         }
         request.setAttribute(USER_ATTRIBUTE, user);
 

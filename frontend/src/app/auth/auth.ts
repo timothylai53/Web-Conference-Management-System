@@ -2,7 +2,7 @@ import { Component, ChangeDetectorRef, inject } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 
 import { AuthService, LoginResponse, User } from '../services/auth.service';
 import { environment } from '../../environments/environment';
@@ -89,7 +89,7 @@ export class AuthComponent {
           if (err.status === 401) {
             this.errorMessage = 'Invalid email or password';
           } else {
-            this.errorMessage = 'Server connection failed (Is Backend running?)';
+            this.errorMessage = this.failureMessage(err, "Couldn't log in. Please try again.");
           }
           this.triggerError();
         }
@@ -139,11 +139,18 @@ export class AuthComponent {
           this.cd.detectChanges();
         },
         error: (err) => {
-          console.error('Registration Error:', err);
-          this.errorMessage = err.error?.message || 'Registration Failed. Email might be taken.';
+          this.errorMessage = this.failureMessage(err, "Couldn't create the account. Please try again.");
           this.triggerError();
         }
       });
+  }
+
+  /** The server's reason when it gave one; with no answer at all, the network or the server is down. */
+  private failureMessage(err: HttpErrorResponse, fallback: string): string {
+    if (err.status === 0) {
+      return "Can't reach the server. Please check your connection and try again.";
+    }
+    return err.error?.message || fallback;
   }
 
   // ================= ERROR HANDLER =================

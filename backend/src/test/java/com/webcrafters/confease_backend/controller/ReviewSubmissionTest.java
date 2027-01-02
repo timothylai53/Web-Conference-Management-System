@@ -1,5 +1,8 @@
 package com.webcrafters.confease_backend.controller;
 
+import com.webcrafters.confease_backend.service.ConferenceDeadlines;
+import com.webcrafters.confease_backend.model.Conference;
+import com.webcrafters.confease_backend.model.Paper;
 import com.webcrafters.confease_backend.model.Review;
 import com.webcrafters.confease_backend.model.ReviewAssignment;
 import com.webcrafters.confease_backend.model.ReviewScore;
@@ -17,6 +20,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.sql.Date;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -32,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Reviewer 30 (user 3) submits a review for assignment 100; criteria 1-4 exist. */
 @WebMvcTest(ReviewController.class)
-@Import({TokenService.class, Ownership.class})
+@Import({TokenService.class, Ownership.class, ConferenceDeadlines.class})
 class ReviewSubmissionTest {
 
     @Autowired
@@ -40,6 +45,8 @@ class ReviewSubmissionTest {
     @Autowired
     private TokenService tokens;
 
+    @MockitoBean
+    private ConferenceRepository conferenceRepository;
     @MockitoBean
     private ReviewRepository reviewRepository;
     @MockitoBean
@@ -204,6 +211,49 @@ class ReviewSubmissionTest {
         mvc.perform(put("/api/reviews/7").header("Authorization", reviewer()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"assignment_id\":100,\"overall_score\":120,\"recommendation\":\"accept\"}"))
                 .andExpect(status().isBadRequest());
+        verify(reviewRepository, never()).save(any());
+    }
+
+    private static Date yesterday() {
+        return Date.valueOf(LocalDate.now().minusDays(1));
+    }
+
+    @Test
+    void noReviewAfterItsAssignmentsDueDate() throws Exception {
+        assignment.setDue_date(yesterday());
+
+        mvc.perform(post("/api/reviews").header("Authorization", reviewer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"assignment_id\":100,\"overall_score\":50,\"recommendation\":\"reject\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("The review deadline for this paper has passed"));
+        verify(reviewRepository, never()).save(any());
+    }
+
+    @Test
+    void withoutADueDateTheConferencesReviewDeadlineApplies() throws Exception {
+        Paper paper = new Paper();
+        paper.setPaper_id(1L);
+        paper.setConference_id(2L);
+        when(paperRepository.findById(1L)).thenReturn(Optional.of(paper));
+        Conference conference = new Conference();
+        conference.setReview_deadline(yesterday());
+        when(conferenceRepository.findById(2L)).thenReturn(Optional.of(conference));
+
+        mvc.perform(post("/api/reviews").header("Authorization", reviewer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"assignment_id\":100,\"overall_score\":50,\"recommendation\":\"reject\"}"))
+                .andExpect(status().isConflict());
+        verify(reviewRepository, never()).save(any());
+    }
+
+    @Test
+    void aReviewCantBeChangedAfterItsDueDate() throws Exception {
+        existingReview();
+        assignment.setDue_date(yesterday());
+
+        mvc.perform(put("/api/reviews/7").header("Authorization", reviewer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"overall_score\":80,\"recommendation\":\"accept\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("The review deadline for this paper has passed"));
         verify(reviewRepository, never()).save(any());
     }
 }

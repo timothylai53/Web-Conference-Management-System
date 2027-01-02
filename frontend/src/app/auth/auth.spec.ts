@@ -46,6 +46,45 @@ describe('AuthComponent', () => {
     expect(localStorage.getItem('authToken')).toBeNull();
   });
 
+  // Every other failure said "Server connection failed", even when the server answered with a reason
+  it("shows the server's reason when login fails for something other than the password", () => {
+    component.loginObj = { email: 'author@test.com', password: 'secret' };
+
+    component.onLogin();
+    httpMock.expectOne(`${environment.apiUrl}/auth/login`)
+      .flush({ message: 'Something went wrong on our side. Please try again.' }, { status: 500, statusText: 'Server Error' });
+
+    expect(component.errorMessage).toBe('Something went wrong on our side. Please try again.');
+  });
+
+  it('says login failed when the server gives no reason', () => {
+    component.loginObj = { email: 'author@test.com', password: 'secret' };
+
+    component.onLogin();
+    httpMock.expectOne(`${environment.apiUrl}/auth/login`).flush(null, { status: 503, statusText: 'Unavailable' });
+
+    expect(component.errorMessage).toBe("Couldn't log in. Please try again.");
+  });
+
+  it("says so when the server can't be reached", () => {
+    component.loginObj = { email: 'author@test.com', password: 'secret' };
+
+    component.onLogin();
+    httpMock.expectOne(`${environment.apiUrl}/auth/login`).error(new ProgressEvent('error'));
+
+    expect(component.errorMessage).toBe("Can't reach the server. Please check your connection and try again.");
+  });
+
+  it("says the server can't be reached when signing up without a connection, not that the email is taken", () => {
+    component.isRegister = true;
+    component.registerObj = { firstName: 'Ada', lastName: 'Lovelace', email: 'ada@uni.edu', password: 'secret1', affiliation: 'UUM', country: 'MY' };
+
+    component.onRegister();
+    httpMock.expectOne(`${environment.apiUrl}/auth/register`).error(new ProgressEvent('error'));
+
+    expect(component.errorMessage).toBe("Can't reach the server. Please check your connection and try again.");
+  });
+
   it('keeps a wrong password message on the page as an alert until the next try', () => {
     vi.useFakeTimers();
     try {

@@ -42,4 +42,18 @@ describe('AuthService', () => {
     expect(service.getToken()).toBeNull();
     expect(localStorage.getItem('authToken')).toBeNull();
   });
+
+  // A role the Admin changed only showed after logging in again
+  it('refreshes the stored user, role and token from the server', () => {
+    service.loginSuccess({ user_id: 1, first_name: 'A', last_name: 'B', email: 'a@test.com', role: 'Author' }, 'old.token');
+
+    service.refreshUser().subscribe();
+    const req = httpMock.expectOne(`${environment.apiUrl}/auth/me`);
+    expect(req.request.method).toBe('GET');
+    req.flush({ user: { user_id: 1, first_name: 'A', last_name: 'B', email: 'a@test.com', role: 'Chair' }, token: 'new.token' });
+
+    expect(service.getCurrentUser()?.role).toBe('Chair');
+    expect(service.getToken()).toBe('new.token');
+    expect(JSON.parse(localStorage.getItem('currentUser') ?? '{}').role).toBe('Chair');
+  });
 });

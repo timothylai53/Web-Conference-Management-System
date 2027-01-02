@@ -45,4 +45,44 @@ class ConferenceDeadlinesTest {
         assertThat(deadlines.submissionsOpen(finished)).isFalse();
         assertThat(deadlines.submissionsOpen(null)).isFalse();
     }
+
+    @Test
+    void aReviewIsDueByTheEndOfItsAssignmentsDueDay() {
+        Conference conference = new Conference();
+        conference.setReview_deadline(Date.valueOf(TODAY.minusDays(10)));
+        // The due date the Chair gave the assignment comes first
+        assertThat(deadlines.reviewsOpen(conference, Date.valueOf(TODAY))).isTrue();
+        assertThat(deadlines.reviewsOpen(conference, Date.valueOf(TODAY.minusDays(1)))).isFalse();
+    }
+
+    @Test
+    void withoutADueDateTheConferencesReviewDeadlineApplies() {
+        Conference conference = new Conference();
+        assertThat(deadlines.reviewsOpen(conference, null)).isTrue();
+        conference.setReview_deadline(Date.valueOf(TODAY));
+        assertThat(deadlines.reviewsOpen(conference, null)).isTrue();
+        conference.setReview_deadline(Date.valueOf(TODAY.minusDays(1)));
+        assertThat(deadlines.reviewsOpen(conference, null)).isFalse();
+        // A paper without a conference is held to its due date only
+        assertThat(deadlines.reviewsOpen(null, null)).isTrue();
+    }
+
+    @Test
+    void rebuttalsCloseAfterTheRebuttalDeadlineDay() {
+        Conference conference = new Conference();
+        assertThat(deadlines.rebuttalsOpen(conference)).isTrue();
+        conference.setRebuttal_deadline(Date.valueOf(TODAY));
+        assertThat(deadlines.rebuttalsOpen(conference)).isTrue();
+        conference.setRebuttal_deadline(Date.valueOf(TODAY.minusDays(1)));
+        assertThat(deadlines.rebuttalsOpen(conference)).isFalse();
+        assertThat(deadlines.rebuttalsOpen(null)).isTrue();
+    }
+
+    @Test
+    void aFinishedConferenceTakesNoReviewsOrRebuttals() {
+        Conference finished = new Conference();
+        finished.setStatus("completed");
+        assertThat(deadlines.reviewsOpen(finished, Date.valueOf(TODAY))).isFalse();
+        assertThat(deadlines.rebuttalsOpen(finished)).isFalse();
+    }
 }

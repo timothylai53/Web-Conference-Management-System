@@ -1,0 +1,2 @@
+# Controller slice tests keep the token's role (they have no role rows to read)
+com.webcrafters.confease_backend.security.TokenRolesInSliceTests

@@ -9,6 +9,7 @@ import com.webcrafters.confease_backend.repository.*;
 import com.webcrafters.confease_backend.security.Ownership;
 import com.webcrafters.confease_backend.security.TokenService;
 import com.webcrafters.confease_backend.service.ConferenceDeadlines;
+import com.webcrafters.confease_backend.service.UploadedFiles;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
@@ -59,6 +60,8 @@ class PaperControllerTest {
     private TrackRepository trackRepository;
     @MockitoBean
     private ConferenceRepository conferenceRepository;
+    @MockitoBean
+    private UploadedFiles uploadedFiles;
 
     private String as(long userId, String role) {
         return "Bearer " + tokens.issue(userId, role);
@@ -321,5 +324,52 @@ class PaperControllerTest {
         assertThat(paper.getTrack_id()).isEqualTo(3L);
         assertThat(paper.getConference_id()).isEqualTo(1L);
         assertThat(paper.getSubmission_file()).isEqualTo("new.pdf");
+    }
+
+    // The amended paper pointed at the new file and the old one stayed on disk for good
+    @Test
+    void amendingWithANewFileRemovesTheOldOne() throws Exception {
+        Paper paper = paperOwnedBy(OWNER);
+        paper.setSubmission_file("first.pdf");
+        when(paperRepository.findById(1L)).thenReturn(Optional.of(paper));
+        when(paperRepository.save(any(Paper.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        mvc.perform(post("/api/papers/1/amend").header("Authorization", as(OWNER, "Author"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"submission_file\":\"second.pdf\",\"file_type\":\"PDF\"}"))
+                .andExpect(status().isOk());
+
+        InOrder order = inOrder(paperRepository, uploadedFiles);
+        order.verify(paperRepository).save(paper);
+        order.verify(uploadedFiles).deleteIfUnused("first.pdf");
+        verify(uploadedFiles, never()).deleteIfUnused("second.pdf");
+    }
+
+    @Test
+    void amendingWithoutANewFileDeletesNothing() throws Exception {
+        Paper paper = paperOwnedBy(OWNER);
+        paper.setSubmission_file("first.pdf");
+        when(paperRepository.findById(1L)).thenReturn(Optional.of(paper));
+        when(paperRepository.save(any(Paper.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        mvc.perform(post("/api/papers/1/amend").header("Authorization", as(OWNER, "Author"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Better\"}"))
+                .andExpect(status().isOk());
+
+        verify(uploadedFiles, never()).deleteIfUnused(any());
+    }
+
+    @Test
+    void withdrawingAPaperRemovesItsFile() throws Exception {
+        Paper paper = paperOwnedBy(OWNER);
+        paper.setSubmission_file("first.pdf");
+        when(paperRepository.findById(1L)).thenReturn(Optional.of(paper));
+
+        mvc.perform(delete("/api/papers/1").header("Authorization", as(OWNER, "Author")))
+                .andExpect(status().isNoContent());
+
+        InOrder order = inOrder(paperRepository, uploadedFiles);
+        order.verify(paperRepository).deleteById(1L);
+        order.verify(uploadedFiles).deleteIfUnused("first.pdf");
     }
 }

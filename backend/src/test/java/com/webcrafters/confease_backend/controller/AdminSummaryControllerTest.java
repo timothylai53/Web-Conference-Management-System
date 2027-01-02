@@ -31,7 +31,7 @@ class AdminSummaryControllerTest extends ApiTestSupport {
         when(userRepository.count()).thenReturn(12L);
         when(paperRepository.count()).thenReturn(7L);
         when(reviewAssignmentRepository.countByStatus("pending")).thenReturn(3L);
-        when(conferenceRepository.countByStatusNot("completed")).thenReturn(2L);
+        when(conferenceRepository.countActive()).thenReturn(2L);
 
         mvc.perform(get("/api/admin/summary").header("Authorization", admin()))
                 .andExpect(status().isOk())

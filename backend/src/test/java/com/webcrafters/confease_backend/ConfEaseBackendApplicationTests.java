@@ -1,11 +1,21 @@
 package com.webcrafters.confease_backend;
 
+import com.webcrafters.confease_backend.controller.AdminSummaryController;
+import com.webcrafters.confease_backend.model.Conference;
 import com.webcrafters.confease_backend.model.Discussion;
 import com.webcrafters.confease_backend.model.Paper;
+import com.webcrafters.confease_backend.model.Role;
 import com.webcrafters.confease_backend.model.Session;
+import com.webcrafters.confease_backend.model.User;
+import com.webcrafters.confease_backend.model.UserRole;
+import com.webcrafters.confease_backend.repository.ConferenceRepository;
 import com.webcrafters.confease_backend.repository.DiscussionRepository;
 import com.webcrafters.confease_backend.repository.PaperRepository;
+import com.webcrafters.confease_backend.repository.RoleRepository;
 import com.webcrafters.confease_backend.repository.SessionRepository;
+import com.webcrafters.confease_backend.repository.UserRepository;
+import com.webcrafters.confease_backend.repository.UserRoleRepository;
+import com.webcrafters.confease_backend.security.TokenService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -41,6 +51,24 @@ class ConfEaseBackendApplicationTests {
 
 	@Autowired
 	private PaperRepository paperRepository;
+
+	@Autowired
+	private ConferenceRepository conferenceRepository;
+
+	@Autowired
+	private AdminSummaryController adminSummaryController;
+
+	@Autowired
+	private UserRepository userRepository;
+
+	@Autowired
+	private RoleRepository roleRepository;
+
+	@Autowired
+	private UserRoleRepository userRoleRepository;
+
+	@Autowired
+	private TokenService tokenService;
 
 	@Test
 	void contextLoads() {
@@ -100,6 +128,68 @@ class ConfEaseBackendApplicationTests {
 
 		assertThat(edited.getSubmitted_at()).isEqualTo(submitted);
 		assertThat(edited.getLast_updated()).isAfter(updated);
+	}
+
+	// SQL's "status <> 'completed'" is unknown for NULL, so a conference without a status wasn't counted
+	@Test
+	void theAdminCountsAConferenceWithoutAStatusAsActive() {
+		long before = adminSummaryController.getSummary().getBody().activeConferences();
+		conferenceRepository.save(conference("upcoming"));
+		conferenceRepository.save(conference("completed"));
+		conferenceRepository.save(conference(null));
+
+		long after = adminSummaryController.getSummary().getBody().activeConferences();
+
+		assertThat(after - before).isEqualTo(2);
+	}
+
+	// The role was read from the token until it expired (8 hours), whatever the Admin changed meanwhile
+	@Test
+	void requestsUseTheRoleTheUserHoldsNowNotTheOneInTheirToken() throws Exception {
+		Long demoted = userWithRole("demoted@test.com", "Author");
+		Long promoted = userWithRole("promoted@test.com", "Chair");
+
+		// Listing every rebuttal is for the Chair
+		mockMvc.perform(get("/api/rebuttals").header("Authorization", "Bearer " + tokenService.issue(demoted, "Chair")))
+				.andExpect(status().isForbidden());
+		mockMvc.perform(get("/api/rebuttals").header("Authorization", "Bearer " + tokenService.issue(promoted, "Author")))
+				.andExpect(status().isOk());
+	}
+
+	@Test
+	void aTokenForADeletedAccountNoLongerWorks() throws Exception {
+		mockMvc.perform(get("/api/rebuttals").header("Authorization", "Bearer " + tokenService.issue(987654L, "Chair")))
+				.andExpect(status().isUnauthorized());
+	}
+
+	private Long userWithRole(String email, String roleName) {
+		Role role = roleRepository.findAll().stream()
+				.filter(r -> roleName.equals(r.getRole_name()))
+				.findFirst()
+				.orElseGet(() -> {
+					Role r = new Role();
+					r.setRole_name(roleName);
+					return roleRepository.save(r);
+				});
+		User user = new User();
+		user.setEmail(email);
+		user.setPassword_hash("not used");
+		user.setFirst_name("Test");
+		user.setLast_name("User");
+		user = userRepository.save(user);
+		UserRole link = new UserRole();
+		link.setUser_id(user.getUser_id());
+		link.setRole_id(role.getRole_id());
+		link.setAssigned_at(new Timestamp(System.currentTimeMillis()));
+		userRoleRepository.save(link);
+		return user.getUser_id();
+	}
+
+	private static Conference conference(String status) {
+		Conference conference = new Conference();
+		conference.setTitle("Conference " + status);
+		conference.setStatus(status);
+		return conference;
 	}
 
 	private static Paper paper(String title) {

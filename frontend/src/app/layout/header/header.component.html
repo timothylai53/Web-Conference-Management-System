@@ -27,7 +27,7 @@
     </button>
 
     <nav id="main-nav" class="main-nav" [class.open]="menuOpen">
-      <!-- Admin sees all navigation items -->
+      <!-- Admin sees the other roles' pages; Registration is for authors with an accepted paper -->
       @if (isAdmin) {
         <a routerLink="/conference" routerLinkActive="active" class="nav-item" (click)="closeMenu()">
           <span>Conferences</span>
@@ -37,9 +37,6 @@
         </a>
         <a routerLink="/paper-submission" routerLinkActive="active" class="nav-item" (click)="closeMenu()">
           <span>Submission</span>
-        </a>
-        <a routerLink="/registration-payment" routerLinkActive="active" class="nav-item" (click)="closeMenu()">
-          <span>Registration</span>
         </a>
         <a routerLink="/review-execution" routerLinkActive="active" class="nav-item" (click)="closeMenu()">
           <span>Reviews</span>
