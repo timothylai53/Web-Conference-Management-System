@@ -57,6 +57,25 @@ function rawColours(css: string): string[] {
     .filter(value => RAW.some(pattern => pattern.test(value.replace(/var\(--[\w-]+/g, 'var('))));
 }
 
+/** WCAG contrast ratio of two #rrggbb colours (4.5 is the minimum for normal text). */
+function contrast(first: string, second: string): number {
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5]
+      .map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [light, dark] = [luminance(first), luminance(second)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+/** The #rrggbb value of a colour token in styles.css. */
+function token(name: string): string {
+  const match = globalCss.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6});`, 'i'));
+  if (!match) throw new Error(`--${name} is not a #rrggbb colour in styles.css`);
+  return match[1];
+}
+
 describe('rawColours', () => {
   it('finds hex, rgb/hsl and named colours', () => {
     expect(rawColours('a{color:#fff}')).toEqual(['#fff']);
@@ -80,5 +99,17 @@ describe('converted pages use only tokens', () => {
 describe('styles.css', () => {
   it('no longer defines the colour names from before Style A', () => {
     expect(globalCss).not.toMatch(/--(primary-navy|secondary-navy|accent-[a-z]+|text-light|text-muted|text-dark|border-color|card-bg|success-green|warning-yellow|error-red)\s*:/);
+  });
+
+  // Pages sit on the soft grey canvas, cards and tables on white; Lighthouse checks both
+  it.each(['color-ink', 'color-ink-2', 'color-muted'])('%s text is readable on both page backgrounds', text => {
+    for (const background of ['color-canvas', 'color-canvas-soft']) {
+      expect(contrast(token(text), token(background)), `${text} on ${background}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('measures contrast the way WCAG does', () => {
+    expect(contrast('#000000', '#ffffff')).toBeCloseTo(21);
+    expect(contrast('#ffffff', '#767676')).toBeCloseTo(4.54, 2);
   });
 });

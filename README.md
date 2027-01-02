@@ -27,7 +27,7 @@ A full-stack platform for running academic conferences. It covers paper submissi
 
 | Part | Technology |
 | --- | --- |
-| Frontend | Angular, TypeScript, Bootstrap |
+| Frontend | Angular 21, TypeScript, Angular Material (tables and the submission stepper), Material Icons, own design tokens in `styles.css` |
 | Backend | Spring Boot (Java), Spring Data JPA, REST API with 27 resource controllers |
 | Database | MySQL 8.0 |
 | DevOps | Docker, Docker Compose, Jenkins, Docker Hub |

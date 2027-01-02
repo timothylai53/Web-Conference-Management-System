@@ -1,28 +1,42 @@
 # Accessibility and Lighthouse check
 
-Checked on 2026-12-31 with Lighthouse 12.8.2 (headless Microsoft Edge) against the production build (`ng build`), on the three pages that need no login. Full reports for the mobile run: [home](lighthouse/home-mobile.html), [login](lighthouse/auth-mobile.html), [conferences](lighthouse/conference-mobile.html). Download them and open them in a browser.
+Last checked on 2027-01-02, after the Style A redesign, with Lighthouse 12.8.2 (headless Microsoft Edge) against the production build (`ng build`), on the three pages that need no login. The build was served on `http://localhost:4200` by a plain static server without compression (as in the first check on 2026-12-31), with the backend running on the seed data. Full reports for the mobile run: [home](lighthouse/home-mobile.html), [login](lighthouse/auth-mobile.html), [conferences](lighthouse/conference-mobile.html). Download them and open them in a browser.
 
 ## Scores
 
-Mobile preset (simulated slow phone and network), before and after the fixes below:
+Mobile preset (simulated slow phone and network). First check (2026-12-31, after its fixes) → after the redesign (2027-01-02, after the fixes below):
 
 | Page | Performance | Accessibility | Best practices | SEO |
 |------|-------------|---------------|----------------|-----|
-| Home `/` | 48 → 50 | 93 → **100** | 100 → 100 | 83 → **100** |
-| Login `/auth` | 48 → 53 | 93 → **100** | 100 → 100 | 83 → **100** |
-| Conferences `/conference` | 43 → 50 | 94 → **100** | 79 → 79 * | 83 → **100** |
+| Home `/` | 50 → **71** | 100 → 100 | 100 → 100 | 100 → 100 |
+| Login `/auth` | 53 → **65** | 100 → 100 | 100 → 100 | 100 → 100 |
+| Conferences `/conference` | 50 → **69** | 100 → 100 | 79 → **100** * | 100 → 100 |
 
-Desktop preset, after the fixes:
+Desktop preset, same two checks:
 
 | Page | Performance | Accessibility | Best practices | SEO |
 |------|-------------|---------------|----------------|-----|
-| Home `/` | 58 | 100 | 100 | 100 |
-| Login `/auth` | 91 | 100 | 100 | 100 |
-| Conferences `/conference` | 81 | 100 | 78 * | 100 |
+| Home `/` | 58 → **97** | 100 → 100 | 100 → 100 | 100 → 100 |
+| Login `/auth` | 91 → **97** | 100 → 100 | 100 → 100 | 100 → 100 |
+| Conferences `/conference` | 81 → **97** | 100 → 100 | 78 → **100** * | 100 → 100 |
 
-\* The production build calls the API at `http://host.docker.internal:8080`, which was not running for this check. That one failed plain-HTTP request and its console error are the only best-practice findings; behind HTTPS with the API up they go away.
+Scores move by a few points between runs of the same build.
 
-## What was fixed
+\* In the first check the production build called the API at `http://host.docker.internal:8080`, which was not running, and that one failed request was the only best-practice finding. The build now calls port 8080 on the host the page was opened from, and the backend was running, so the finding is gone.
+
+## What the re-run after the redesign found (2027-01-02)
+
+Before these fixes the redesigned pages scored 92–96 for accessibility, and the footer jumped while pages loaded:
+
+| Finding | Fix |
+|---------|-----|
+| Muted text (`--color-muted`, `#64748d`) was 4.49:1 on the soft grey page background, just under 4.5:1 (page subtitles, table header labels, the home page's step text) | Darkened to `#5f6f88` (4.8:1). `no-raw-colours.spec.ts` now checks that the ink and muted text colours reach 4.5:1 on both page backgrounds |
+| The "Visit Website" link in the conference table was 19.5 px tall (WCAG 2.2 asks for 24 px tap targets) | It is at least 24 px tall |
+| The footer was drawn at the top while the page's code loaded, then pushed down (layout shift 0.62 on login on mobile, 0.39 on home on desktop) | The footer appears once the first page is on screen (`app.ts`), and the footer logo has its `width` and `height`. Layout shift is now 0 on five of the six runs, and 0.047 on the conferences page on mobile (the web font swapping in) |
+
+The redesign also fixed the first check's open item, the home page's blocking time: the frosted-glass blur (`backdrop-filter`) is gone from every page, and blocking time on mobile went from 1,950 ms to 160 ms.
+
+## What the first check fixed (2026-12-31)
 
 | Finding | Fix |
 |---------|-----|
@@ -37,14 +51,18 @@ ESLint's accessibility rules (`templateAccessibility` in `frontend/eslint.config
 
 ## Still open
 
-- **Home page blocking time.** The routes are already lazy-loaded (`loadComponent` in `app.routes.ts`), and the first download is only about 105 KB. Most of the blocking time was one long rendering task, not script: a test build without the frosted-glass blur (`backdrop-filter`) on the landing page's floating cards cut it from 1.5–1.7 s to 0.3–1.1 s (two runs each, mobile preset; the scores moved from 51 to 54–55). **Resolved in the Style A redesign (2027-01-02):** the home page no longer uses `backdrop-filter` anywhere (the hero is a solid navy band and the floating cards are solid white). The scores above were not re-measured after the redesign, because Lighthouse isn't installed on this PC and `npx lighthouse` would have had to download it; re-run it with the steps below to get the new numbers. The floating animation stops for people who turn on "reduce motion".
+- **Mobile load time.** On the simulated slow phone the first text appears after about 4.2–4.6 s. The biggest saving Lighthouse lists is text compression (about 269 KB, 1.6 s): the test server sent files uncompressed, and the Docker image's nginx runs with its default configuration, which has gzip off too. Turning gzip on in nginx would fix it; the Docker files are owned separately, so they weren't changed here. The next saving is about 142 KB of JavaScript that the first page doesn't use.
 - **Logged-in pages** (paper submission, reviewing, registration) were checked only by the lint rules, not by Lighthouse, because Lighthouse runs without a login.
-- **Colour contrast inside the app pages** was not measured, for the same reason.
+- **Colour contrast inside the app pages** wasn't measured by Lighthouse, for the same reason. They use the same colour tokens, and the contrast test covers the text colours on both page backgrounds; other pairs (badges, buttons) were not measured.
 
 ## Re-running it
 
 ```bash
 cd frontend && npx ng build
-# serve dist/frontend/browser with any static server that falls back to index.html, then:
-npx lighthouse http://localhost:4300/auth --view
+# Start the backend on port 8080, then serve dist/frontend/browser on http://localhost:4200 (an origin the
+# backend accepts) with any static server that falls back to index.html, then:
+npx lighthouse@12.8.2 http://localhost:4200/auth --view
+npx lighthouse@12.8.2 http://localhost:4200/auth --preset=desktop --view
 ```
+
+On a PC without Chrome, first set `CHROME_PATH` to Microsoft Edge (`msedge.exe`).
