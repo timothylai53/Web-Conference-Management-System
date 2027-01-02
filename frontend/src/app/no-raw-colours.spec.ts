@@ -2,10 +2,12 @@
 // Their stylesheets may only use var(--...) colours, so the look stays in styles.css.
 import appCss from './app.css' with { loader: 'text' };
 import headerCss from './layout/header/header.component.css' with { loader: 'text' };
+import footerCss from './layout/footer/footer.component.css' with { loader: 'text' };
 
 const CONVERTED: { name: string; css: string }[] = [
   { name: 'app/app.css', css: appCss },
   { name: 'layout/header', css: headerCss },
+  { name: 'layout/footer', css: footerCss },
 ];
 
 const RAW = [

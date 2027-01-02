@@ -5,7 +5,7 @@ Run on 2027-01-02 on `main`, Windows 11, JDK 25 building for Java 21, Node 22.
 | Suite | Command | Tests | Passed | Failed |
 |-------|---------|-------|--------|--------|
 | Backend unit, API and full-context tests (JUnit 5, MockMvc, H2) | `cd backend && ./mvnw test` | 170 | 170 | 0 |
-| Frontend unit tests (Vitest) | `cd frontend && npm run test:ci` | 117 | 117 | 0 |
+| Frontend unit tests (Vitest) | `cd frontend && npm run test:ci` | 130 | 130 | 0 |
 | Frontend lint (ESLint, incl. accessibility rules) | `cd frontend && npm run lint` | 0 errors | | 0 warnings * |
 | Backend E2E (Playwright) against the Docker stack | `cd backend && ./mvnw test -Pe2e` † | 4 | 4 | 0 |
 
@@ -56,7 +56,7 @@ The API tests start the Spring MVC layer with mocked repositories, so they need 
 | `ConfEaseBackendApplicationTests` | 4 | The whole application starts (all beans, entity mappings and queries); the discussion query returns one paper's thread oldest first from a real database; the API refuses requests without a login |
 | `SchemaScoreColumnsTest` | 2 | The SQL schema's score columns hold a 0-100 overall score and 0-10 criterion scores (Hibernate would otherwise hide a too-small column on start-up) |
 
-## Frontend (117)
+## Frontend (130)
 
 The specs run with zone.js, like the app (`src/test-setup.ts` and `src/test-providers.ts`).
 
@@ -71,7 +71,7 @@ The specs run with zone.js, like the app (`src/test-setup.ts` and `src/test-prov
 | `auth/auth.spec.ts` | 3 | Keeps the token and opens the right page for the role; wrong password message; after signing up, asks on the page to sign in (no pop-up) |
 | `conference/conference.spec.ts` | 4 | Loads conferences; the details dialog opens from the keyboard and closes on Escape and on the backdrop; explains why a conference in use can't be deleted |
 | `user-profile/user-profile.spec.ts` | 3 | Never sends a password when saving the profile; keeps the role after saving; shows the server's reason on the page when saving fails |
-| `shared/status.spec.ts` | 3 | Status values and labels match the database |
+| `shared/status.spec.ts` | 6 | Status values and labels match the database; each stored status gets its badge colour (`statusTone`), whatever its spelling, and anything unknown is neutral |
 | `environments/api-url.spec.ts` | 2 | The production build calls the API on the host the page was opened from (localhost, 127.0.0.1, a LAN address or Jenkins' host.docker.internal) |
 | `app.spec.ts` | 2 | Header, page outlet and footer render |
 | `admin-dashboard/admin-dashboard.spec.ts` | 16 | The stat cards show the server's counts (no made-up numbers or percentages) and a dash while loading or if the counts can't be loaded; the Notifications, Email Logs and Activity Logs panels list the server's rows (no blank filler rows; activity rows show the user id and the time), say "No notifications yet" / "No emails logged yet" / "No activity yet" only once the server has answered with none, and say so when they couldn't be loaded; lists pending reviewer applications; shows the result of an approval on the page; asks for the rejection reason on the page (no pop-up) and sends it; won't reject without a reason; shows why an approval failed |
@@ -87,7 +87,8 @@ The specs run with zone.js, like the app (`src/test-setup.ts` and `src/test-prov
 | `scheduling-program/schedule-view/schedule-view.component.spec.ts` | 3 | Monday-to-Sunday week; a day's sessions in time order with room names; moves a week at a time |
 | `scheduling-program/session-creator/session-creator.component.spec.ts` | 3 | Shows why the server refused a session (such as a room clash) and keeps the form; clears after saving; shows why a session couldn't be deleted |
 | `reviewer-registration/reviewer-registration.component.spec.ts` | 3 | Checks the passwords first; sends the application without the confirmation and says on the page that it waits for approval; shows the server's reason |
-| `layout/header/header.component.spec.ts` | 4 | Login link for visitors; each role sees its own pages; the avatar's tooltip names the user (the name is hidden on laptop-width windows); logout returns to the landing page |
+| `layout/header/header.component.spec.ts` | 9 | Login link for visitors; each role sees its own pages; the avatar's tooltip names the user (the name is hidden on laptop-width windows); logout returns to the landing page; on phones the menu button opens and closes the pages list, which also closes after choosing a page and on Escape; visitors get no menu button; the logout button is labelled |
+| `no-raw-colours.spec.ts` | 5 | Pages moved to the Style A look use only the colour tokens in `styles.css` (no hex, `rgb()` or named colours); the checker itself finds raw colours and ignores tokens and comments |
 | `home-redirect.component.spec.ts` | 1 | Each role lands on its starting page |
 | `review-execution/review-execution.spec.ts` | 3 | The review area opens the reviewer dashboard by default and a paper's discussion by its address; the dashboard shows the message the grading page sends back |
 | `guards/accepted-paper.guard.spec.ts` | 3 | Lets an author with an accepted paper into registration; otherwise sends them to their papers with the reason (no pop-up), also when the check fails |
