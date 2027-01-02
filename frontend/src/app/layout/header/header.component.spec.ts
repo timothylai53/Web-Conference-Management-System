@@ -63,4 +63,59 @@ describe('HeaderComponent', () => {
     expect(component.isLoggedIn).toBe(false);
     expect(navigate).toHaveBeenCalledWith(['/']);
   });
+
+  // Below 900px the links fold into a menu behind one button
+  const author = { user_id: 8, role: 'Author', first_name: 'John', last_name: 'Author' };
+  const menuButton = (el: HTMLElement) => el.querySelector('button[aria-controls="main-nav"]') as HTMLButtonElement | null;
+
+  it('opens and closes the menu from its button', () => {
+    const { fixture } = render(author);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(menuButton(el)?.getAttribute('aria-expanded')).toBe('false');
+
+    menuButton(el)!.click();
+    fixture.detectChanges();
+    expect(menuButton(el)!.getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelector('#main-nav')!.classList).toContain('open');
+
+    menuButton(el)!.click();
+    fixture.detectChanges();
+    expect(menuButton(el)!.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('closes the menu after choosing a page', () => {
+    const { fixture } = render(author);
+    const el = fixture.nativeElement as HTMLElement;
+    menuButton(el)!.click();
+    fixture.detectChanges();
+
+    (el.querySelector('#main-nav a') as HTMLAnchorElement).click();
+    fixture.detectChanges();
+
+    expect(menuButton(el)!.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('closes the menu on Escape', () => {
+    const { fixture } = render(author);
+    const el = fixture.nativeElement as HTMLElement;
+    menuButton(el)!.click();
+    fixture.detectChanges();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+
+    expect(menuButton(el)!.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('has no menu button for visitors', () => {
+    const { fixture, links } = render(null);
+    expect(menuButton(fixture.nativeElement)).toBeNull();
+    expect(links).toContain('/auth');
+  });
+
+  it('labels the logout button', () => {
+    const { fixture } = render(author);
+    const logout = fixture.nativeElement.querySelector('.btn-logout') as HTMLButtonElement;
+    expect(logout.getAttribute('aria-label')).toBe('Logout');
+  });
 });

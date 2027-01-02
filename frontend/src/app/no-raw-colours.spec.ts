@@ -1,9 +1,11 @@
 // Pages already moved to the Style A tokens (docs/superpowers/specs/2027-01-02-style-a-redesign-design.md).
 // Their stylesheets may only use var(--...) colours, so the look stays in styles.css.
 import appCss from './app.css' with { loader: 'text' };
+import headerCss from './layout/header/header.component.css' with { loader: 'text' };
 
 const CONVERTED: { name: string; css: string }[] = [
   { name: 'app/app.css', css: appCss },
+  { name: 'layout/header', css: headerCss },
 ];
 
 const RAW = [
@@ -19,7 +21,7 @@ function rawColours(css: string): string[] {
     .split(/[{};]/)
     .filter(part => part.includes(':') && !part.trim().startsWith('@'))
     .map(part => part.slice(part.indexOf(':') + 1).trim())
-    .filter(value => RAW.some(pattern => pattern.test(value)));
+    .filter(value => RAW.some(pattern => pattern.test(value.replace(/var\(--[\w-]+/g, 'var('))));
 }
 
 describe('rawColours', () => {
@@ -32,6 +34,7 @@ describe('rawColours', () => {
   it('allows tokens, keywords and commented-out colours', () => {
     expect(rawColours('a{white-space:nowrap;color:var(--color-ink);background:transparent;fill:currentColor}')).toEqual([]);
     expect(rawColours('/* #fff */ a{color:var(--x)}')).toEqual([]);
+    expect(rawColours('a{background:var(--color-navy);border-color:var(--tone-warning-border)}')).toEqual([]);
   });
 });
 
