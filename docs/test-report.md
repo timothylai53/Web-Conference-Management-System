@@ -5,7 +5,7 @@ Run on 2027-01-02 on `main`, Windows 11, JDK 25 building for Java 21, Node 22.
 | Suite | Command | Tests | Passed | Failed |
 |-------|---------|-------|--------|--------|
 | Backend unit, API and full-context tests (JUnit 5, MockMvc, H2) | `cd backend && ./mvnw test` | 243 | 243 | 0 |
-| Frontend unit tests (Vitest) | `cd frontend && npm run test:ci` | 188 | 188 | 0 |
+| Frontend unit tests (Vitest) | `cd frontend && npm run test:ci` | 194 | 194 | 0 |
 | Frontend lint (ESLint, incl. accessibility rules) | `cd frontend && npm run lint` | 0 errors | | 0 warnings * |
 | Backend E2E (Playwright) against the Docker stack | `cd backend && ./mvnw test -Pe2e` † | 4 | 4 | 0 |
 
@@ -24,6 +24,8 @@ The bug-sweep rules were also checked through the API against a local backend on
 The follow-up fixes were checked the same way (local backend, seed data, in-memory H2): the seed author's token from before the Admin made them a Chair was refused the Chair's rebuttal list (403) and then allowed it (200) with no new login, `GET /api/auth/me` with that old token answered with the Chair role and a new token, and once the author was back to Author that new Chair token was refused again (403); `GET /api/auth/me` without a login got a 401. The author couldn't change their own `is_email_verified`. The admin's active conference count went up by one for a new conference without a status. Amending a paper with a second uploaded file removed the first from the upload folder, and withdrawing the paper removed the second. A review on an assignment due yesterday and a rebuttal after the conference's rebuttal deadline (set to yesterday for the check) were refused with a 409 and a message. The admin dashboard screenshot was retaken the same way (fresh local backend, the same demo reviewer application): the menu no longer offers Registration and the active conferences card counts the seed conference, which has no status. The nginx change wasn't run: Docker wasn't running.
 
 The upload take-back was checked the same way (local backend, seed data, in-memory H2, an empty upload folder), logged in as the seed author. A file uploaded for a paper on a track that doesn't exist (400) was refused to another user (403), then taken back by the author (204) and gone from the upload folder. So was a file uploaded for a conference whose submission deadline was yesterday (409). A file uploaded for amending a paper that wasn't rejected (400) was taken back the same way, and the paper's own file stayed. Taking back the file of a paper that had been saved (as if its response were lost) answered 204 and left the file in place. An earlier upload couldn't be taken back (403), and the plain `DELETE /api/files/{name}` still refused the author's unnamed latest upload (403, Admin only). Sending the take-back when the paper is refused is covered by `paper-submission.spec.ts`, not by a browser run.
+
+The registration page's receipts were checked the same way (local backend, seed data, in-memory H2, an empty upload folder). A receipt uploaded by the seed author1 for their already paid registration (409) was refused to author2 (403), then taken back by author1 (204) and gone from the upload folder. A receipt author2 uploaded for author1's registration (403) was taken back the same way. A receipt author2 uploaded for their own pending registration was saved with the payment (201); a take-back sent afterwards, as the page does when the payment's answer is lost, answered 204 and left the file in place, still named by the payment. Sending the take-back when the payment fails is covered by `registration-payment.spec.ts`, not by a browser run.
 
 ## Backend (243)
 
@@ -69,7 +71,7 @@ The API tests start the Spring MVC layer with mocked repositories, so they need 
 | `SchemaScoreColumnsTest` | 2 | The SQL schema's score columns hold a 0-100 overall score and 0-10 criterion scores (Hibernate would otherwise hide a too-small column on start-up) |
 | `SeedDataTest` | 1 | Each seed paper belongs to the conference of its track |
 
-## Frontend (188)
+## Frontend (194)
 
 The specs run with zone.js, like the app (`src/test-setup.ts` and `src/test-providers.ts`).
 
@@ -78,9 +80,9 @@ The specs run with zone.js, like the app (`src/test-setup.ts` and `src/test-prov
 | `services/auth.interceptor.spec.ts` | 4 | The token goes to the API only, never to other sites; a rejected token logs out and opens the login page |
 | `services/auth.service.spec.ts` | 4 | Uses the configured API address; keeps the token until logout; refreshes the stored user, role and token from `GET /api/auth/me` |
 | `services/component-http.spec.ts` | 2 | Pages that make their own requests still send the token |
-| `services/file-download.service.spec.ts` | 2 | Upload returns the stored name; downloads go through the API with the token |
+| `services/file-download.service.spec.ts` | 3 | Upload returns the stored name; downloads go through the API with the token; an upload is taken back through the take-back endpoint |
 | `registration-payment/registration-pricing.spec.ts` | 4 | Prices come from the server's list; early bird discount; matches the backend's defaults |
-| `registration-payment/registration-payment.spec.ts` | 7 | Shows server prices; lists registrations with the amount paid; sends and shows dietary requirements; offers Cancel only before payment; shows when the chosen conference starts; offers only conferences the user can still register for |
+| `registration-payment/registration-payment.spec.ts` | 12 | Shows server prices; lists registrations with the amount paid; sends and shows dietary requirements; offers Cancel only before payment; shows when the chosen conference starts; offers only conferences the user can still register for; takes back the receipt when the payment is refused or gets no answer, still showing the server's reason (also when the take-back fails); keeps it once the payment is saved; takes nothing back when the receipt itself is refused |
 | `auth/auth.spec.ts` | 8 | Keeps the token and opens the right page for the role; wrong password message, shown in the card as an alert that stays until the next try; after signing up, asks on the page to sign in (no pop-up); a failed login shows the server's reason, says when the server can't be reached, and otherwise says it couldn't log in; a sign-up without a connection says the server can't be reached (not that the email is taken) |
 | `conference/conference.spec.ts` | 6 | Loads conferences; the details dialog opens from the keyboard and closes on Escape and on the backdrop; explains why a conference in use can't be deleted; Edit Details and the empty list's Create New open the conference form |
 | `user-profile/user-profile.spec.ts` | 5 | Never sends a password when saving the profile; keeps the role after saving; says on the page that it was saved (and keeps saying it); drops that message once a field is edited again; shows the server's reason on the page when saving fails |
