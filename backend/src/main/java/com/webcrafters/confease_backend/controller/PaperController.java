@@ -12,6 +12,7 @@ import com.webcrafters.confease_backend.repository.PaperRepository;
 import com.webcrafters.confease_backend.repository.ReviewAssignmentRepository;
 import com.webcrafters.confease_backend.repository.TrackRepository;
 import com.webcrafters.confease_backend.service.ConferenceDeadlines;
+import com.webcrafters.confease_backend.service.UploadedFiles;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -50,6 +51,9 @@ public class PaperController {
 
     @Autowired
     private ConferenceDeadlines deadlines;
+
+    @Autowired
+    private UploadedFiles uploadedFiles;
 
     // The paper's conference is its track's conference, whatever the request says
     private Track track(Long trackId) {
@@ -143,6 +147,7 @@ public class PaperController {
             authorRepository.deleteByPaperId(id);
             paperKeywordRepository.deleteByPaperId(id);
             paperRepository.deleteById(id);
+            uploadedFiles.deleteIfUnused(paper.get().getSubmission_file());
             return ResponseEntity.noContent().build();
         } else {
             return ResponseEntity.notFound().build();
@@ -189,7 +194,11 @@ public class PaperController {
                 paper.setConference_id(track.getConference_id());
             }
             // The page sends no file when the author keeps the current one
+            String replacedFile = null;
             if (given(amendedPaper.getSubmission_file())) {
+                if (!amendedPaper.getSubmission_file().equals(paper.getSubmission_file())) {
+                    replacedFile = paper.getSubmission_file();
+                }
                 paper.setSubmission_file(amendedPaper.getSubmission_file());
                 paper.setFile_type(amendedPaper.getFile_type());
             }
@@ -203,6 +212,10 @@ public class PaperController {
             // Update last_updated timestamp (handled automatically by database)
             
             Paper updatedPaper = paperRepository.save(paper);
+            // The old version's file isn't linked from anything any more
+            if (replacedFile != null) {
+                uploadedFiles.deleteIfUnused(replacedFile);
+            }
             return ResponseEntity.ok(updatedPaper);
         } else {
             return ResponseEntity.notFound().build();
