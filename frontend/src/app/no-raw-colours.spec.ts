@@ -7,6 +7,7 @@ import paperSubmissionCss from './paper-submission/paper-submission-material.css
 import registrationCss from './registration-payment/registration-payment.component.css' with { loader: 'text' };
 import reviewShellCss from './review-execution/review-execution.css' with { loader: 'text' };
 import reviewerDashboardCss from './review-execution/reviewer-dashboard/reviewer-dashboard.css' with { loader: 'text' };
+import gradingCss from './review-execution/grading/grading.css' with { loader: 'text' };
 
 const CONVERTED: { name: string; css: string }[] = [
   { name: 'app/app.css', css: appCss },
@@ -16,6 +17,7 @@ const CONVERTED: { name: string; css: string }[] = [
   { name: 'registration-payment', css: registrationCss },
   { name: 'review-execution', css: reviewShellCss },
   { name: 'reviewer-dashboard', css: reviewerDashboardCss },
+  { name: 'grading', css: gradingCss },
 ];
 
 const RAW = [

@@ -1,14 +1,15 @@
-<div class="page-container">
-  <div class="page-header">
-    <div>
-      <h1 class="page-title">Review Paper</h1>
+<div class="ui-page">
+  <div class="ui-page-header">
+    <div class="header-text">
+      <h1 class="ui-page-title">Review Paper</h1>
       @if (paper) {
-        <p class="page-subtitle">{{ paper.title }}</p>
+        <p class="ui-page-subtitle">{{ paper.title }}</p>
       }
     </div>
-    <button routerLink="/review-execution/dashboard" class="btn btn-secondary">
-      ← Back to Dashboard
-    </button>
+    <a routerLink="/review-execution/dashboard" class="ui-btn ui-btn-ghost">
+      <span class="material-icons" aria-hidden="true">arrow_back</span>
+      Back to Dashboard
+    </a>
   </div>
 
   @if (errorMessage) {
@@ -16,136 +17,119 @@
   }
 
   @if (loading) {
-    <div class="loading-state">
-      <div class="empty-icon">⏳</div>
-      <h3>Loading paper details...</h3>
-    </div>
+    <div class="ui-card ui-empty">Loading paper details...</div>
   }
 
   @if (!loading && paper) {
-    <div class="grading-container">
-      <!-- LEFT: PAPER DETAILS & PDF -->
-      <div class="card paper-card">
-        <div class="card-header">
-          <h3>Paper Information</h3>
-        </div>
-        <div class="paper-info">
+    <div class="grading-layout">
+      <!-- The paper -->
+      <section class="ui-card">
+        <h2 class="ui-card-title">Paper Information</h2>
+        <dl class="info-list">
           <div class="info-row">
-            <span class="info-label">Title:</span>
-            <span class="info-value">{{ paper.title }}</span>
+            <dt>Title</dt>
+            <dd>{{ paper.title }}</dd>
           </div>
           <div class="info-row">
-            <span class="info-label">Abstract:</span>
-            <span class="info-value">{{ paper.abstractText }}</span>
+            <dt>Abstract</dt>
+            <dd class="abstract">{{ paper.abstractText }}</dd>
           </div>
           <div class="info-row">
-            <span class="info-label">Status:</span>
-            <span class="status-badge status-{{ paper.status }}">{{ paper.status }}</span>
+            <dt>Status</dt>
+            <dd><span [class]="'ui-badge ui-badge-' + tone(paper.status)">{{ statusLabel(paper.status) }}</span></dd>
           </div>
           <div class="info-row">
-            <span class="info-label">Submitted:</span>
-            <span class="info-value">{{ paper.submitted_at | date:'medium' }}</span>
+            <dt>Submitted</dt>
+            <dd>{{ paper.submitted_at | date:'medium' }}</dd>
           </div>
-        </div>
-        <div class="section-divider"></div>
-        <div class="card-header">
-          <h3>Paper Document</h3>
-        </div>
-        <div class="pdf-download-section">
-          @if (paper.submission_file) {
-            <div class="download-card">
-              <div class="download-icon">📄</div>
-              <div class="download-info">
-                <h4>{{ paper.submission_file }}</h4>
-                <p class="text-muted">Click the button below to download the paper for review</p>
-              </div>
-              <button type="button" (click)="downloadPaper()" class="btn btn-download">
-                <span class="download-arrow">⬇</span>
-                Download Paper
-              </button>
-            </div>
-          }
-          @if (!paper.submission_file) {
-            <div class="no-pdf">
-              <div class="empty-icon">📄</div>
-              <p>No PDF available for this paper</p>
-              <small>File: Not uploaded</small>
-            </div>
-          }
-        </div>
-      </div>
-      <!-- RIGHT: REVIEW FORM -->
-      <div class="card form-card">
-        <div class="card-header">
-          <h3>Submit Review</h3>
-        </div>
-        <div class="form-section">
-          <h4 class="section-title">Scoring Criteria</h4>
-          @for (c of scoreCriteria; track c; let ci = $index) {
-            <div class="form-group">
-              <label [attr.for]="'review-score-' + ci" class="form-label">{{ c.name }} (0-10)</label>
-              <input [id]="'review-score-' + ci" type="number" [(ngModel)]="c.score" (ngModelChange)="onScoreChange()" min="0" max="10" class="form-input" />
-            </div>
-          }
-          <div class="form-group">
-            <label for="review-overall-score" class="form-label">Overall Score (Auto-calculated)</label>
-            <input id="review-overall-score" type="number" [value]="overallScore" readonly class="form-input readonly-input" />
-            <small class="text-muted">The criteria as a percentage of their maximum (each is out of 10)</small>
-          </div>
-        </div>
-        <div class="section-divider"></div>
-        <div class="form-section">
-          <h4 class="section-title">Comments</h4>
-          <div class="form-group">
-            <label for="review-commentsToAuthor" class="form-label">Comments to Author</label>
-            <textarea id="review-commentsToAuthor" rows="4" [(ngModel)]="commentsToAuthor"
-              placeholder="Provide constructive feedback for the author"
-            class="form-textarea"></textarea>
-          </div>
-          <div class="form-group">
-            <label for="review-commentsToChair" class="form-label">Comments to Chair (Private)</label>
-            <textarea id="review-commentsToChair" rows="3" [(ngModel)]="commentsToChair"
-              placeholder="Internal comments for the chair"
-            class="form-textarea"></textarea>
-          </div>
-        </div>
-        <div class="section-divider"></div>
-        <div class="form-section">
-          <h4 class="section-title">Recommendation</h4>
-          <div class="form-group">
-            <label for="review-recommendation" class="form-label">Decision *</label>
-            <select id="review-recommendation" [(ngModel)]="recommendation" required class="form-select">
-              <option value="">Select a decision</option>
-              <option value="accept">Accept</option>
-              <option value="minor_revision">Minor revision</option>
-              <option value="major_revision">Major revision</option>
-              <option value="reject">Reject</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="review-confidence" class="form-label">Confidence Level (1-5, optional)</label>
-            <input id="review-confidence" type="number" [(ngModel)]="confidence" min="1" max="5"
-              placeholder="1=Low, 5=High" class="form-input" />
-            </div>
-          </div>
-          <div class="action-buttons">
-            <button (click)="submitReview()" [disabled]="!recommendation" class="btn btn-primary">
-              Submit Review
-            </button>
-            <button routerLink="/review-execution/dashboard" class="btn btn-secondary">
-              Cancel
-            </button>
-          </div>
-        </div>
-      </div>
-    }
+        </dl>
 
-    @if (!loading && !paper) {
-      <div class="error-state">
-        <div class="empty-icon">⚠️</div>
-        <h3>Failed to load paper details</h3>
-        <p>Please try again or contact support if the problem persists.</p>
-        <button routerLink="/review-execution/dashboard" class="btn btn-secondary mt-3">Back to Dashboard</button>
-      </div>
-    }
-  </div>
+        <h2 class="ui-card-title document-title">Paper Document</h2>
+        @if (paper.submission_file) {
+          <div class="download-card">
+            <span class="material-icons doc-icon" aria-hidden="true">description</span>
+            <div class="download-info">
+              <p class="file-name">{{ paper.submission_file }}</p>
+              <p class="ui-help">Click the button below to download the paper for review</p>
+            </div>
+            <button type="button" (click)="downloadPaper()" class="ui-btn ui-btn-secondary">
+              <span class="material-icons" aria-hidden="true">download</span>
+              Download Paper
+            </button>
+          </div>
+        } @else {
+          <div class="no-pdf">
+            <span class="material-icons doc-icon" aria-hidden="true">description</span>
+            <p>No PDF available for this paper</p>
+            <small class="ui-help">File: Not uploaded</small>
+          </div>
+        }
+      </section>
+
+      <!-- The review -->
+      <section class="ui-card">
+        <h2 class="ui-card-title">Submit Review</h2>
+
+        <h3 class="form-section-title">Scoring Criteria</h3>
+        <div class="score-grid">
+          @for (c of scoreCriteria; track c; let ci = $index) {
+            <div class="ui-field">
+              <label [attr.for]="'review-score-' + ci" class="ui-label">{{ c.name }} (0-10)</label>
+              <input [id]="'review-score-' + ci" type="number" [(ngModel)]="c.score" (ngModelChange)="onScoreChange()" min="0" max="10" class="ui-input" />
+            </div>
+          }
+        </div>
+        <div class="ui-field">
+          <label for="review-overall-score" class="ui-label">Overall Score (Auto-calculated)</label>
+          <input id="review-overall-score" type="number" [value]="overallScore" readonly class="ui-input readonly-input" />
+          <small class="ui-help">The criteria as a percentage of their maximum (each is out of 10)</small>
+        </div>
+
+        <h3 class="form-section-title">Comments</h3>
+        <div class="ui-field">
+          <label for="review-commentsToAuthor" class="ui-label">Comments to Author</label>
+          <textarea id="review-commentsToAuthor" rows="4" [(ngModel)]="commentsToAuthor"
+            placeholder="Provide constructive feedback for the author" class="ui-input"></textarea>
+        </div>
+        <div class="ui-field">
+          <label for="review-commentsToChair" class="ui-label">Comments to Chair (Private)</label>
+          <textarea id="review-commentsToChair" rows="3" [(ngModel)]="commentsToChair"
+            placeholder="Internal comments for the chair" class="ui-input"></textarea>
+        </div>
+
+        <h3 class="form-section-title">Recommendation</h3>
+        <div class="ui-field">
+          <label for="review-recommendation" class="ui-label">Decision *</label>
+          <select id="review-recommendation" [(ngModel)]="recommendation" required class="ui-input">
+            <option value="">Select a decision</option>
+            <option value="accept">Accept</option>
+            <option value="minor_revision">Minor revision</option>
+            <option value="major_revision">Major revision</option>
+            <option value="reject">Reject</option>
+          </select>
+        </div>
+        <div class="ui-field">
+          <label for="review-confidence" class="ui-label">Confidence Level (1-5, optional)</label>
+          <input id="review-confidence" type="number" [(ngModel)]="confidence" min="1" max="5"
+            placeholder="1=Low, 5=High" class="ui-input" />
+        </div>
+
+        <div class="action-buttons">
+          <a routerLink="/review-execution/dashboard" class="ui-btn ui-btn-secondary">Cancel</a>
+          <button type="button" (click)="submitReview()" [disabled]="!recommendation" class="ui-btn ui-btn-primary">
+            Submit Review
+          </button>
+        </div>
+      </section>
+    </div>
+  }
+
+  @if (!loading && !paper) {
+    <div class="ui-card ui-empty">
+      <span class="material-icons error-icon" aria-hidden="true">error_outline</span>
+      <h2 class="empty-title">Failed to load paper details</h2>
+      <p>Please try again or contact support if the problem persists.</p>
+      <a routerLink="/review-execution/dashboard" class="ui-btn ui-btn-secondary">Back to Dashboard</a>
+    </div>
+  }
+</div>

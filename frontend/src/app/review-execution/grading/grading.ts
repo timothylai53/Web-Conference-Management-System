@@ -4,15 +4,11 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 
-import { MatCardModule } from '@angular/material/card';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
-import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { environment } from '../../../environments/environment';
 import { FileDownloadService } from '../../services/file-download.service';
 import { Paper } from '../../paper-submission/paper-submission.service';
 import { serverMessage } from '../../shared/server-message';
+import { statusLabel, statusTone } from '../../shared/status';
 
 interface Assignment {
   assignment_id: number;
@@ -27,12 +23,7 @@ interface Assignment {
   imports: [
     CommonModule,
     FormsModule,
-    RouterModule,
-    MatCardModule,
-    MatInputModule,
-    MatSelectModule,
-    MatButtonModule,
-    MatFormFieldModule
+    RouterModule
   ],
   templateUrl: './grading.html',
   styleUrls: ['./grading.css']
@@ -40,6 +31,9 @@ interface Assignment {
 export class GradingComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+
+  readonly statusLabel = statusLabel;
+  readonly tone = statusTone;
 
   /** Why something on this page didn't work, shown under the header. */
   errorMessage = '';
