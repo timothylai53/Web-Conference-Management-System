@@ -69,6 +69,68 @@ class ReviewerApplicationControllerTest {
         assertThat(bcrypt.matches("secret123", saved.getValue().getPassword_hash())).isTrue();
     }
 
+    // The email column is unique, so a second row for the same email failed with an SQL error
+    @Test
+    void aRejectedApplicantCanApplyAgainOnTheSameApplication() throws Exception {
+        ReviewerApplication rejected = new ReviewerApplication();
+        rejected.setApplication_id(4L);
+        rejected.setEmail("rev@test.com");
+        rejected.setStatus(ReviewerApplication.ApplicationStatus.rejected);
+        rejected.setReviewed_by(1L);
+        rejected.setRejection_reason("Not enough experience");
+        when(userRepository.findByEmail("rev@test.com")).thenReturn(Optional.empty());
+        when(applicationRepository.findByEmail("rev@test.com")).thenReturn(Optional.of(rejected));
+        when(applicationRepository.save(any(ReviewerApplication.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        mvc.perform(post("/api/reviewer-applications/submit")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"rev@test.com\",\"password_hash\":\"secret123\",\"first_name\":\"Rev\",\"expertise_area\":\"HCI\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.application_id").value(4));
+
+        ArgumentCaptor<ReviewerApplication> saved = ArgumentCaptor.forClass(ReviewerApplication.class);
+        verify(applicationRepository).save(saved.capture());
+        ReviewerApplication again = saved.getValue();
+        assertThat(again.getApplication_id()).isEqualTo(4L);
+        assertThat(again.getStatus()).isEqualTo(ReviewerApplication.ApplicationStatus.pending);
+        assertThat(again.getExpertise_area()).isEqualTo("HCI");
+        assertThat(again.getReviewed_by()).isNull();
+        assertThat(again.getRejection_reason()).isNull();
+    }
+
+    // user.email is unique: approving someone who signed up in the meantime failed with an SQL error
+    @Test
+    void approvingAnApplicantWhoAlreadyHasAnAccountSaysSoAndCreatesNothing() throws Exception {
+        ReviewerApplication app = new ReviewerApplication();
+        app.setApplication_id(1L);
+        app.setEmail("rev@test.com");
+        app.setPassword_hash(bcrypt.encode("secret123"));
+        when(applicationRepository.findById(1L)).thenReturn(Optional.of(app));
+        when(userRepository.findByEmail("rev@test.com")).thenReturn(Optional.of(new User()));
+
+        mvc.perform(post("/api/reviewer-applications/approve/1")
+                        .header("Authorization", "Bearer " + tokens.issue(1L, "Admin")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("already has an account")));
+
+        verify(userRepository, never()).save(any());
+        verify(reviewerRepository, never()).save(any());
+    }
+
+    @Test
+    void anUnexpectedErrorDoesNotShowTheDatabaseMessage() throws Exception {
+        when(userRepository.findByEmail("rev@test.com")).thenReturn(Optional.empty());
+        when(applicationRepository.findByEmail("rev@test.com")).thenReturn(Optional.empty());
+        when(applicationRepository.save(any(ReviewerApplication.class)))
+                .thenThrow(new RuntimeException("could not execute statement [insert into reviewer_application ...]"));
+
+        mvc.perform(post("/api/reviewer-applications/submit")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"rev@test.com\",\"password_hash\":\"secret123\"}"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("insert into"))));
+    }
+
     @Test
     void pendingApplicationsNeverIncludePasswords() throws Exception {
         ReviewerApplication app = new ReviewerApplication();
