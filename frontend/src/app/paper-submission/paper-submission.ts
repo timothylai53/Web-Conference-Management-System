@@ -2,7 +2,7 @@ import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { filter, firstValueFrom } from 'rxjs';
+import { filter, firstValueFrom, forkJoin, of } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router } from '@angular/router';
 import { PaperSubmissionService, Paper as PaperAPI, Track, Keyword, Author } from './paper-submission.service';
@@ -74,6 +74,8 @@ export class PaperSubmission implements OnInit {
   currentView: 'dashboard' | 'wizard' | 'detail' = 'dashboard';
   currentStep = 0;
   isAmendment = false; // Track if we're amending a rejected paper
+  /** The co-author rows the amended paper had; the edited list replaces them. */
+  private originalAuthorIds: number[] = [];
   amendingPaperId?: number; // Store the ID of paper being amended
 
   // Table columns for Material table
@@ -245,6 +247,8 @@ export class PaperSubmission implements OnInit {
     this.currentStep = 0;
     this.isAmendment = true;
     this.amendingPaperId = paper.paper_id;
+    // Only this paper's rows, even if its authors fail to load
+    this.originalAuthorIds = [];
 
     // Pre-populate form with existing paper data
     this.paperInfo = {
@@ -263,6 +267,7 @@ export class PaperSubmission implements OnInit {
   loadPaperAuthors(paperId: number) {
     this.paperService.getAuthorsByPaperId(paperId).subscribe({
       next: (authors) => {
+        this.originalAuthorIds = (authors ?? []).map(a => a.author_id).filter((id): id is number => id != null);
         if (authors && authors.length > 0) {
           this.authors = authors.map(a => ({
             first_name: a.first_name,
@@ -473,9 +478,8 @@ export class PaperSubmission implements OnInit {
 
       this.paperService.amendPaper(this.amendingPaperId!, amendedPaper).subscribe({
         next: () => {
-          // Update authors if changed
-          // Note: In a production system, you'd want to delete old authors and create new ones
-          // For simplicity, we'll keep the existing authors
+          // The wizard showed the co-authors for editing, so the edited list replaces the old one
+          this.replaceAuthors(this.amendingPaperId!);
 
           this.currentView = 'dashboard';
           this.loading = false;
@@ -505,8 +509,20 @@ export class PaperSubmission implements OnInit {
   }
 
   /** Stores the co-authors of a new paper and tags it with the chosen keywords. */
-  saveAuthorsAndKeywords(paperId: number) {
-    this.authors.forEach((author) => {
+  /** Removes the paper's old co-author rows, then saves the current list (and any new keywords). */
+  private replaceAuthors(paperId: number) {
+    const authors = [...this.authors];
+    const keywords = [...this.selectedKeywords];
+    const removals = this.originalAuthorIds.map(id => this.paperService.deleteAuthor(id));
+    this.originalAuthorIds = [];
+    (removals.length ? forkJoin(removals) : of([])).subscribe({
+      next: () => this.saveAuthorsAndKeywords(paperId, authors, keywords),
+      error: () => this.errorMessage = "The paper was amended, but its co-authors couldn't be updated. Please try again."
+    });
+  }
+
+  saveAuthorsAndKeywords(paperId: number, authors = this.authors, keywords = this.selectedKeywords) {
+    authors.forEach((author) => {
       const authorData: Author = {
         paper_id: paperId,
         first_name: author.first_name,
@@ -522,7 +538,7 @@ export class PaperSubmission implements OnInit {
     });
 
     // The server hands back the existing keyword when it is already known
-    this.selectedKeywords.forEach(keywordText => {
+    keywords.forEach(keywordText => {
       const keyword: Keyword = { keyword: keywordText };
       this.paperService.createKeyword(keyword).subscribe({
         next: (k) => {

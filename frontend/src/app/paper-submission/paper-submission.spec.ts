@@ -255,6 +255,25 @@ describe('PaperSubmission', () => {
       expect(alert).not.toHaveBeenCalled();
     });
 
+    // The amend wizard showed the co-authors for editing, then threw the changes away
+    it('saves the co-authors edited while amending in place of the old ones', async () => {
+      component.showAmendWizard({ paper_id: 3, title: 'Robots', abstractText: 'About robots', track_id: 1, conference_id: 1, status: 'rejected' });
+      httpMock.expectOne(`${api}/author/paper/3`).flush([
+        { author_id: 40, paper_id: 3, first_name: 'Ada', last_name: 'Lovelace', email: 'ada@uni.edu', is_corresponding_author: true, author_order: 1 }
+      ]);
+      component.authors[0].last_name = 'King';
+      component.authors.push({ first_name: 'Alan', last_name: 'Turing', email: 'alan@uni.edu', affiliation: '', is_corresponding_author: false, author_order: 2 });
+      component.selectedKeywords = [];
+
+      await component.submitPaper();
+      httpMock.expectOne(r => r.method === 'POST' && r.url === `${api}/papers/3/amend`).flush({ paper_id: 3 });
+      httpMock.match(r => r.method === 'GET').forEach(req => req.flush([]));
+
+      httpMock.expectOne(r => r.method === 'DELETE' && r.url === `${api}/author/40`).flush(null);
+      const posts = httpMock.match(r => r.method === 'POST' && r.url === `${api}/author`);
+      expect(posts.map(p => [p.request.body.paper_id, p.request.body.last_name])).toEqual([[3, 'King'], [3, 'Turing']]);
+    });
+
     it('lets an amendment keep the file it already has', async () => {
       component.isAmendment = true;
       component.amendingPaperId = 3;
