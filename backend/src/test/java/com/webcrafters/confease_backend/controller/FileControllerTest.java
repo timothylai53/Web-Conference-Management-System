@@ -8,6 +8,7 @@ import com.webcrafters.confease_backend.model.Reviewer;
 import com.webcrafters.confease_backend.repository.*;
 import com.webcrafters.confease_backend.security.Ownership;
 import com.webcrafters.confease_backend.security.TokenService;
+import com.webcrafters.confease_backend.service.UploadedFiles;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(FileController.class)
-@Import({TokenService.class, Ownership.class})
+@Import({TokenService.class, Ownership.class, UploadedFiles.class})
 class FileControllerTest {
 
     private static final Path UPLOADS;
@@ -152,6 +153,45 @@ class FileControllerTest {
         mvc.perform(delete("/api/files/paper.pdf").header("Authorization", as(OWNER, "Author")))
                 .andExpect(status().isOk());
         assertThat(UPLOADS.resolve("paper.pdf")).doesNotExist();
+    }
+
+    private String upload(long userId) throws Exception {
+        MockMultipartFile pdf = new MockMultipartFile("file", "robots.pdf", "application/pdf", PDF);
+        String body = mvc.perform(multipart("/api/files/upload").file(pdf).header("Authorization", as(userId, "Author")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return com.jayway.jsonpath.JsonPath.read(body, "$.filename");
+    }
+
+    // The page uploads the file first; when the paper is then refused, nothing names the file
+    @Test
+    void anUploaderCanTakeBackTheirLatestUpload() throws Exception {
+        String stored = upload(OWNER);
+
+        mvc.perform(delete("/api/files/upload/" + stored).header("Authorization", as(OTHER, "Author")))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/files/upload/orphan.pdf").header("Authorization", as(OWNER, "Author")))
+                .andExpect(status().isForbidden());
+        assertThat(UPLOADS.resolve(stored)).exists();
+        assertThat(UPLOADS.resolve("orphan.pdf")).exists();
+
+        mvc.perform(delete("/api/files/upload/" + stored).header("Authorization", as(OWNER, "Author")))
+                .andExpect(status().isNoContent());
+        assertThat(UPLOADS.resolve(stored)).doesNotExist();
+    }
+
+    // The paper can be saved although its response never reached the page
+    @Test
+    void takingBackAnUploadKeepsAFileAPaperNames() throws Exception {
+        String stored = upload(OWNER);
+        Paper saved = new Paper();
+        saved.setSubmitted_by(OWNER);
+        saved.setSubmission_file(stored);
+        when(paperRepository.findBySubmissionFile(stored)).thenReturn(List.of(saved));
+
+        mvc.perform(delete("/api/files/upload/" + stored).header("Authorization", as(OWNER, "Author")))
+                .andExpect(status().isNoContent());
+        assertThat(UPLOADS.resolve(stored)).exists();
     }
 
     @Test

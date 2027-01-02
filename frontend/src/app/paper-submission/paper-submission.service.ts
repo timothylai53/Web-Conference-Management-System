@@ -121,6 +121,11 @@ export class PaperSubmissionService {
     return this.http.post<{ filename: string; originalFilename?: string }>(`${this.baseUrl}/files/upload`, formData);
   }
 
+  /** Deletes the caller's latest upload, unless a paper or payment names it by now. */
+  takeBackUpload(filename: string): Observable<unknown> {
+    return this.http.delete(`${this.baseUrl}/files/upload/${encodeURIComponent(filename)}`);
+  }
+
   // Author APIs
   getAllAuthors(): Observable<Author[]> {
     return this.http.get<Author[]>(`${this.baseUrl}/author`);

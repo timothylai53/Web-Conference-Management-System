@@ -6,6 +6,7 @@ import com.webcrafters.confease_backend.repository.PaperRepository;
 import com.webcrafters.confease_backend.repository.PaymentRepository;
 import com.webcrafters.confease_backend.security.AuthUser;
 import com.webcrafters.confease_backend.security.Ownership;
+import com.webcrafters.confease_backend.service.UploadedFiles;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -27,6 +28,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 @RestController
@@ -42,15 +44,20 @@ public class FileController {
     private final PaperRepository paperRepository;
     private final PaymentRepository paymentRepository;
     private final Ownership ownership;
+    private final UploadedFiles uploadedFiles;
+    // Each user's latest upload, which they may take back if what it was for is refused
+    private final Map<Long, String> latestUploads = new ConcurrentHashMap<>();
 
     public FileController(@Value("${app.upload-dir:uploads}") String uploadDir,
                           PaperRepository paperRepository,
                           PaymentRepository paymentRepository,
-                          Ownership ownership) {
+                          Ownership ownership,
+                          UploadedFiles uploadedFiles) {
         this.uploadDir = Paths.get(uploadDir);
         this.paperRepository = paperRepository;
         this.paymentRepository = paymentRepository;
         this.ownership = ownership;
+        this.uploadedFiles = uploadedFiles;
         try {
             // Create uploads directory if it doesn't exist
             Files.createDirectories(this.uploadDir);
@@ -64,7 +71,7 @@ public class FileController {
      * The type is read from the file's first bytes, not from its name.
      */
     @PostMapping("/upload")
-    public ResponseEntity<Map<String, String>> uploadFile(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<Map<String, String>> uploadFile(@RequestParam("file") MultipartFile file, AuthUser currentUser) {
         Map<String, String> response = new HashMap<>();
 
         if (file.isEmpty()) {
@@ -83,6 +90,7 @@ public class FileController {
             // Save file to uploads directory
             Path filePath = uploadDir.resolve(uniqueFilename);
             Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
+            latestUploads.put(currentUser.userId(), uniqueFilename);
 
             // Return the filename (to be saved in database)
             response.put("filename", uniqueFilename);
@@ -95,6 +103,17 @@ public class FileController {
             response.put("error", "Failed to upload file: " + e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
         }
+    }
+
+    /**
+     * Take back your latest upload when the paper or payment it was for is refused. A file that a
+     * paper or payment names stays: the paper may have been saved although its response was lost.
+     */
+    @DeleteMapping("/upload/{filename}")
+    public ResponseEntity<Void> takeBackUpload(@PathVariable String filename, AuthUser currentUser) {
+        Ownership.require(latestUploads.remove(currentUser.userId(), filename));
+        uploadedFiles.deleteIfUnused(filename);
+        return ResponseEntity.noContent().build();
     }
 
     /**

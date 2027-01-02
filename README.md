@@ -488,6 +488,7 @@ A room that sessions or schedule entries still use can't be deleted: the API ans
 | Upload File    | POST       | /files/upload   | http://localhost:8080/api/files/upload | Upload a PDF, PNG or JPEG (checked by content); returns the stored file name |
 | Serve File     | GET        | /files/{filename}| http://localhost:8080/api/files/{filename} | Download a file: paper files for the owner, Chair and assigned reviewers; receipts for the registration owner and Chair; anything else Admin only |
 | Delete File    | DELETE     | /files/{filename}| http://localhost:8080/api/files/{filename} | Delete a file (owner of the paper or registration it belongs to, or Admin) |
+| Take Back Upload | DELETE   | /files/upload/{filename} | http://localhost:8080/api/files/upload/{filename} | Delete your latest upload when the paper it was for is refused (the paper page does this); a file a paper or payment names by then stays |
 
 #### 15. Keywords
 
