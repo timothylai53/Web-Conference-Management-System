@@ -1,29 +1,69 @@
-/* Global styles for ScholarSync Conference Management System */
+/* Global styles for ScholarSync Conference Management System.
+   The look (Style A) is defined here once: tokens first, then the shared ui- pieces.
+   Pages use these and keep only their own layout in their stylesheet.
+   Design: docs/superpowers/specs/2027-01-02-style-a-redesign-design.md */
 
-/* Reset and base styles */
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-html, body {
-  height: 100%;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 
-    Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-body {
-  margin: 0;
-  background: linear-gradient(135deg, #0a1628 0%, #1a2332 100%);
-  color: rgba(255, 255, 255, 0.9);
-  line-height: 1.6;
-}
-
-/* CSS Variables for consistent theming */
+/* ---------- Tokens ---------- */
 :root {
+  /* Colours */
+  --color-navy: #1c1e54;
+  --color-ink: #0d253d;
+  --color-ink-2: #273951;
+  --color-muted: #64748d;
+  --color-canvas: #ffffff;
+  --color-canvas-soft: #f6f9fc;
+  --color-hairline: #e3e8ee;
+  --color-input-border: #7b8ca3;
+  --color-primary: #533afd;
+  --color-primary-hover: #4434d4;
+  --color-primary-press: #2e2b8c;
+  --color-primary-soft: #b9b9f9;
+  --color-on-dark: #ffffff;
+  --color-on-dark-muted: rgba(255, 255, 255, 0.75);
+  --color-on-dark-hover: rgba(255, 255, 255, 0.12);
+  --color-danger-solid: #c0183d;
+  --color-danger-solid-hover: #9e1432;
+  --color-backdrop: rgba(13, 37, 61, 0.45);
+  --color-focus-glow: rgba(83, 58, 253, 0.2);
+
+  /* Status tones: tint background, dark text, border for messages */
+  --tone-success-bg: #d7f5e3;
+  --tone-success-fg: #0b5d33;
+  --tone-success-border: #10b981;
+  --tone-warning-bg: #fcefd6;
+  --tone-warning-fg: #7a4d0b;
+  --tone-warning-border: #f59e0b;
+  --tone-danger-bg: #fde2ea;
+  --tone-danger-fg: #9b1747;
+  --tone-danger-border: #ef4444;
+  --tone-info-bg: #ebe9ff;
+  --tone-info-fg: #3a2bb8;
+  --tone-info-border: #533afd;
+  --tone-neutral-bg: #eef2f6;
+  --tone-neutral-fg: #3c4f66;
+  --tone-neutral-border: #a8b5c4;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 64px;
+
+  /* Corners and depth */
+  --radius-input: 6px;
+  --radius-card: 12px;
+  --radius-dialog: 16px;
+  --radius-pill: 9999px;
+  --shadow-card: 0 1px 3px rgba(0, 55, 112, 0.08);
+  --shadow-float: 0 8px 24px rgba(0, 55, 112, 0.08), 0 2px 6px rgba(0, 55, 112, 0.04);
+
+  /* Type */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+  /* Older names, still read by pages that haven't moved to the tokens above yet */
   --primary-navy: rgb(10, 22, 40);
   --secondary-navy: rgb(26, 35, 50);
   --accent-purple: rgb(139, 92, 246);
@@ -39,43 +79,431 @@ body {
   --error-red: #ef4444;
 }
 
-/* Smooth scrolling */
+/* ---------- Base ---------- */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
 html {
   scroll-behavior: smooth;
 }
 
-/* Links */
+body {
+  background: var(--color-canvas-soft);
+  color: var(--color-ink);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
 a {
-  color: var(--accent-blue);
+  color: var(--color-primary);
   text-decoration: none;
-  transition: color 0.3s ease;
+  transition: color 0.15s ease;
 }
 
 a:hover {
-  color: var(--accent-purple);
+  color: var(--color-primary-hover);
 }
 
-/* Buttons base styles */
 button {
   cursor: pointer;
   font-family: inherit;
   border: none;
-  outline: none;
-  transition: all 0.3s ease;
+  transition: all 0.15s ease;
 }
 
-/* Form elements */
 input, textarea, select {
   font-family: inherit;
   font-size: inherit;
 }
 
-/* Material Design overrides for dark theme */
+/* Every control shows where the keyboard is */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 .mat-mdc-form-field {
   width: 100%;
 }
 
-/* Utility classes */
+/* ---------- Page layout ---------- */
+.ui-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5);
+}
+
+.ui-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.ui-page-title {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 300;
+  line-height: 1.1;
+  letter-spacing: -0.64px;
+  color: var(--color-ink);
+}
+
+.ui-page-subtitle {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+}
+
+.ui-section {
+  margin-bottom: var(--space-6);
+}
+
+.ui-section-title {
+  margin: 0 0 var(--space-4);
+  font-size: 22px;
+  font-weight: 300;
+  line-height: 1.2;
+  letter-spacing: -0.22px;
+  color: var(--color-ink);
+}
+
+@media (max-width: 640px) {
+  .ui-page {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .ui-page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ui-page-title {
+    font-size: 26px;
+  }
+}
+
+/* ---------- Cards ---------- */
+.ui-card {
+  background: var(--color-canvas);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-5);
+}
+
+.ui-card-title {
+  margin: 0 0 var(--space-3);
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--color-ink);
+}
+
+/* ---------- Tables ---------- */
+.ui-table-wrap {
+  overflow-x: auto;
+  background: var(--color-canvas);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.ui-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.ui-table th {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-canvas-soft);
+  border-bottom: 1px solid var(--color-hairline);
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ui-table td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-hairline);
+  color: var(--color-ink);
+  vertical-align: middle;
+}
+
+.ui-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ui-table tbody tr:hover td {
+  background: var(--color-canvas-soft);
+}
+
+.ui-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-empty {
+  padding: var(--space-6) var(--space-4);
+  color: var(--color-muted);
+  text-align: center;
+}
+
+/* ---------- Buttons ---------- */
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-input);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.ui-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ui-btn .material-icons {
+  font-size: 18px;
+}
+
+.ui-btn-primary {
+  background: var(--color-primary);
+  color: var(--color-on-dark);
+}
+
+.ui-btn-primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  color: var(--color-on-dark);
+}
+
+.ui-btn-primary:active:not(:disabled) {
+  background: var(--color-primary-press);
+}
+
+.ui-btn-secondary {
+  background: var(--color-canvas);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.ui-btn-secondary:hover:not(:disabled) {
+  background: var(--tone-info-bg);
+  color: var(--color-primary-hover);
+}
+
+.ui-btn-danger {
+  background: var(--color-danger-solid);
+  color: var(--color-on-dark);
+}
+
+.ui-btn-danger:hover:not(:disabled) {
+  background: var(--color-danger-solid-hover);
+  color: var(--color-on-dark);
+}
+
+.ui-btn-ghost {
+  background: transparent;
+  color: var(--color-primary);
+}
+
+.ui-btn-ghost:hover:not(:disabled) {
+  background: var(--tone-info-bg);
+  color: var(--color-primary-hover);
+}
+
+.ui-btn-sm {
+  min-height: 32px;
+  padding: 6px var(--space-3);
+  font-size: 13px;
+}
+
+.ui-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-input);
+  background: var(--color-canvas);
+  color: var(--color-ink-2);
+  cursor: pointer;
+}
+
+.ui-icon-btn:hover:not(:disabled) {
+  background: var(--color-canvas-soft);
+  color: var(--color-primary);
+}
+
+.ui-icon-btn .material-icons {
+  font-size: 20px;
+}
+
+/* ---------- Status badges ---------- */
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--tone-neutral-bg);
+  color: var(--tone-neutral-fg);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.ui-badge-success { background: var(--tone-success-bg); color: var(--tone-success-fg); }
+.ui-badge-warning { background: var(--tone-warning-bg); color: var(--tone-warning-fg); }
+.ui-badge-danger { background: var(--tone-danger-bg); color: var(--tone-danger-fg); }
+.ui-badge-info { background: var(--tone-info-bg); color: var(--tone-info-fg); }
+.ui-badge-neutral { background: var(--tone-neutral-bg); color: var(--tone-neutral-fg); }
+
+/* ---------- Form fields ---------- */
+.ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: var(--space-4);
+}
+
+.ui-label {
+  color: var(--color-ink-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ui-input {
+  width: 100%;
+  min-height: 38px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-input);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-size: 15px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ui-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-focus-glow);
+}
+
+.ui-input:disabled {
+  background: var(--color-canvas-soft);
+  color: var(--color-muted);
+}
+
+textarea.ui-input {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.ui-help {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.ui-field-error {
+  color: var(--tone-danger-fg);
+  font-size: 13px;
+}
+
+/* ---------- Stat cards ---------- */
+.ui-stat {
+  background: var(--color-canvas);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-5);
+}
+
+.ui-stat-label {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.ui-stat-value {
+  margin-top: var(--space-2);
+  color: var(--color-ink);
+  font-size: 32px;
+  font-weight: 300;
+  line-height: 1.1;
+  letter-spacing: -0.64px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Dialogs ---------- */
+.ui-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: var(--color-backdrop);
+}
+
+.ui-dialog {
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100vh - 2 * var(--space-4));
+  overflow-y: auto;
+  padding: var(--space-5);
+  border-radius: var(--radius-dialog);
+  background: var(--color-canvas);
+  box-shadow: var(--shadow-float);
+}
+
+/* ---------- Messages ---------- */
+/* Why the server refused an action (shown with role="alert") */
+.form-error {
+  margin: 0 0 var(--space-4);
+  padding: 10px 14px;
+  border: 1px solid var(--tone-danger-border);
+  border-radius: var(--radius-input);
+  background: var(--tone-danger-bg);
+  color: var(--tone-danger-fg);
+}
+
+/* What an action did (shown with role="status") */
+.form-success {
+  margin: 0 0 var(--space-4);
+  padding: 10px 14px;
+  border: 1px solid var(--tone-success-border);
+  border-radius: var(--radius-input);
+  background: var(--tone-success-bg);
+  color: var(--tone-success-fg);
+}
+
+/* ---------- Small utilities (older pages use these) ---------- */
 .container {
   max-width: 1200px;
   margin: 0 auto;
@@ -95,27 +523,3 @@ input, textarea, select {
 .mb-2 { margin-bottom: 1rem; }
 .mb-3 { margin-bottom: 1.5rem; }
 .mb-4 { margin-bottom: 2rem; }
-
-/* Why the server refused an action (shown with role="alert") */
-.form-error {
-  margin: 0 0 16px;
-  padding: 10px 14px;
-  border: 1px solid var(--error-red);
-  border-radius: 8px;
-  color: #b91c1c;
-  background: #fef2f2;
-}
-
-/* What an action did (shown with role="status") */
-.form-success {
-  margin: 0 0 16px;
-  padding: 10px 14px;
-  border: 1px solid var(--success-green);
-  border-radius: 8px;
-  color: #047857;
-  background: #ecfdf5;
-}
-
-/* Angular Material theme imports would go here if using prebuilt themes */
-/* @import '@angular/material/prebuilt-themes/indigo-pink.css'; */
-
