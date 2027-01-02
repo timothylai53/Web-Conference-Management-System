@@ -208,6 +208,7 @@ describe('PaperSubmission', () => {
       httpMock.expectOne(`${api}/files/upload`).flush({ filename: 'stored.pdf' });
       await done;
       httpMock.expectOne(r => r.method === 'POST' && r.url === `${api}/papers`).flush({ paper_id: 7 });
+      httpMock.expectNone(r => r.method === 'DELETE');
       httpMock.match(() => true);
       fixture.detectChanges();
 
@@ -222,6 +223,7 @@ describe('PaperSubmission', () => {
         .flush({ message: 'Only PDF, PNG or JPEG files can be uploaded' }, { status: 400, statusText: 'Bad Request' });
       await done;
       expect(component.errorMessage).toBe('Only PDF, PNG or JPEG files can be uploaded');
+      httpMock.expectNone(r => r.method === 'DELETE');
 
       done = component.submitPaper();
       httpMock.expectOne(`${api}/files/upload`).flush({ filename: 'stored.pdf' });
@@ -234,6 +236,44 @@ describe('PaperSubmission', () => {
       expect(alert).not.toHaveBeenCalled();
     });
 
+    // The file goes up first; once the paper is refused nothing names it, so it sat in the upload folder for good
+    it('takes back the file it uploaded when the new paper is refused', async () => {
+      withFile();
+      const done = component.submitPaper();
+      httpMock.expectOne(`${api}/files/upload`).flush({ filename: 'stored.pdf' });
+      await done;
+      httpMock.expectOne(r => r.method === 'POST' && r.url === `${api}/papers`)
+        .flush({ message: 'Submissions for this conference have closed' }, { status: 409, statusText: 'Conflict' });
+
+      httpMock.expectOne(r => r.method === 'DELETE' && r.url === `${api}/files/upload/stored.pdf`).flush({});
+      expect(component.errorMessage).toBe('Submissions for this conference have closed');
+    });
+
+    it("takes back the file it uploaded when the paper doesn't reach the server", async () => {
+      withFile();
+      const done = component.submitPaper();
+      httpMock.expectOne(`${api}/files/upload`).flush({ filename: 'stored.pdf' });
+      await done;
+      httpMock.expectOne(r => r.method === 'POST' && r.url === `${api}/papers`).error(new ProgressEvent('error'));
+
+      httpMock.expectOne(r => r.method === 'DELETE' && r.url === `${api}/files/upload/stored.pdf`).flush({});
+      expect(component.errorMessage).not.toBe('');
+    });
+
+    it('takes back the new file it uploaded when the amendment is refused', async () => {
+      component.isAmendment = true;
+      component.amendingPaperId = 3;
+      withFile();
+      const done = component.submitPaper();
+      httpMock.expectOne(`${api}/files/upload`).flush({ filename: 'amended.pdf' });
+      await done;
+      httpMock.expectOne(r => r.method === 'POST' && r.url === `${api}/papers/3/amend`)
+        .flush({ message: 'Only a rejected paper can be amended' }, { status: 400, statusText: 'Bad Request' });
+
+      httpMock.expectOne(r => r.method === 'DELETE' && r.url === `${api}/files/upload/amended.pdf`).flush({});
+      expect(component.errorMessage).toBe('Only a rejected paper can be amended');
+    });
+
     it('says on the page whether an amendment was sent', async () => {
       component.isAmendment = true;
       component.amendingPaperId = 3;
@@ -242,6 +282,7 @@ describe('PaperSubmission', () => {
       httpMock.expectOne(r => r.method === 'POST' && r.url === `${api}/papers/3/amend`)
         .flush({ message: 'Only a rejected paper can be amended' }, { status: 409, statusText: 'Conflict' });
       expect(component.errorMessage).toBe('Only a rejected paper can be amended');
+      httpMock.expectNone(r => r.method === 'DELETE');
 
       component.paperInfo = { title: 'Robots', abstractText: 'About robots', track_id: 1, conference_id: 1 };
       component.isAmendment = true;

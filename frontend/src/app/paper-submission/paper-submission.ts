@@ -449,6 +449,7 @@ export class PaperSubmission implements OnInit {
           this.loadPapers();
         },
         error: (error: HttpErrorResponse) => {
+          this.discardUpload(uploadedFilename);
           this.errorMessage = serverMessage(error, 'Failed to submit paper. Please try again.');
           this.loading = false;
         }
@@ -488,6 +489,7 @@ export class PaperSubmission implements OnInit {
           this.loadPapers();
         },
         error: (error: HttpErrorResponse) => {
+          this.discardUpload(uploadedFilename);
           this.errorMessage = serverMessage(error, 'Failed to amend paper. Please try again.');
           this.loading = false;
         }
@@ -496,6 +498,14 @@ export class PaperSubmission implements OnInit {
       this.errorMessage = this.uploadFailure(error, 'An error occurred during amendment submission.');
       this.loading = false;
     }
+  }
+
+  /** The paper it was uploaded for didn't go through, so nothing would ever name the file. */
+  private discardUpload(filename: string) {
+    if (!filename) return;
+    this.paperService.takeBackUpload(filename).subscribe({
+      error: (e) => console.error('Could not remove the unused upload:', e)
+    });
   }
 
   /** The server's reason when the file upload was refused (e.g. not a real PDF). */
