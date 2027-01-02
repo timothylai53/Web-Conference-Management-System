@@ -1,18 +1,16 @@
 <div class="auth-viewport">
-  <div class="toast-notification" [class.active]="showError">
-    <div class="toast-body">
-      <i class="bi bi-exclamation-circle-fill"></i>
-      <span>{{ errorMessage }}</span>
-    </div>
-  </div>
-
   <div class="auth-card-container">
     <header class="brand-header">
+      <span class="material-icons brand-mark" aria-hidden="true">school</span>
       <h1 class="brand-logo">ScholarSync</h1>
       <p class="brand-tagline">Professional Conference Management System</p>
     </header>
 
-    <div class="auth-card-surface">
+    <div class="ui-card auth-card">
+
+      @if (showError) {
+        <p class="form-error" role="alert">{{ errorMessage }}</p>
+      }
 
       @if (!isRegister) {
         <div class="view-animate">
@@ -21,94 +19,84 @@
             <p class="form-success" role="status">{{ successMessage }}</p>
           }
           <form (ngSubmit)="onLogin()">
-            <div class="input-block">
-              <label for="auth-email">Email Address</label>
+            <div class="ui-field">
+              <label class="ui-label" for="auth-email">Email Address</label>
               <div class="input-control">
-                <input id="auth-email" type="email" name="email" [(ngModel)]="loginObj.email" placeholder="name@example.com" required>
-                <i class="bi bi-envelope icon-start"></i>
+                <span class="material-icons icon-start" aria-hidden="true">mail</span>
+                <input id="auth-email" class="ui-input" type="email" name="email" [(ngModel)]="loginObj.email" placeholder="name@example.com" autocomplete="email" required>
               </div>
             </div>
-            <div class="input-block">
-              <label for="auth-password">Password</label>
+            <div class="ui-field">
+              <label class="ui-label" for="auth-password">Password</label>
               <div class="input-control">
-                <input id="auth-password" type="password" name="password" [(ngModel)]="loginObj.password" placeholder="Enter your password" required>
-                <i class="bi bi-shield-lock icon-start"></i>
+                <span class="material-icons icon-start" aria-hidden="true">lock</span>
+                <input id="auth-password" class="ui-input" type="password" name="password" [(ngModel)]="loginObj.password" placeholder="Enter your password" autocomplete="current-password" required>
               </div>
             </div>
-            <button type="submit" class="btn-primary-lg">Sign In</button>
+            <button type="submit" class="ui-btn ui-btn-primary btn-block">Sign In</button>
           </form>
           <div class="auth-switch">
             <span>New to ScholarSync?</span>
-            <button type="button" (click)="isRegister = true">Create an account</button>
+            <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="isRegister = true; showError = false">Create an account</button>
           </div>
         </div>
       }
 
       @if (isRegister) {
         <div class="view-animate">
-          <div class="text-center mb-4">
-            <h2 class="form-title mb-1">Create Account</h2>
-            <p class="text-muted small">Join us to manage your conferences</p>
-          </div>
+          <h2 class="form-title">Create Account</h2>
+          <p class="form-subtitle">Join us to manage your conferences</p>
           <form (ngSubmit)="onRegister()">
-            <div class="row mb-3">
-              <div class="col-md-6">
-                <div class="reg-input-block">
-                  <label for="auth-fName" class="small-label">First Name</label>
-                  <div class="input-control">
-                    <input id="auth-fName" type="text" name="fName" [(ngModel)]="registerObj.firstName" placeholder="John" required>
-                    <i class="bi bi-person icon-start"></i>
-                  </div>
+            <div class="field-row">
+              <div class="ui-field">
+                <label class="ui-label" for="auth-fName">First Name</label>
+                <div class="input-control">
+                  <span class="material-icons icon-start" aria-hidden="true">person</span>
+                  <input id="auth-fName" class="ui-input" type="text" name="fName" [(ngModel)]="registerObj.firstName" placeholder="John" autocomplete="given-name" required>
                 </div>
               </div>
-              <div class="col-md-6">
-                <div class="reg-input-block">
-                  <label for="auth-lName" class="small-label">Last Name</label>
-                  <div class="input-control">
-                    <input id="auth-lName" type="text" name="lName" [(ngModel)]="registerObj.lastName" placeholder="Doe" required>
-                    <i class="bi bi-person icon-start"></i>
-                  </div>
+              <div class="ui-field">
+                <label class="ui-label" for="auth-lName">Last Name</label>
+                <div class="input-control">
+                  <span class="material-icons icon-start" aria-hidden="true">person</span>
+                  <input id="auth-lName" class="ui-input" type="text" name="lName" [(ngModel)]="registerObj.lastName" placeholder="Doe" autocomplete="family-name" required>
                 </div>
               </div>
             </div>
-            <div class="reg-input-block mb-3">
-              <label for="auth-regEmail" class="small-label">Email Address</label>
+            <div class="ui-field">
+              <label class="ui-label" for="auth-regEmail">Email Address</label>
               <div class="input-control">
-                <input id="auth-regEmail" type="email" name="regEmail" [(ngModel)]="registerObj.email" placeholder="john.doe@example.com" required>
-                <i class="bi bi-envelope icon-start"></i>
+                <span class="material-icons icon-start" aria-hidden="true">mail</span>
+                <input id="auth-regEmail" class="ui-input" type="email" name="regEmail" [(ngModel)]="registerObj.email" placeholder="john.doe@example.com" autocomplete="email" required>
               </div>
             </div>
-            <div class="reg-input-block mb-3">
-              <label for="auth-regPass" class="small-label">Password</label>
+            <div class="ui-field">
+              <label class="ui-label" for="auth-regPass">Password</label>
               <div class="input-control">
-                <input id="auth-regPass" type="password" name="regPass" [(ngModel)]="registerObj.password" placeholder="Min. 8 characters" required>
-                <i class="bi bi-shield-lock icon-start"></i>
+                <span class="material-icons icon-start" aria-hidden="true">lock</span>
+                <input id="auth-regPass" class="ui-input" type="password" name="regPass" [(ngModel)]="registerObj.password" placeholder="Min. 8 characters" autocomplete="new-password" required>
               </div>
             </div>
-            <div class="row mb-4">
-              <div class="col-md-6">
-                <div class="reg-input-block">
-                  <label for="auth-aff" class="small-label">Affiliation</label>
-                  <div class="input-control">
-                    <input id="auth-aff" type="text" name="aff" [(ngModel)]="registerObj.affiliation" placeholder="University/Org">
-                    <i class="bi bi-building icon-start"></i>
-                  </div>
+            <div class="field-row">
+              <div class="ui-field">
+                <label class="ui-label" for="auth-aff">Affiliation</label>
+                <div class="input-control">
+                  <span class="material-icons icon-start" aria-hidden="true">apartment</span>
+                  <input id="auth-aff" class="ui-input" type="text" name="aff" [(ngModel)]="registerObj.affiliation" placeholder="University/Org" autocomplete="organization">
                 </div>
               </div>
-              <div class="col-md-6">
-                <div class="reg-input-block">
-                  <label for="auth-cnt" class="small-label">Country</label>
-                  <div class="input-control">
-                    <input id="auth-cnt" type="text" name="cnt" [(ngModel)]="registerObj.country" placeholder="Malaysia">
-                    <i class="bi bi-globe-asia-australia icon-start"></i>
-                  </div>
+              <div class="ui-field">
+                <label class="ui-label" for="auth-cnt">Country</label>
+                <div class="input-control">
+                  <span class="material-icons icon-start" aria-hidden="true">public</span>
+                  <input id="auth-cnt" class="ui-input" type="text" name="cnt" [(ngModel)]="registerObj.country" placeholder="Malaysia" autocomplete="country-name">
                 </div>
               </div>
             </div>
-            <button type="submit" class="btn-primary-lg">Create Account</button>
+            <button type="submit" class="ui-btn ui-btn-primary btn-block">Create Account</button>
             <div class="auth-switch">
               <span>Already have an account?</span>
-              <button type="button" (click)="isRegister = false">Sign In</button>
+              <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm" (click)="isRegister = false; showError = false">Sign In</button>
             </div>
           </form>
         </div>

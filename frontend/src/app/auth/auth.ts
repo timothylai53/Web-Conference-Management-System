@@ -147,13 +147,9 @@ export class AuthComponent {
   }
 
   // ================= ERROR HANDLER =================
+  /** Shows the message in the card until the next try (it used to vanish after 4 s). */
   private triggerError(): void {
     this.showError = true;
     this.cd.detectChanges();
-
-    setTimeout(() => {
-      this.showError = false;
-      this.cd.detectChanges();
-    }, 4000);
   }
 }

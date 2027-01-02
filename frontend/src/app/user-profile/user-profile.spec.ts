@@ -68,6 +68,20 @@ describe('UserProfileComponent', () => {
     expect(TestBed.inject(AuthService).getCurrentUser()?.role).toBe('Reviewer');
   });
 
+  it('says on the page that the profile was saved, and keeps saying it', () => {
+    vi.useFakeTimers();
+    try {
+      saveFirstName('New').flush({ ...loggedInUser, first_name: 'New' });
+      vi.advanceTimersByTime(10000);
+      fixture.detectChanges();
+
+      expect((fixture.nativeElement as HTMLElement).querySelector('[role="status"]')?.textContent)
+        .toContain('Your scholar profile is now up to date.');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("shows the server's reason on the page when saving fails", () => {
     const alert = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
     saveFirstName('New').flush({ message: 'Only the owner can change this profile' }, { status: 403, statusText: 'Forbidden' });

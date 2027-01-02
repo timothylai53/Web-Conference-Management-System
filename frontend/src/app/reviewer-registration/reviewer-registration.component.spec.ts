@@ -69,4 +69,19 @@ describe('ReviewerRegistrationComponent', () => {
     expect(component.errorMessage).toBe('An application with this email already exists');
     expect(component.isSubmitting).toBe(false);
   });
+
+  it('keeps the reason on the page as an alert until the next try', () => {
+    vi.useFakeTimers();
+    try {
+      component.onSubmit();
+      httpMock.expectOne(submitUrl).flush({ message: 'An application with this email already exists' }, { status: 409, statusText: 'Conflict' });
+      vi.advanceTimersByTime(10000);
+      fixture.detectChanges();
+
+      const page = fixture.nativeElement as HTMLElement;
+      expect(page.querySelector('[role="alert"]')?.textContent).toContain('An application with this email already exists');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

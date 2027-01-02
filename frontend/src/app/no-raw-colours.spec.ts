@@ -14,6 +14,10 @@ import tracksCss from './tracks/tracks.css' with { loader: 'text' };
 import reviewSetupCss from './review-setup/review-setup.component.css' with { loader: 'text' };
 import scheduleCss from './scheduling-program/schedule-view/schedule-view.component.css' with { loader: 'text' };
 import adminDashboardCss from './admin-dashboard/admin-dashboard.css' with { loader: 'text' };
+import landingCss from './landing/landing.component.css' with { loader: 'text' };
+import authCss from './auth/auth.css' with { loader: 'text' };
+import reviewerRegistrationCss from './reviewer-registration/reviewer-registration.component.css' with { loader: 'text' };
+import userProfileCss from './user-profile/user-profile.css' with { loader: 'text' };
 
 const CONVERTED: { name: string; css: string }[] = [
   { name: 'app/app.css', css: appCss },
@@ -30,6 +34,10 @@ const CONVERTED: { name: string; css: string }[] = [
   { name: 'review-setup', css: reviewSetupCss },
   { name: 'scheduling', css: scheduleCss },
   { name: 'admin-dashboard', css: adminDashboardCss },
+  { name: 'landing', css: landingCss },
+  { name: 'auth', css: authCss },
+  { name: 'reviewer-registration', css: reviewerRegistrationCss },
+  { name: 'user-profile', css: userProfileCss },
 ];
 
 const RAW = [
