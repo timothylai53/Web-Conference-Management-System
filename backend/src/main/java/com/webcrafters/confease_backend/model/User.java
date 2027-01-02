@@ -8,6 +8,8 @@ import java.sql.Timestamp;
 @Table(name = "`user`")
 public class User {
 
+    // Never read from a request body, so save() can't overwrite an existing row
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long user_id;

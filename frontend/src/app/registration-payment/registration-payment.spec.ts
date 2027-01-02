@@ -94,6 +94,47 @@ describe('RegistrationPaymentComponent', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Diet: Halal');
   });
 
+  // The hint read conference.date, which the API doesn't send, so it was always blank
+  it('shows when the chosen conference starts', () => {
+    httpMock.expectOne(`${environment.apiUrl}/conferences`).flush([
+      { conference_id: 1, title: 'Smart Computing', start_date: '2027-03-10' }
+    ]);
+    httpMock.match(() => true).forEach(req => req.flush([]));
+
+    component.selectedConferenceId = '1';
+    fixture.detectChanges();
+
+    expect(component.getSelectedConferenceDate()).toBe('Starts Mar 10, 2027');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Starts Mar 10, 2027');
+  });
+
+  // The server turns these away, so offering them only led to an error after filling in the form
+  it('offers only conferences the user can still register for', () => {
+    const day = (offset: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    httpMock.expectOne(`${environment.apiUrl}/conferences`).flush([
+      { conference_id: 1, title: 'Open' },
+      { conference_id: 2, title: 'Finished', status: 'completed' },
+      { conference_id: 3, title: 'Deadline passed', registration_deadline: day(-1) },
+      { conference_id: 4, title: 'Last day', registration_deadline: day(0) },
+      { conference_id: 5, title: 'Already registered' },
+      { conference_id: 6, title: 'Cancelled before' }
+    ]);
+    httpMock.expectOne(`${environment.apiUrl}/registrations/user/8`).flush([
+      { registration_id: 7, user_id: 8, conference_id: 5, registration_type: 'student', early_bird: false, payment_status: 'pending', registered_at: '2026-12-31T06:22:01Z' },
+      { registration_id: 8, user_id: 8, conference_id: 6, registration_type: 'student', early_bird: false, payment_status: 'cancelled', registered_at: '2026-12-31T06:22:01Z' }
+    ]);
+    httpMock.match(() => true).forEach(req => req.flush([]));
+    fixture.detectChanges();
+
+    const offered = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('#reg-conference option'))
+      .map(o => o.textContent!.trim());
+    expect(offered).toEqual(['Choose a conference...', 'Open', 'Last day', 'Cancelled before']);
+  });
+
   // Cancel deleted the registration, which fails (and makes no sense) once it is paid
   it('offers Cancel only for registrations that are not paid yet', () => {
     httpMock.expectOne(`${environment.apiUrl}/registrations/prices`).flush({

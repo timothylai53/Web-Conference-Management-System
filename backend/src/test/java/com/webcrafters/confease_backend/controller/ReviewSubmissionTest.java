@@ -26,6 +26,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -54,6 +55,8 @@ class ReviewSubmissionTest {
     @MockitoBean
     private RegistrationRepository registrationRepository;
 
+    private final ReviewAssignment assignment = new ReviewAssignment();
+
     @BeforeEach
     void setUp() {
         Reviewer reviewer = new Reviewer();
@@ -61,7 +64,6 @@ class ReviewSubmissionTest {
         reviewer.setUser_id(3L);
         when(reviewerRepository.findByUserId(3L)).thenReturn(Optional.of(reviewer));
 
-        ReviewAssignment assignment = new ReviewAssignment();
         assignment.setAssignment_id(100L);
         assignment.setPaper_id(1L);
         assignment.setReviewer_id(30L);
@@ -139,5 +141,69 @@ class ReviewSubmissionTest {
         org.mockito.InOrder order = inOrder(reviewScoreRepository, reviewRepository);
         order.verify(reviewScoreRepository).deleteByReviewId(7L);
         order.verify(reviewRepository).deleteById(7L);
+    }
+
+    // Each extra review counted again in the majority vote, so one reviewer could decide a paper alone
+    @Test
+    void anAssignmentTakesOneReviewOnly() throws Exception {
+        assignment.setStatus("reviewed");
+
+        mvc.perform(post("/api/reviews").header("Authorization", reviewer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"assignment_id\":100,\"overall_score\":10,\"recommendation\":\"reject\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("already")));
+        verify(reviewRepository, never()).save(any());
+    }
+
+    // Otherwise a reviewer who deleted their review could never send a new one
+    @Test
+    void deletingAReviewReopensItsAssignment() throws Exception {
+        assignment.setStatus("reviewed");
+        Review review = new Review();
+        review.setReview_id(7L);
+        review.setAssignment_id(100L);
+        review.setReviewer_id(30L);
+        when(reviewRepository.findById(7L)).thenReturn(Optional.of(review));
+
+        mvc.perform(delete("/api/reviews/7").header("Authorization", reviewer())).andExpect(status().isNoContent());
+
+        assertThat(assignment.getStatus()).isEqualTo("pending");
+        verify(reviewAssignmentRepository).save(assignment);
+    }
+
+    private Review existingReview() {
+        Review review = new Review();
+        review.setReview_id(7L);
+        review.setAssignment_id(100L);
+        review.setReviewer_id(30L);
+        review.setRound_number(1);
+        review.setRecommendation("reject");
+        when(reviewRepository.findById(7L)).thenReturn(Optional.of(review));
+        return review;
+    }
+
+    // Editing let the body name another reviewer and skipped the score checks
+    @Test
+    void editingAReviewKeepsItsReviewerAssignmentAndRound() throws Exception {
+        Review review = existingReview();
+
+        mvc.perform(put("/api/reviews/7").header("Authorization", reviewer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"assignment_id\":100,\"reviewer_id\":99,\"round_number\":5,\"overall_score\":80,\"recommendation\":\"accept\"}"))
+                .andExpect(status().isOk());
+
+        assertThat(review.getReviewer_id()).isEqualTo(30L);
+        assertThat(review.getAssignment_id()).isEqualTo(100L);
+        assertThat(review.getRound_number()).isEqualTo(1);
+        assertThat(review.getRecommendation()).isEqualTo("accept");
+    }
+
+    @Test
+    void editingAReviewChecksItsScores() throws Exception {
+        existingReview();
+
+        mvc.perform(put("/api/reviews/7").header("Authorization", reviewer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"assignment_id\":100,\"overall_score\":120,\"recommendation\":\"accept\"}"))
+                .andExpect(status().isBadRequest());
+        verify(reviewRepository, never()).save(any());
     }
 }

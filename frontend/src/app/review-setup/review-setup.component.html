@@ -46,7 +46,7 @@
                     [(ngModel)]="p.selectedReviewerId"
                     [disabled]="reviewers.length === 0">
                     <option [ngValue]="null">-- Select Reviewer --</option>
-                    @for (r of reviewers; track r) {
+                    @for (r of reviewersFor(p); track r.reviewer_id) {
                       <option
                         [ngValue]="r.reviewer_id"
                         [disabled]="isReviewerOverloaded(r) || isAlreadyAssigned(p.paper_id, r.reviewer_id)">
@@ -141,7 +141,9 @@
               <td>
                 <div class="row-actions">
                   <a class="ui-btn ui-btn-secondary ui-btn-sm" [routerLink]="['/review-execution/discussion', a.paper_id]">Discussion</a>
-                  <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm btn-remove" (click)="removeAssignment(a.assignment_id)">Remove</button>
+                  @if (canRemove(a)) {
+                    <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm btn-remove" (click)="removeAssignment(a.assignment_id)">Remove</button>
+                  }
                 </div>
               </td>
             </tr>

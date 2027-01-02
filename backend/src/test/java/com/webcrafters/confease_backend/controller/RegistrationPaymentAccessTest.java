@@ -1,5 +1,6 @@
 package com.webcrafters.confease_backend.controller;
 
+import com.webcrafters.confease_backend.model.Conference;
 import com.webcrafters.confease_backend.model.Payment;
 import com.webcrafters.confease_backend.model.Registration;
 import com.webcrafters.confease_backend.repository.*;
@@ -69,6 +70,9 @@ class RegistrationPaymentAccessTest {
 
     @Test
     void aRegistrationIsAlwaysForTheLoggedInUser() throws Exception {
+        Conference conference = new Conference();
+        conference.setConference_id(1L);
+        when(conferenceRepository.findById(1L)).thenReturn(Optional.of(conference));
         when(registrationRepository.save(any(Registration.class))).thenAnswer(inv -> inv.getArgument(0));
 
         mvc.perform(post("/api/registrations").header("Authorization", as(4, "Author"))

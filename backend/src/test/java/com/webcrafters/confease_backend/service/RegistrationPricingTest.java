@@ -58,4 +58,24 @@ class RegistrationPricingTest {
         assertThat(registration("professional", false).getRegistration_type()).isEqualTo("attendee");
         assertThat(registration("Student", false).getRegistration_type()).isEqualTo("student");
     }
+
+    // The conference form says these dates control the workflow, but registration never looked at them
+    @Test
+    void registrationClosesAfterItsDeadlineOrOnceTheConferenceHasFinished() {
+        assertThat(pricing.registrationOpen(new Conference())).isTrue();
+
+        Conference lastDay = new Conference();
+        lastDay.setRegistration_deadline(Date.valueOf(TODAY));
+        assertThat(pricing.registrationOpen(lastDay)).isTrue();
+
+        Conference late = new Conference();
+        late.setRegistration_deadline(Date.valueOf(TODAY.minusDays(1)));
+        assertThat(pricing.registrationOpen(late)).isFalse();
+
+        Conference finished = new Conference();
+        finished.setStatus("completed");
+        assertThat(pricing.registrationOpen(finished)).isFalse();
+
+        assertThat(pricing.registrationOpen(null)).isFalse();
+    }
 }

@@ -70,6 +70,12 @@ class ReviewDecisionTest {
         return r;
     }
 
+    private static Review review(long assignmentId, String recommendation, int round) {
+        Review r = review(assignmentId, recommendation);
+        r.setRound_number(round);
+        return r;
+    }
+
     @BeforeEach
     void setUp() {
         paper.setPaper_id(1L);
@@ -117,5 +123,30 @@ class ReviewDecisionTest {
         submit("reject");
 
         assertThat(paper.getStatus()).isEqualTo("under_review");
+    }
+
+    // An amended paper goes back to review as version 2; the first round's verdicts were still counted
+    @Test
+    void aResubmittedPaperIsDecidedByTheNewRoundOnly() throws Exception {
+        paper.setVersion(2);
+        other.setStatus("reviewed");
+        when(reviewRepository.findByAssignmentIdIn(anyList()))
+                .thenReturn(List.of(review(101L, "reject", 1), review(100L, "accept", 2)));
+
+        submit("accept");
+
+        assertThat(paper.getStatus()).isEqualTo("accepted");
+    }
+
+    // The grading page always sends round 1
+    @Test
+    void aReviewBelongsToTheRoundOfThePapersCurrentVersion() throws Exception {
+        paper.setVersion(2);
+
+        submit("accept");
+
+        org.mockito.ArgumentCaptor<Review> saved = org.mockito.ArgumentCaptor.forClass(Review.class);
+        org.mockito.Mockito.verify(reviewRepository).save(saved.capture());
+        assertThat(saved.getValue().getRound_number()).isEqualTo(2);
     }
 }

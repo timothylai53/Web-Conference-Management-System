@@ -76,6 +76,23 @@ class AuthControllerTest {
         assertThat(bcrypt.matches("secret123", stored)).isTrue();
     }
 
+    // With an id in the body, save() would update that row: anyone could take over the admin account
+    @Test
+    void registerAlwaysCreatesANewAccountEvenWhenTheRequestNamesAnExistingId() throws Exception {
+        when(userRepository.findByEmail("attacker@test.com")).thenReturn(Optional.empty());
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(roleRepository.findAll()).thenReturn(List.of());
+
+        mvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"user_id\":6,\"email\":\"attacker@test.com\",\"password_hash\":\"secret123\"}"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(saved.capture());
+        assertThat(saved.getValue().getUser_id()).isNull();
+    }
+
     @Test
     void registerRejectsAMissingPassword() throws Exception {
         when(userRepository.findByEmail("new@test.com")).thenReturn(Optional.empty());

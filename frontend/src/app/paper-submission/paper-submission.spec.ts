@@ -48,6 +48,91 @@ describe('PaperSubmission', () => {
     expect(option.textContent).toContain('ICSC - Penang (Aug 10, 2027)');
   });
 
+  describe('tracks and conferences', () => {
+    const page = () => fixture.nativeElement as HTMLElement;
+    const tracks = [
+      { track_id: 1, conference_id: 1, name: 'Artificial Intelligence' },
+      { track_id: 5, conference_id: 2, name: 'Bioinformatics' }
+    ];
+    const conferences = [
+      { conference_id: 1, title: 'ICSC', location: 'Penang', start_date: '2027-08-10', end_date: '2027-08-12', status: 'upcoming' as const },
+      { conference_id: 2, title: 'BIOC', location: 'Perak', start_date: '2027-09-10', end_date: '2027-09-12', status: 'upcoming' as const }
+    ];
+
+    // Both load at once; the track name used to be looked up only when the papers arrived
+    it("names each paper's track even when the tracks arrive after the papers", () => {
+      component.loadTracks();
+      component.loadPapers();
+      httpMock.expectOne(`${api}/papers/user/8`).flush([{ paper_id: 3, track_id: 1, conference_id: 1, title: 'Robots', status: 'submitted' }]);
+      httpMock.expectOne(`${api}/tracks`).flush(tracks);
+      fixture.detectChanges();
+
+      expect(page().textContent).toContain('Artificial Intelligence');
+      expect(page().textContent).not.toContain('Unknown Track');
+    });
+
+    it("doesn't make up tracks when they can't be loaded", () => {
+      component.loadTracks();
+      httpMock.expectOne(`${api}/tracks`).flush(null, { status: 500, statusText: 'Server Error' });
+
+      expect(component.tracks).toEqual([]);
+      expect(component.errorMessage).toContain('tracks');
+    });
+
+    it('offers only the tracks of the chosen conference, as numbers', () => {
+      component.tracks = tracks;
+      component.conferences = conferences;
+      component.showWizard();
+      fixture.detectChanges();
+
+      const conference = page().querySelector('#paper-conference-id') as HTMLSelectElement;
+      conference.selectedIndex = 2;
+      conference.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+
+      expect(component.paperInfo.conference_id).toBe(2);
+      const offered = Array.from(page().querySelectorAll('#paper-track-id option')).map(o => o.textContent?.trim());
+      expect(offered).toEqual(['Select a track', 'Bioinformatics']);
+    });
+
+    const day = (offset: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const offeredConferences = () => Array.from(page().querySelectorAll('#paper-conference-id option'))
+      .map(o => o.textContent!.trim().split(' - ')[0]);
+
+    // The server turns these away, so the author only found out after filling in every step
+    it('offers a new paper only the conferences still taking papers', () => {
+      component.conferences = [
+        { ...conferences[0], conference_id: 1, title: 'Open' },
+        { ...conferences[0], conference_id: 2, title: 'Finished', status: 'completed' },
+        { ...conferences[0], conference_id: 3, title: 'Closed', submission_deadline: day(-1) },
+        { ...conferences[0], conference_id: 4, title: 'Last day', submission_deadline: day(0) },
+        { ...conferences[0], conference_id: 5, title: 'Late window', submission_deadline: day(-2), late_submission_deadline: day(0) }
+      ];
+      component.showWizard();
+      fixture.detectChanges();
+
+      expect(offeredConferences()).toEqual(['Select a conference', 'Open', 'Last day', 'Late window']);
+    });
+
+    it("keeps an amended paper's conference on offer after submissions closed", () => {
+      component.conferences = [{ ...conferences[0], conference_id: 3, title: 'Closed', submission_deadline: day(-1) }];
+      component.showAmendWizard({ paper_id: 3, title: 'Robots', abstractText: 'About robots', track_id: 1, conference_id: 3, status: 'rejected' });
+      httpMock.match(() => true).forEach(req => req.flush([]));
+      fixture.detectChanges();
+
+      expect(offeredConferences()).toContain('Closed');
+    });
+
+    it('needs a conference before the paper can be sent', () => {
+      component.paperInfo = { title: 'Robots', abstractText: 'About robots', track_id: 1, conference_id: 0 };
+      expect(component.missingInfo()).toBe('Please select a conference');
+    });
+  });
+
   it('saves every co-author with their details', () => {
     component.authors = [
       { first_name: 'Ada', last_name: 'Lovelace', email: 'ada@uni.edu', affiliation: 'UUM', is_corresponding_author: true, author_order: 1 },
@@ -170,6 +255,25 @@ describe('PaperSubmission', () => {
       expect(alert).not.toHaveBeenCalled();
     });
 
+    // The amend wizard showed the co-authors for editing, then threw the changes away
+    it('saves the co-authors edited while amending in place of the old ones', async () => {
+      component.showAmendWizard({ paper_id: 3, title: 'Robots', abstractText: 'About robots', track_id: 1, conference_id: 1, status: 'rejected' });
+      httpMock.expectOne(`${api}/author/paper/3`).flush([
+        { author_id: 40, paper_id: 3, first_name: 'Ada', last_name: 'Lovelace', email: 'ada@uni.edu', is_corresponding_author: true, author_order: 1 }
+      ]);
+      component.authors[0].last_name = 'King';
+      component.authors.push({ first_name: 'Alan', last_name: 'Turing', email: 'alan@uni.edu', affiliation: '', is_corresponding_author: false, author_order: 2 });
+      component.selectedKeywords = [];
+
+      await component.submitPaper();
+      httpMock.expectOne(r => r.method === 'POST' && r.url === `${api}/papers/3/amend`).flush({ paper_id: 3 });
+      httpMock.match(r => r.method === 'GET').forEach(req => req.flush([]));
+
+      httpMock.expectOne(r => r.method === 'DELETE' && r.url === `${api}/author/40`).flush(null);
+      const posts = httpMock.match(r => r.method === 'POST' && r.url === `${api}/author`);
+      expect(posts.map(p => [p.request.body.paper_id, p.request.body.last_name])).toEqual([[3, 'King'], [3, 'Turing']]);
+    });
+
     it('lets an amendment keep the file it already has', async () => {
       component.isAmendment = true;
       component.amendingPaperId = 3;
@@ -207,7 +311,7 @@ describe('PaperSubmission', () => {
   });
 
   it("doesn't offer a camera-ready upload that doesn't exist yet", () => {
-    component.showDetail({ paper_id: 3, title: 'Robots', track_id: 1, trackName: 'AI', abstractText: 'About robots', status: 'accepted' });
+    component.showDetail({ paper_id: 3, title: 'Robots', track_id: 1, abstractText: 'About robots', status: 'accepted' });
     fixture.detectChanges();
 
     const page = fixture.nativeElement as HTMLElement;

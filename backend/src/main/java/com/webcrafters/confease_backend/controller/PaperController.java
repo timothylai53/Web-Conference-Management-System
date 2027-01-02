@@ -4,10 +4,14 @@ import com.webcrafters.confease_backend.security.Ownership;
 import com.webcrafters.confease_backend.security.AuthUser;
 import com.webcrafters.confease_backend.model.Paper;
 import com.webcrafters.confease_backend.model.Status;
+import com.webcrafters.confease_backend.model.Track;
 import com.webcrafters.confease_backend.repository.AuthorRepository;
+import com.webcrafters.confease_backend.repository.ConferenceRepository;
 import com.webcrafters.confease_backend.repository.PaperKeywordRepository;
 import com.webcrafters.confease_backend.repository.PaperRepository;
 import com.webcrafters.confease_backend.repository.ReviewAssignmentRepository;
+import com.webcrafters.confease_backend.repository.TrackRepository;
+import com.webcrafters.confease_backend.service.ConferenceDeadlines;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -38,6 +42,28 @@ public class PaperController {
     @Autowired
     private PaperKeywordRepository paperKeywordRepository;
 
+    @Autowired
+    private TrackRepository trackRepository;
+
+    @Autowired
+    private ConferenceRepository conferenceRepository;
+
+    @Autowired
+    private ConferenceDeadlines deadlines;
+
+    // The paper's conference is its track's conference, whatever the request says
+    private Track track(Long trackId) {
+        Track track = trackId == null ? null : trackRepository.findById(trackId).orElse(null);
+        if (track == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please choose a track");
+        }
+        return track;
+    }
+
+    private static boolean given(String value) {
+        return value != null && !value.isBlank();
+    }
+
     // Get all papers
     @GetMapping
     public ResponseEntity<List<Paper>> getAllPapers() {
@@ -63,6 +89,12 @@ public class PaperController {
         // Reviewers need something to read
         if (paper.getSubmission_file() == null || paper.getSubmission_file().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please upload the paper file");
+        }
+        Track track = track(paper.getTrack_id());
+        paper.setConference_id(track.getConference_id());
+        if (!deadlines.submissionsOpen(track.getConference_id() == null ? null
+                : conferenceRepository.findById(track.getConference_id()).orElse(null))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Submissions for this conference have closed");
         }
         // A new paper always belongs to the caller and starts as Submitted
         paper.setSubmitted_by(currentUser.userId());
@@ -148,12 +180,19 @@ public class PaperController {
                 return ResponseEntity.badRequest().build();
             }
             
-            // Update paper with amended content
-            paper.setTitle(amendedPaper.getTitle());
-            paper.setAbstractText(amendedPaper.getAbstractText());
-            paper.setTrack_id(amendedPaper.getTrack_id());
-            paper.setSubmission_file(amendedPaper.getSubmission_file());
-            paper.setFile_type(amendedPaper.getFile_type());
+            // Update paper with amended content; what the request leaves out stays as it was
+            if (given(amendedPaper.getTitle())) paper.setTitle(amendedPaper.getTitle());
+            if (amendedPaper.getAbstractText() != null) paper.setAbstractText(amendedPaper.getAbstractText());
+            if (amendedPaper.getTrack_id() != null) {
+                Track track = track(amendedPaper.getTrack_id());
+                paper.setTrack_id(track.getTrack_id());
+                paper.setConference_id(track.getConference_id());
+            }
+            // The page sends no file when the author keeps the current one
+            if (given(amendedPaper.getSubmission_file())) {
+                paper.setSubmission_file(amendedPaper.getSubmission_file());
+                paper.setFile_type(amendedPaper.getFile_type());
+            }
             
             // Increment version
             paper.setVersion(paper.getVersion() != null ? paper.getVersion() + 1 : 2);

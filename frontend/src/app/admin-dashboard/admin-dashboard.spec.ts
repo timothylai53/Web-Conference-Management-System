@@ -209,6 +209,23 @@ describe('AdminDashboard', () => {
     expect(window.alert).not.toHaveBeenCalled();
   });
 
+  // Approving creates the reviewer's account, but Total Users kept the old number
+  it('counts the new reviewer on the stat cards after an approval', () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    httpMock.expectOne(`${environment.apiUrl}/admin/summary`)
+      .flush({ users: 12, papers: 7, pendingReviews: 3, activeConferences: 2 });
+    showOneApplication();
+
+    button('Approve').click();
+    httpMock.expectOne(`${environment.apiUrl}/reviewer-applications/approve/1`).flush({ message: 'Rev is now a reviewer' });
+    httpMock.expectOne(`${environment.apiUrl}/reviewer-applications/pending`).flush([]);
+    httpMock.expectOne(`${environment.apiUrl}/admin/summary`)
+      .flush({ users: 13, papers: 7, pendingReviews: 3, activeConferences: 2 });
+    fixture.detectChanges();
+
+    expect(statValues()[0]).toEqual({ label: 'Total Users', value: '13' });
+  });
+
   it('asks for the rejection reason on the page and sends it', () => {
     showOneApplication();
 

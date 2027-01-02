@@ -2,7 +2,7 @@ import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { filter, firstValueFrom } from 'rxjs';
+import { filter, firstValueFrom, forkJoin, of } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router } from '@angular/router';
 import { PaperSubmissionService, Paper as PaperAPI, Track, Keyword, Author } from './paper-submission.service';
@@ -31,7 +31,6 @@ interface PaperDisplay {
   paper_id?: number;
   title: string;
   track_id: number;
-  trackName: string;
   conference_id?: number;
   abstractText: string;
   submission_file?: string;
@@ -75,6 +74,8 @@ export class PaperSubmission implements OnInit {
   currentView: 'dashboard' | 'wizard' | 'detail' = 'dashboard';
   currentStep = 0;
   isAmendment = false; // Track if we're amending a rejected paper
+  /** The co-author rows the amended paper had; the edited list replaces them. */
+  private originalAuthorIds: number[] = [];
   amendingPaperId?: number; // Store the ID of paper being amended
 
   // Table columns for Material table
@@ -171,14 +172,9 @@ export class PaperSubmission implements OnInit {
       },
       error: (error) => {
         console.error('Error loading tracks:', error);
-        this.errorMessage = 'Backend connection failed. Using default tracks.';
-        this.tracks = [
-          { track_id: 1, name: 'Artificial Intelligence' },
-          { track_id: 2, name: 'Machine Learning' },
-          { track_id: 3, name: 'Data Science' },
-          { track_id: 4, name: 'Web Development' },
-          { track_id: 5, name: 'Software Engineering' }
-        ];
+        // Made-up tracks would only fail when the paper is sent
+        this.errorMessage = 'Could not load the tracks; please reload the page.';
+        this.tracks = [];
       }
     });
   }
@@ -203,12 +199,10 @@ export class PaperSubmission implements OnInit {
     this.paperService.getPapersByUserId(userId).subscribe({
       next: (papers) => {
         this.submittedPapers = papers.map(paper => {
-          const track = this.tracks.find(t => t.track_id === paper.track_id);
           const mapped = {
             paper_id: paper.paper_id,
             title: paper.title,
             track_id: paper.track_id,
-            trackName: track?.name || 'Unknown Track',
             conference_id: paper.conference_id,
             abstractText: paper.abstractText,
             submission_file: paper.submission_file,
@@ -253,6 +247,8 @@ export class PaperSubmission implements OnInit {
     this.currentStep = 0;
     this.isAmendment = true;
     this.amendingPaperId = paper.paper_id;
+    // Only this paper's rows, even if its authors fail to load
+    this.originalAuthorIds = [];
 
     // Pre-populate form with existing paper data
     this.paperInfo = {
@@ -271,6 +267,7 @@ export class PaperSubmission implements OnInit {
   loadPaperAuthors(paperId: number) {
     this.paperService.getAuthorsByPaperId(paperId).subscribe({
       next: (authors) => {
+        this.originalAuthorIds = (authors ?? []).map(a => a.author_id).filter((id): id is number => id != null);
         if (authors && authors.length > 0) {
           this.authors = authors.map(a => ({
             first_name: a.first_name,
@@ -293,6 +290,7 @@ export class PaperSubmission implements OnInit {
 
   /** What the wizard is still missing before the paper can be sent, or '' when it's complete. */
   missingInfo(): string {
+    if (!Number(this.paperInfo.conference_id)) return 'Please select a conference';
     if (!this.paperInfo.title.trim()) return 'Please enter paper title';
     if (!this.paperInfo.abstractText.trim()) return 'Please enter abstract';
     if (!Number(this.paperInfo.track_id)) return 'Please select a track';
@@ -480,9 +478,8 @@ export class PaperSubmission implements OnInit {
 
       this.paperService.amendPaper(this.amendingPaperId!, amendedPaper).subscribe({
         next: () => {
-          // Update authors if changed
-          // Note: In a production system, you'd want to delete old authors and create new ones
-          // For simplicity, we'll keep the existing authors
+          // The wizard showed the co-authors for editing, so the edited list replaces the old one
+          this.replaceAuthors(this.amendingPaperId!);
 
           this.currentView = 'dashboard';
           this.loading = false;
@@ -512,8 +509,20 @@ export class PaperSubmission implements OnInit {
   }
 
   /** Stores the co-authors of a new paper and tags it with the chosen keywords. */
-  saveAuthorsAndKeywords(paperId: number) {
-    this.authors.forEach((author) => {
+  /** Removes the paper's old co-author rows, then saves the current list (and any new keywords). */
+  private replaceAuthors(paperId: number) {
+    const authors = [...this.authors];
+    const keywords = [...this.selectedKeywords];
+    const removals = this.originalAuthorIds.map(id => this.paperService.deleteAuthor(id));
+    this.originalAuthorIds = [];
+    (removals.length ? forkJoin(removals) : of([])).subscribe({
+      next: () => this.saveAuthorsAndKeywords(paperId, authors, keywords),
+      error: () => this.errorMessage = "The paper was amended, but its co-authors couldn't be updated. Please try again."
+    });
+  }
+
+  saveAuthorsAndKeywords(paperId: number, authors = this.authors, keywords = this.selectedKeywords) {
+    authors.forEach((author) => {
       const authorData: Author = {
         paper_id: paperId,
         first_name: author.first_name,
@@ -529,7 +538,7 @@ export class PaperSubmission implements OnInit {
     });
 
     // The server hands back the existing keyword when it is already known
-    this.selectedKeywords.forEach(keywordText => {
+    keywords.forEach(keywordText => {
       const keyword: Keyword = { keyword: keywordText };
       this.paperService.createKeyword(keyword).subscribe({
         next: (k) => {
@@ -580,6 +589,37 @@ export class PaperSubmission implements OnInit {
   readonly isStatus = isStatus;
   readonly statusLabel = statusLabel;
   readonly tone = statusTone;
+
+  /** Looked up when shown, so it is right whichever of papers and tracks loads first. */
+  trackName(trackId?: number): string {
+    return this.tracks.find(t => t.track_id === Number(trackId))?.name ?? 'Unknown Track';
+  }
+
+  /**
+   * A new paper can go only to a conference still taking papers (the server's rule: not finished,
+   * last submission day not passed). An amendment stays with the conference it was sent to.
+   */
+  conferencesOnOffer(): Conference[] {
+    if (this.isAmendment) return this.conferences;
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return this.conferences.filter(c => {
+      const lastDay = c.late_submission_deadline || c.submission_deadline;
+      return c.status !== 'completed' && !(lastDay && lastDay.slice(0, 10) < today);
+    });
+  }
+
+  /** The chosen conference's tracks only. */
+  tracksForConference(): Track[] {
+    return this.tracks.filter(t => t.conference_id === Number(this.paperInfo.conference_id));
+  }
+
+  /** A track from the previous conference can't stay chosen. */
+  onConferenceChange(): void {
+    if (!this.tracksForConference().some(t => t.track_id === Number(this.paperInfo.track_id))) {
+      this.paperInfo.track_id = 0;
+    }
+  }
 
   getConferenceName(conferenceId?: number): string {
 

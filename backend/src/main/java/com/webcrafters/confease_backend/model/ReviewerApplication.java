@@ -8,6 +8,8 @@ import java.time.LocalDateTime;
 @Table(name = "reviewer_application")
 public class ReviewerApplication {
 
+    // Never read from a request body, so save() can't overwrite an existing row
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long application_id;

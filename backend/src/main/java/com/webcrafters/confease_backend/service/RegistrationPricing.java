@@ -47,6 +47,18 @@ public class RegistrationPricing {
         return !LocalDate.now(clock).isAfter(start.minusDays(EARLY_BIRD_DAYS));
     }
 
+    /** Open until the end of the registration deadline day (if the Chair set one), and closed once the conference has finished. */
+    public boolean registrationOpen(Conference conference) {
+        if (conference == null || "completed".equals(conference.getStatus())) {
+            return false;
+        }
+        if (conference.getRegistration_deadline() == null) {
+            return true;
+        }
+        LocalDate deadline = new Date(conference.getRegistration_deadline().getTime()).toLocalDate();
+        return !LocalDate.now(clock).isAfter(deadline);
+    }
+
     public Map<String, Object> priceList() {
         Map<String, Object> prices = new LinkedHashMap<>();
         prices.put("currency", CURRENCY);

@@ -18,9 +18,11 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.sql.Date;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -56,11 +58,12 @@ class RegistrationPricingFlowTest {
         return "Bearer " + tokens.issue(USER, "Author");
     }
 
-    private void conferenceStartsInDays(int days) {
+    private Conference conferenceStartsInDays(int days) {
         Conference c = new Conference();
         c.setConference_id(1L);
         c.setStart_date(Date.valueOf(LocalDate.now().plusDays(days)));
         when(conferenceRepository.findById(1L)).thenReturn(Optional.of(c));
+        return c;
     }
 
     private Registration registration(String type, boolean earlyBird, String paymentStatus) {
@@ -212,6 +215,109 @@ class RegistrationPricingFlowTest {
                 // the page shows this text, so it must be in the response
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("contact the conference chair")));
         verify(registrationRepository, never()).deleteById(any());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions register(String body) throws Exception {
+        return mvc.perform(post("/api/registrations").header("Authorization", user())
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    // The conference form says its dates control the workflow, but registration never looked at them
+    @Test
+    void registrationIsRefusedAfterTheRegistrationDeadline() throws Exception {
+        conferenceStartsInDays(60).setRegistration_deadline(Date.valueOf(LocalDate.now().minusDays(1)));
+
+        register("{\"conference_id\":1,\"registration_type\":\"student\"}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(containsString("closed")));
+        verify(registrationRepository, never()).save(any());
+    }
+
+    @Test
+    void aFinishedConferenceTakesNoRegistrations() throws Exception {
+        conferenceStartsInDays(60).setStatus("completed");
+
+        register("{\"conference_id\":1,\"registration_type\":\"student\"}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(containsString("closed")));
+        verify(registrationRepository, never()).save(any());
+    }
+
+    @Test
+    void registrationNeedsAConferenceThatExists() throws Exception {
+        when(conferenceRepository.findById(9L)).thenReturn(Optional.empty());
+
+        register("{\"conference_id\":9,\"registration_type\":\"student\"}")
+                .andExpect(status().isBadRequest());
+        verify(registrationRepository, never()).save(any());
+    }
+
+    // A second registration for the same conference meant a second fee
+    @Test
+    void aUserCannotRegisterTwiceForTheSameConference() throws Exception {
+        conferenceStartsInDays(60);
+        when(registrationRepository.findByUser_id(USER)).thenReturn(List.of(registration("student", false, "pending")));
+
+        register("{\"conference_id\":1,\"registration_type\":\"attendee\"}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(containsString("already registered")));
+        verify(registrationRepository, never()).save(any());
+    }
+
+    @Test
+    void aCancelledRegistrationDoesNotStopANewOne() throws Exception {
+        conferenceStartsInDays(60);
+        when(registrationRepository.findByUser_id(USER)).thenReturn(List.of(registration("student", false, "cancelled")));
+
+        Registration saved = createRegistration("{\"conference_id\":1,\"registration_type\":\"student\"}");
+        assertThat(saved.getConference_id()).isEqualTo(1L);
+    }
+
+    // Paying the student fee and then switching to a professional registration kept the lower price
+    @Test
+    void aPaidRegistrationKeepsItsTypeAndEarlyBird() throws Exception {
+        Registration paid = registration("student", true, "paid");
+        when(registrationRepository.findById(20L)).thenReturn(Optional.of(paid));
+
+        mvc.perform(put("/api/registrations/20").header("Authorization", user())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"registration_type\":\"attendee\"}"))
+                .andExpect(status().isConflict());
+        mvc.perform(put("/api/registrations/20").header("Authorization", user())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"early_bird\":false}"))
+                .andExpect(status().isConflict());
+
+        assertThat(paid.getRegistration_type()).isEqualTo("student");
+        assertThat(paid.getEarly_bird()).isTrue();
+        verify(registrationRepository, never()).save(any());
+    }
+
+    @Test
+    void aPaidRegistrationCanStillChangeItsDietaryRequirements() throws Exception {
+        Registration paid = registration("student", false, "paid");
+        when(registrationRepository.findById(20L)).thenReturn(Optional.of(paid));
+        when(registrationRepository.save(any(Registration.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // Sending the unchanged type along is fine
+        mvc.perform(put("/api/registrations/20").header("Authorization", user())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"registration_type\":\"student\",\"dietary_requirements\":\"Halal\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dietary_requirements").value("Halal"));
+    }
+
+    @Test
+    void aRegistrationCannotMoveToAConferenceWhoseRegistrationHasClosed() throws Exception {
+        Registration pending = registration("student", false, "pending");
+        when(registrationRepository.findById(20L)).thenReturn(Optional.of(pending));
+        Conference closed = new Conference();
+        closed.setConference_id(2L);
+        closed.setStatus("completed");
+        when(conferenceRepository.findById(2L)).thenReturn(Optional.of(closed));
+
+        mvc.perform(put("/api/registrations/20").header("Authorization", user())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"conference_id\":2}"))
+                .andExpect(status().isConflict());
+        assertThat(pending.getConference_id()).isEqualTo(1L);
     }
 
     @Test

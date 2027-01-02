@@ -54,10 +54,10 @@ VALUES
 -- ----------------------------
 -- 6. Insert Papers
 -- ----------------------------
-INSERT INTO paper (track_id, title, abstract, submission_file, file_type, plagiarism_score, status, submitted_by)
+INSERT INTO paper (track_id, conference_id, title, abstract, submission_file, file_type, plagiarism_score, status, submitted_by)
 VALUES
-    (1, 'Smart City Traffic Optimization', 'AI-powered traffic control using predictive modeling.', 'traffic_ai.pdf', 'PDF', 5.4, 'under_review', 3),
-    (2, 'Emotion-Based UI Design', 'Improving user experience using emotion recognition.', 'emotion_ui.pdf', 'PDF', 3.2, 'submitted', 4);
+    (1, 1, 'Smart City Traffic Optimization', 'AI-powered traffic control using predictive modeling.', 'traffic_ai.pdf', 'PDF', 5.4, 'under_review', 3),
+    (2, 1, 'Emotion-Based UI Design', 'Improving user experience using emotion recognition.', 'emotion_ui.pdf', 'PDF', 3.2, 'submitted', 4);
 
 -- ----------------------------
 -- 7. Insert Authors

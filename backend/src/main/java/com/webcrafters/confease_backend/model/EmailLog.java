@@ -1,5 +1,7 @@
 package com.webcrafters.confease_backend.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import jakarta.persistence.*;
 import java.sql.Timestamp;
 
@@ -7,6 +9,8 @@ import java.sql.Timestamp;
 @Table(name = "email_log")
 public class EmailLog {
 
+    // Never read from a request body, so save() can't overwrite an existing row
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long email_id;

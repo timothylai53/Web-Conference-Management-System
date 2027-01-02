@@ -6,8 +6,10 @@ import com.webcrafters.confease_backend.model.User;
 import com.webcrafters.confease_backend.repository.UserRepository;
 import com.webcrafters.confease_backend.service.PasswordService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -56,7 +58,16 @@ public class UserController {
 
         return userRepository.findById(id)
                 .map(existingUser -> {
-                    if (updatedUser.getEmail() != null) existingUser.setEmail(updatedUser.getEmail());
+                    if (updatedUser.getEmail() != null) {
+                        // Emails are unique; say so instead of the database's refusal
+                        boolean taken = userRepository.findByEmail(updatedUser.getEmail())
+                                .filter(other -> !other.getUser_id().equals(existingUser.getUser_id()))
+                                .isPresent();
+                        if (taken) {
+                            throw new ResponseStatusException(HttpStatus.CONFLICT, "That email is already used by another account");
+                        }
+                        existingUser.setEmail(updatedUser.getEmail());
+                    }
                     String newPassword = updatedUser.getPassword_hash();
                     if (newPassword != null && !newPassword.isBlank()) {
                         existingUser.setPassword_hash(passwordService.hash(newPassword));
