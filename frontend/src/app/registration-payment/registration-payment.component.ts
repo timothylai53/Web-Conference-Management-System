@@ -416,6 +416,7 @@ export class RegistrationPaymentComponent implements OnInit {
       .pipe(
         catchError((error: HttpErrorResponse) => {
           console.error('Payment error:', error);
+          this.discardReceipt(receiptFile);
           this.showError(`Payment failed: ${error.error?.message || error.message}`);
           this.isProcessing = false;
           return throwError(() => error);
@@ -428,6 +429,14 @@ export class RegistrationPaymentComponent implements OnInit {
           this.isProcessing = false;
         }
       });
+  }
+
+  /** The payment it was uploaded for didn't go through, so nothing would ever name the receipt. */
+  private discardReceipt(filename: string): void {
+    // The server keeps the file if a saved payment names it (the answer may have been lost)
+    this.files.takeBackUpload(filename).subscribe({
+      error: (e) => console.error('Could not remove the unused receipt:', e)
+    });
   }
 
   private handlePaymentSuccess(): void {

@@ -155,4 +155,87 @@ describe('RegistrationPaymentComponent', () => {
     expect(cancelIn(4)).toBeNull();
     expect(cancelIn(5)).not.toBeNull();
   });
+
+  // The receipt goes up before the payment, so a refused payment left it in the upload folder
+  describe('paying with a receipt', () => {
+    const api = environment.apiUrl;
+    const isTakeBack = (r: { method: string; url: string }) => r.method === 'DELETE';
+
+    // The page logs each failure; keep the test output readable
+    beforeEach(() => vi.spyOn(console, 'error').mockImplementation(() => undefined));
+    afterEach(() => vi.restoreAllMocks());
+
+    function payForPendingRegistration() {
+      httpMock.expectOne(`${api}/conferences`).flush([{ conference_id: 1, title: 'Smart Computing 2025' }]);
+      httpMock.expectOne(`${api}/registrations/user/8`).flush([{
+        registration_id: 4, user_id: 8, conference_id: 1, registration_type: 'student',
+        early_bird: false, payment_status: 'pending', registered_at: '2026-12-31T06:22:01Z'
+      }]);
+      httpMock.match(() => true).forEach(req => req.flush([]));
+
+      component.payNow(component.invoices[0]);
+      component.receiptFile = new File(['%PDF-'], 'receipt.pdf');
+      component.submitPayment();
+    }
+
+    const shownError = () => {
+      fixture.detectChanges();
+      return (fixture.nativeElement as HTMLElement).querySelector('.form-error')?.textContent?.trim();
+    };
+
+    it('takes back the receipt when the payment is refused', () => {
+      payForPendingRegistration();
+      httpMock.expectOne(`${api}/files/upload`).flush({ filename: 'receipt-uuid.pdf' });
+      httpMock.expectOne(r => r.method === 'POST' && r.url === `${api}/payments`)
+        .flush({ message: 'This registration is already paid' }, { status: 409, statusText: 'Conflict' });
+
+      httpMock.expectOne(r => r.method === 'DELETE' && r.url === `${api}/files/upload/receipt-uuid.pdf`)
+        .flush(null, { status: 204, statusText: 'No Content' });
+      expect(shownError()).toBe('Payment failed: This registration is already paid');
+      expect(component.isProcessing).toBe(false);
+    });
+
+    it("takes back the receipt when the payment doesn't reach the server", () => {
+      payForPendingRegistration();
+      httpMock.expectOne(`${api}/files/upload`).flush({ filename: 'receipt-uuid.pdf' });
+      httpMock.expectOne(r => r.method === 'POST' && r.url === `${api}/payments`).error(new ProgressEvent('error'));
+
+      httpMock.expectOne(r => r.method === 'DELETE' && r.url === `${api}/files/upload/receipt-uuid.pdf`)
+        .flush(null, { status: 204, statusText: 'No Content' });
+      expect(shownError()).toContain('Payment failed');
+    });
+
+    it('keeps the receipt once the payment is saved', () => {
+      payForPendingRegistration();
+      httpMock.expectOne(`${api}/files/upload`).flush({ filename: 'receipt-uuid.pdf' });
+      const req = httpMock.expectOne(r => r.method === 'POST' && r.url === `${api}/payments`);
+      expect(req.request.body.receipt_file).toBe('receipt-uuid.pdf');
+      req.flush({ payment_id: 3, registration_id: 4, amount: 100, receipt_file: 'receipt-uuid.pdf',
+        payment_method: 'bank_transfer', paid_at: '2027-01-02T06:00:00Z' });
+
+      httpMock.expectNone(isTakeBack);
+      expect(component.currentStep).toBe(3);
+    });
+
+    it('takes nothing back when the receipt itself is refused', () => {
+      payForPendingRegistration();
+      httpMock.expectOne(`${api}/files/upload`)
+        .flush({ error: 'Only PDF, JPG and PNG files are allowed' }, { status: 400, statusText: 'Bad Request' });
+
+      httpMock.expectNone(isTakeBack);
+      httpMock.expectNone(r => r.method === 'POST' && r.url === `${api}/payments`);
+      expect(shownError()).toBe('Only PDF, JPG and PNG files are allowed');
+    });
+
+    it('still shows why the payment failed when the take-back fails', () => {
+      payForPendingRegistration();
+      httpMock.expectOne(`${api}/files/upload`).flush({ filename: 'receipt-uuid.pdf' });
+      httpMock.expectOne(r => r.method === 'POST' && r.url === `${api}/payments`)
+        .flush({ message: 'Registration not found' }, { status: 404, statusText: 'Not Found' });
+
+      httpMock.expectOne(r => r.method === 'DELETE' && r.url === `${api}/files/upload/receipt-uuid.pdf`)
+        .flush({ error: 'Only your latest upload can be taken back' }, { status: 403, statusText: 'Forbidden' });
+      expect(shownError()).toBe('Payment failed: Registration not found');
+    });
+  });
 });
