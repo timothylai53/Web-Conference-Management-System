@@ -5,7 +5,7 @@ Run on 2027-01-02 on `main`, Windows 11, JDK 25 building for Java 21, Node 22.
 | Suite | Command | Tests | Passed | Failed |
 |-------|---------|-------|--------|--------|
 | Backend unit, API and full-context tests (JUnit 5, MockMvc, H2) | `cd backend && ./mvnw test` | 170 | 170 | 0 |
-| Frontend unit tests (Vitest) | `cd frontend && npm run test:ci` | 142 | 142 | 0 |
+| Frontend unit tests (Vitest) | `cd frontend && npm run test:ci` | 143 | 143 | 0 |
 | Frontend lint (ESLint, incl. accessibility rules) | `cd frontend && npm run lint` | 0 errors | | 0 warnings * |
 | Backend E2E (Playwright) against the Docker stack | `cd backend && ./mvnw test -Pe2e` † | 4 | 4 | 0 |
 
@@ -18,7 +18,7 @@ The admin dashboard's stat cards were also checked by hand: logged in as the see
 
 Its Notifications and Email Logs panels were checked the same way: the worktree's frontend, served on 127.0.0.1:4200 against the seeded Docker check stack, listed the two seed notifications (message, type, time, "Unread") and the two seed emails (recipient, subject, "Sent", sent time, "—" for not yet delivered). That stack's backend was built before the newest-first change, so the browser showed the seed rows by id; the order itself is covered by `AdminAndChairEndpointsTest`.
 
-The pages moved to the Style A look were checked in a browser at 1280 px and 375 px wide (no sideways page scroll, tables scroll inside their frame, long titles wrap). Docker was off, so the check used a local backend on the seed data in an in-memory H2 database. On the paper submissions page a paper went through all five wizard steps and showed in the list and its details; on the registration page a registration was created and the payment dialog opened. The reviewer pages were checked as a seed reviewer: the dashboard with its assignment, the grading page for that paper and the paper's discussion with the seed messages. The chair pages were checked as the seed chair: the conference list and its details dialog, the conference and track forms, review setup with its three tables, and scheduling (a session added for this week showed on the calendar, which becomes a list of days on a phone; a room with capacity 0 showed the server's reason on the page).
+The pages moved to the Style A look were checked in a browser at 1280 px and 375 px wide (no sideways page scroll, tables scroll inside their frame, long titles wrap). Docker was off, so the check used a local backend on the seed data in an in-memory H2 database. On the paper submissions page a paper went through all five wizard steps and showed in the list and its details; on the registration page a registration was created and the payment dialog opened. The reviewer pages were checked as a seed reviewer: the dashboard with its assignment, the grading page for that paper and the paper's discussion with the seed messages. The chair pages were checked as the seed chair: the conference list and its details dialog, the conference and track forms, review setup with its three tables, and scheduling (a session added for this week showed on the calendar, which becomes a list of days on a phone; a room with capacity 0 showed the server's reason on the page). The admin dashboard was checked as the seed admin: the four totals, the notifications and both logs, and a reviewer application sent to the local backend, with its reject form opened.
 
 ## Backend (170)
 
@@ -58,7 +58,7 @@ The API tests start the Spring MVC layer with mocked repositories, so they need 
 | `ConfEaseBackendApplicationTests` | 4 | The whole application starts (all beans, entity mappings and queries); the discussion query returns one paper's thread oldest first from a real database; the API refuses requests without a login |
 | `SchemaScoreColumnsTest` | 2 | The SQL schema's score columns hold a 0-100 overall score and 0-10 criterion scores (Hibernate would otherwise hide a too-small column on start-up) |
 
-## Frontend (142)
+## Frontend (143)
 
 The specs run with zone.js, like the app (`src/test-setup.ts` and `src/test-providers.ts`).
 
@@ -90,7 +90,7 @@ The specs run with zone.js, like the app (`src/test-setup.ts` and `src/test-prov
 | `scheduling-program/session-creator/session-creator.component.spec.ts` | 3 | Shows why the server refused a session (such as a room clash) and keeps the form; clears after saving; shows why a session couldn't be deleted |
 | `reviewer-registration/reviewer-registration.component.spec.ts` | 3 | Checks the passwords first; sends the application without the confirmation and says on the page that it waits for approval; shows the server's reason |
 | `layout/header/header.component.spec.ts` | 9 | Login link for visitors; each role sees its own pages; the avatar's tooltip names the user (the name is hidden on laptop-width windows); logout returns to the landing page; on phones the menu button opens and closes the pages list, which also closes after choosing a page and on Escape; visitors get no menu button; the logout button is labelled |
-| `no-raw-colours.spec.ts` | 15 | Pages moved to the Style A look use only the colour tokens in `styles.css` (no hex, `rgb()` or named colours); the checker itself finds raw colours and ignores tokens and comments |
+| `no-raw-colours.spec.ts` | 16 | Pages moved to the Style A look use only the colour tokens in `styles.css` (no hex, `rgb()` or named colours); the checker itself finds raw colours and ignores tokens and comments |
 | `home-redirect.component.spec.ts` | 1 | Each role lands on its starting page |
 | `review-execution/review-execution.spec.ts` | 3 | The review area opens the reviewer dashboard by default and a paper's discussion by its address; the dashboard shows the message the grading page sends back |
 | `guards/accepted-paper.guard.spec.ts` | 3 | Lets an author with an accepted paper into registration; otherwise sends them to their papers with the reason (no pop-up), also when the check fails |
