@@ -170,4 +170,20 @@ class AuthControllerTest {
         String token = com.jayway.jsonpath.JsonPath.read(body, "$.token");
         assertThat(tokens.verify(token)).contains(new AuthUser(7L, "Author"));
     }
+
+    @Test
+    void aNewAccountStartsWithItsEmailUnverifiedWhateverTheRequestSays() throws Exception {
+        when(userRepository.findByEmail("new@test.com")).thenReturn(Optional.empty());
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(roleRepository.findAll()).thenReturn(List.of());
+
+        mvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"new@test.com\",\"password_hash\":\"secret123\",\"is_email_verified\":true}"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(saved.capture());
+        assertThat(saved.getValue().getIs_email_verified()).isFalse();
+    }
 }

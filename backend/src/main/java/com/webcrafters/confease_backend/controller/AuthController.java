@@ -117,10 +117,8 @@ public class AuthController {
         }
         user.setPassword_hash(passwordService.hash(rawPassword));
 
-        // Set default values
-        if (user.getIs_email_verified() == null) {
-            user.setIs_email_verified(false);
-        }
+        // A new account's email is unverified, whatever the request says
+        user.setIs_email_verified(false);
 
         // Save user
         User savedUser = userRepository.save(user);

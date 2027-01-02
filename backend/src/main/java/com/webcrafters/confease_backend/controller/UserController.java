@@ -79,7 +79,10 @@ public class UserController {
                     if (updatedUser.getCategory() != null) existingUser.setCategory(updatedUser.getCategory());
                     if (updatedUser.getOrcid() != null) existingUser.setOrcid(updatedUser.getOrcid());
                     if (updatedUser.getProfile_picture() != null) existingUser.setProfile_picture(updatedUser.getProfile_picture());
-                    if (updatedUser.getIs_email_verified() != null) existingUser.setIs_email_verified(updatedUser.getIs_email_verified());
+                    // Nothing verifies emails yet, so only an Admin can mark one verified
+                    if (updatedUser.getIs_email_verified() != null && currentUser.isAdmin()) {
+                        existingUser.setIs_email_verified(updatedUser.getIs_email_verified());
+                    }
 
                     return ResponseEntity.ok(userRepository.save(existingUser));
                 })
