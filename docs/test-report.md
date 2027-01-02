@@ -4,7 +4,7 @@ Run on 2027-01-02 on `main`, Windows 11, JDK 25 building for Java 21, Node 22.
 
 | Suite | Command | Tests | Passed | Failed |
 |-------|---------|-------|--------|--------|
-| Backend unit, API and full-context tests (JUnit 5, MockMvc, H2) | `cd backend && ./mvnw test` | 244 | 244 | 0 |
+| Backend unit, API and full-context tests (JUnit 5, MockMvc, H2) | `cd backend && ./mvnw test` | 246 | 246 | 0 |
 | Frontend unit tests (Vitest) | `cd frontend && npm run test:ci` | 194 | 194 | 0 |
 | Frontend lint (ESLint, incl. accessibility rules) | `cd frontend && npm run lint` | 0 errors | | 0 warnings * |
 | Backend E2E (Playwright) against the Docker stack | `cd backend && ./mvnw test -Pe2e` † | 4 | 4 | 0 |
@@ -29,7 +29,7 @@ The registration page's receipts were checked the same way (local backend, seed 
 
 Error replies were checked for stack traces on a Docker image built from `backend/Dockerfile` unchanged, with a throwaway MySQL 8.1 seeded by the six scripts. The jar holds no `spring-boot-devtools`, and the replies (403, 400, 405, 415 and a real 500) had no `trace`, `exception` or internal message; only a local `spring-boot:run`, where devtools is on, added a trace. A 403 for someone else's data (`ForbiddenException`) used to get Spring's bare body, so the pages couldn't say why. It now answers `{"message":"You do not have access to this"}`, the same reason the access rules give for a wrong role. On the local backend, paying author1's registration, listing their registrations and fetching a file as author2 each answered that way.
 
-## Backend (244)
+## Backend (246)
 
 The API tests start the Spring MVC layer with mocked repositories, so they need no database. `ConfEaseBackendApplicationTests` starts the whole application against an in-memory H2 database (`src/test/resources/application-test.properties`), so it needs no MySQL server either.
 
@@ -69,6 +69,7 @@ The API tests start the Spring MVC layer with mocked repositories, so they need 
 | `config.CorsConfigTest` | 2 | The API accepts the frontend from localhost, 127.0.0.1 and Jenkins' host.docker.internal, and no other site |
 | `PipelineConfigTest` | 1 | The images Jenkins tags and pushes are the ones docker compose builds |
 | `FrontendServerConfigTest` | 3 | The frontend image serves `frontend/nginx.conf` in place of nginx's default site; it sends JavaScript, CSS, JSON and SVG compressed; app pages fall back to `index.html` for Angular's router |
+| `FrontendIconTest` | 2 | The browser-tab icon is no longer Angular's stock `favicon.ico`; it holds 16, 32 and 48 px images |
 | `ConfEaseBackendApplicationTests` | 9 | The whole application starts (all beans, entity mappings and queries); the discussion query returns one paper's thread oldest first from a real database; the API refuses requests without a login; a new paper gets its submission time from the server, and editing it moves the last-updated time but keeps the submission time; a conference without a status counts as active on the admin dashboard (SQL's `<> 'completed'` skips NULL); requests use the role the user holds now in the database, not the one in their token, and a deleted account's token no longer works |
 | `SchemaScoreColumnsTest` | 2 | The SQL schema's score columns hold a 0-100 overall score and 0-10 criterion scores (Hibernate would otherwise hide a too-small column on start-up) |
 | `SeedDataTest` | 1 | Each seed paper belongs to the conference of its track |

@@ -1,3 +1,5 @@
+<img src="frontend/public/assets/logo.png" width="96" alt="ScholarSync logo" />
+
 # ScholarSync — Conference Management System
 
 A full-stack platform for running academic conferences. It covers paper submission, reviewer assignment and scoring, rebuttals, scheduling, room and session management, and paid registration. A Jenkins pipeline builds, tests and publishes it as versioned Docker images.
@@ -27,7 +29,7 @@ A full-stack platform for running academic conferences. It covers paper submissi
 
 | Part | Technology |
 | --- | --- |
-| Frontend | Angular 21, TypeScript, Angular Material (tables and the submission stepper), Material Icons, own design tokens in `styles.css` |
+| Frontend | Angular 21, TypeScript, Angular Material (tables and the submission stepper), Material Icons, own design tokens in `styles.css`, the ScholarSync logo as the browser-tab icon (`public/favicon.ico`) |
 | Backend | Spring Boot (Java), Spring Data JPA, REST API with 27 resource controllers |
 | Database | MySQL 8.0 |
 | DevOps | Docker, Docker Compose, Jenkins, Docker Hub |
@@ -235,7 +237,7 @@ docker rm confease-backend confease-frontend
 ### Logins and access control
 
 - `POST /api/auth/login` returns a signed token next to the user. The frontend keeps it in `localStorage` and `authInterceptor` sends it as `Authorization: Bearer <token>` on every API call.
-- The backend checks the token on every `/api/**` request (`security/AuthInterceptor`). Without a valid token you get **401**; with the wrong role, or someone else's data, **403**. When the frontend gets a 401 it logs out and opens the login page.
+- The backend checks the token on every `/api/**` request (`security/AuthInterceptor`). Without a valid token you get **401**; with the wrong role, or someone else's data, **403** with `{"message": "You do not have access to this"}`, so the page can say why. Other refusals (400, 409) also come as `{"message": "..."}`, and error replies never include stack traces. When the frontend gets a 401 it logs out and opens the login page.
 - The role comes from the `user_role` table on every request, not from the token, so a role the Admin changes applies straight away and a deleted account's token stops working. When the app opens, it asks `GET /api/auth/me` for the current user, role and a fresh token, so the menus follow a changed role without logging in again.
 - Who may call what is one table in `security/AccessRules.java`. Browsing conferences, schedules, tracks and keywords, logging in, registering and applying as a reviewer stay public. Anything not listed there is Admin-only.
 - Ownership rules (`security/Ownership.java`): authors only see and change their own papers, registrations and payments; reviewers only see their own assignments and the papers assigned to them; Chair and Admin see everything they manage. The owner of a new paper or registration always comes from the token, never from the request body. The same goes for what hangs off a paper: only the paper's owner changes its author list, keywords and rebuttals (reviewers assigned to the paper can read its rebuttals), and only the reviewer who wrote a review reads, deletes or changes its per-criterion scores (a reviewer's review list holds only their own reviews). Listing all of them at once is for the Chair. Co-authors don't need an account: their name, email and affiliation are stored on the paper's author list. Adding a keyword that already exists (in any letter case) reuses it, and the form then links it to the paper.
@@ -245,6 +247,7 @@ docker rm confease-backend confease-frontend
 ### Uploaded files
 
 - Papers must be PDFs; payment receipts can be PDF, PNG or JPEG. The backend checks the file's first bytes, not its name, and stores it under a random name in `backend/uploads/` (`APP_UPLOAD_DIR` changes the folder).
+- The pages upload the file first and then save the paper or payment that names it. If that save is refused or gets no answer, the page takes the upload back (`DELETE /api/files/upload/{filename}`), so no unused file is left behind. A file that a saved paper or payment names always stays.
 - Files are not public. The frontend downloads them through `FileDownloadService`, which sends the login token, so a plain link to `/api/files/...` will not work.
 - `backend/uploads/` is git-ignored; uploaded papers and receipts never go into the repository.
 
