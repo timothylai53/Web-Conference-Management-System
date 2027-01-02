@@ -1,5 +1,7 @@
 package com.webcrafters.confease_backend.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import jakarta.persistence.*;
 import java.sql.Date;
 import java.sql.Timestamp;
@@ -9,6 +11,8 @@ import java.util.List;
 @Table(name = "review")
 public class Review {
 
+    // Never read from a request body, so save() can't overwrite an existing row
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long review_id;

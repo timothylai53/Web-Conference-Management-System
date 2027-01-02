@@ -8,6 +8,8 @@ import jakarta.persistence.*;
 @Table(name = "author")
 public class Author {
 
+    // Never read from a request body, so save() can't overwrite an existing row
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long author_id;
