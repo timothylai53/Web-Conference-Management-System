@@ -35,10 +35,28 @@ export class ScheduleViewComponent implements OnInit {
   }
 
   initializeWeek() {
-    const today = new Date();
-    const dayOfWeek = today.getDay();
-    const diff = today.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1);
-    this.currentWeekStart = new Date(today.setDate(diff));
+    this.currentWeekStart = this.mondayOf(new Date());
+    this.generateWeekDays();
+  }
+
+  private mondayOf(date: Date): Date {
+    const monday = new Date(date);
+    const dayOfWeek = monday.getDay();
+    monday.setDate(monday.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1));
+    return monday;
+  }
+
+  /** This week if anything is on, otherwise the week of the next session (or of the last one, when all are over). */
+  private showWeekWithSessions() {
+    this.initializeWeek();
+    if (this.weekDays.some(d => this.getSessionsForDay(d.fullDate).length > 0)) return;
+    const sessions = this.sessions
+      .filter(s => !isNaN(new Date(s.start_time).getTime()))
+      .sort((a, b) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime());
+    if (sessions.length === 0) return;
+    const now = Date.now();
+    const next = sessions.find(s => new Date(s.end_time || s.start_time).getTime() >= now) ?? sessions[sessions.length - 1];
+    this.currentWeekStart = this.mondayOf(new Date(next.start_time));
     this.generateWeekDays();
   }
 
@@ -89,6 +107,7 @@ export class ScheduleViewComponent implements OnInit {
   loadSessions() {
     this.sessionService.getSessions().subscribe(data => {
       this.sessions = data;
+      this.showWeekWithSessions();
     });
   }
 

@@ -41,6 +41,23 @@ describe('ScheduleViewComponent', () => {
     expect(component.getRoomName(2)).toBe('Room 2');
   });
 
+  // It always opened on the current week, so a conference in another week looked like an empty programme
+  it('opens on the week of the next session when nothing is on this week', () => {
+    // Monday 1 March 2027 is the week of the sessions above
+    expect(component.weekDays[0].fullDate.toDateString()).toBe(new Date(2027, 2, 1).toDateString());
+  });
+
+  it('stays on this week when something is on', () => {
+    const now = new Date();
+    component.loadSessions();
+    httpMock.expectOne(`${environment.apiUrl}/sessions`).flush([
+      { session_id: 4, title: 'Today', room_id: 1, start_time: now.toISOString(), end_time: new Date(now.getTime() + 3_600_000).toISOString() },
+      { session_id: 5, title: 'Later', room_id: 1, start_time: '2099-03-01T09:00:00', end_time: '2099-03-01T10:00:00' }
+    ]);
+
+    expect(component.weekDays.some(d => d.fullDate.toDateString() === now.toDateString())).toBe(true);
+  });
+
   it('moves a whole week back and forth', () => {
     const monday = component.weekDays[0].fullDate.getTime();
 
