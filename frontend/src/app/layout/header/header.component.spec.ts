@@ -86,6 +86,7 @@ describe('HeaderComponent', () => {
   it('closes the menu after choosing a page', () => {
     const { fixture } = render(author);
     const el = fixture.nativeElement as HTMLElement;
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     menuButton(el)!.click();
     fixture.detectChanges();
 
