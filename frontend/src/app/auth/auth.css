@@ -1,255 +1,146 @@
-/* Fonts and icon library */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-@import url('https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css');
-
+/* Login and sign-up: one centred card on the light page. Fields, buttons and messages
+   come from styles.css; this file lays out the card. */
 :host {
   display: block;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  background-color: #f8fafc; /* blends with the page background */
 }
 
-/* Viewport container: centred with flex, leaving room for the header and footer */
 .auth-viewport {
-  width: 100%;
-  min-height: 85vh; /* not 100vh, which would push the footer too far down */
-  padding: 40px 20px;
   display: flex;
   justify-content: center;
-  align-items: center;
-  position: relative;
-  box-sizing: border-box;
+  padding: var(--space-7) var(--space-4);
 }
 
-/* Error toast */
-.toast-notification {
-  position: fixed; /* fixed so it stays centred at the top of the screen */
-  top: 100px;      /* may need adjusting to the header height */
-  left: 50%;
-  transform: translateX(-50%) translateY(-20px);
-  opacity: 0;
-  visibility: hidden;
-  transition: all 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28);
-  z-index: 1050;
-}
-
-.toast-notification.active {
-  transform: translateX(-50%) translateY(0);
-  opacity: 1;
-  visibility: visible;
-}
-
-.toast-body {
-  background: #ffffff;
-  color: #ef4444;
-  padding: 12px 24px;
-  border-radius: 50px;
-  font-weight: 600;
-  font-size: 0.95rem;
-  border: 1px solid #fee2e2;
-  box-shadow: 0 10px 15px -3px rgba(239, 68, 68, 0.15);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-/* Main card container */
 .auth-card-container {
   width: 100%;
-  max-width: 480px; /* keeps the card compact */
-  margin: 0 auto;
+  max-width: 440px;
 }
 
-/* Brand header */
 .brand-header {
-  margin-bottom: 30px;
+  margin-bottom: var(--space-5);
   text-align: center;
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-card);
+  background: var(--color-primary);
+  color: var(--color-on-dark);
+  font-size: 28px;
 }
 
 .brand-logo {
-  font-weight: 800;
-  color: #1e293b;
-  font-size: 2.5rem;
-  letter-spacing: -1px;
-  margin: 0;
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  margin: var(--space-3) 0 var(--space-1);
+  color: var(--color-ink);
+  font-size: 28px;
+  font-weight: 300;
+  letter-spacing: -0.56px;
 }
 
 .brand-tagline {
-  color: #64748b;
-  font-size: 0.95rem;
-  font-weight: 500;
-  margin-top: 8px;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 14px;
 }
 
-/* White card surface */
-.auth-card-surface {
-  background: #ffffff;
-  padding: 40px;
-  border-radius: 20px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05),
-  0 20px 25px -5px rgba(0, 0, 0, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  overflow: hidden; /* keeps the animation inside the card */
-  transition: all 0.3s ease;
+.auth-card {
+  padding: var(--space-6);
 }
 
-/* Headings */
 .form-title {
-  font-weight: 700;
-  color: #0f172a;
-  margin-bottom: 25px;
-  font-size: 1.5rem;
-  text-align: center;
+  margin: 0 0 var(--space-4);
+  color: var(--color-ink);
+  font-size: 22px;
+  font-weight: 400;
 }
 
-/* Input groups */
-.input-block, .reg-input-block {
-  margin-bottom: 20px;
+.form-subtitle {
+  margin: calc(-1 * var(--space-3)) 0 var(--space-4);
+  color: var(--color-muted);
+  font-size: 14px;
 }
 
-.input-block label, .small-label {
-  display: block;
-  font-weight: 600;
-  font-size: 0.85rem;
-  color: #475569;
-  margin-bottom: 8px;
-}
-
-/* Input with an icon */
+/* Icon inside the start of each input */
 .input-control {
   position: relative;
-  width: 100%; /* full width */
 }
 
 .icon-start {
   position: absolute;
-  left: 16px;
   top: 50%;
+  left: var(--space-3);
+  color: var(--color-muted);
+  font-size: 20px;
   transform: translateY(-50%);
-  color: #94a3b8;
-  font-size: 1.1rem;
-  transition: color 0.2s;
-  pointer-events: none; /* clicks go through the icon to the input */
+  pointer-events: none;
 }
 
-/* Inputs */
-input[type="text"],
-input[type="email"],
-input[type="password"] {
+.input-control .ui-input {
+  padding-left: 40px;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-3);
+}
+
+.btn-block {
   width: 100%;
-  padding: 12px 16px;
-  background-color: #f8fafc;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 10px;
-  font-size: 0.95rem;
-  color: #1e293b;
-  transition: all 0.2s ease-in-out;
-  box-sizing: border-box; /* padding doesn't widen the input (stops overflow) */
+  min-height: 44px;
+  margin-top: var(--space-2);
+  font-size: 15px;
 }
 
-/* Login inputs leave room for the icon */
-.input-control input {
-  padding-left: 45px;
-}
-
-/* Focus */
-input:focus {
-  background-color: #ffffff;
-  border-color: #3b82f6;
-  outline: none;
-  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
-}
-
-.input-control input:focus + .icon-start,
-.input-control:focus-within .icon-start {
-  color: #3b82f6;
-}
-
-/* Buttons */
-.btn-primary-lg {
-  width: 100%;
-  padding: 14px;
-  background: linear-gradient(to right, #2563eb, #1d4ed8);
-  color: white;
-  border: none;
-  border-radius: 10px;
-  font-weight: 600;
-  font-size: 1rem;
-  cursor: pointer;
-  transition: all 0.2s;
-  margin-top: 10px;
-  box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
-}
-
-.btn-primary-lg:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3);
-}
-
-.btn-primary-lg:active {
-  transform: translateY(0);
-}
-
-/* Switch between login and sign-up */
 .auth-switch {
-  text-align: center;
-  margin-top: 25px;
-  font-size: 0.9rem;
-  color: #64748b;
-}
-
-.auth-switch button {
-  background: none;
-  border: none;
-  color: #2563eb;
-  font-weight: 700;
-  cursor: pointer;
-  padding: 0 5px;
-  text-decoration: none;
-  font-family: inherit;
-}
-
-.auth-switch button:hover {
-  text-decoration: underline;
-}
-
-/* Sign-up form grid */
-.row {
   display: flex;
-  gap: 15px;
-  margin-right: 0; /* no extra margin from the row */
-  margin-left: 0;
-}
-.col-md-6 {
-  flex: 1;
-  min-width: 0; /* stops flex children overflowing */
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  margin-top: var(--space-4);
+  color: var(--color-muted);
+  font-size: 14px;
 }
 
-.text-muted { color: #64748b; }
-.text-center { text-align: center; }
-.mb-1 { margin-bottom: 0.25rem; }
-.mb-3 { margin-bottom: 1rem; }
-.mb-4 { margin-bottom: 1.5rem; }
+.auth-switch .ui-btn {
+  color: var(--color-primary);
+}
 
-/* Animations */
 .view-animate {
-  animation: slideUpFade 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: fade-in 0.2s ease-out;
 }
 
-@keyframes slideUpFade {
-  from { opacity: 0; transform: translateY(15px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* Small screens */
-@media (max-width: 500px) {
-  .auth-card-surface {
-    padding: 30px 20px;
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
   }
-  .row {
-    flex-direction: column;
-    gap: 0;
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .auth-viewport {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .auth-card {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .field-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-animate {
+    animation: none;
   }
 }

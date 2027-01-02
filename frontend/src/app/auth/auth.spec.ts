@@ -46,6 +46,24 @@ describe('AuthComponent', () => {
     expect(localStorage.getItem('authToken')).toBeNull();
   });
 
+  it('keeps a wrong password message on the page as an alert until the next try', () => {
+    vi.useFakeTimers();
+    try {
+      component.loginObj = { email: 'author@test.com', password: 'wrong' };
+
+      component.onLogin();
+      httpMock.expectOne(`${environment.apiUrl}/auth/login`)
+        .flush({ message: 'Invalid credentials' }, { status: 401, statusText: 'Unauthorized' });
+      vi.advanceTimersByTime(10000);
+      fixture.detectChanges();
+
+      const page = fixture.nativeElement as HTMLElement;
+      expect(page.querySelector('[role="alert"]')?.textContent).toContain('Invalid email or password');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('after signing up, asks on the page to sign in with the new account', () => {
     const alert = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
     component.isRegister = true;
