@@ -3,6 +3,8 @@ package com.webcrafters.confease_backend.model;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 import java.sql.Timestamp;
 
 @Entity
@@ -25,7 +27,10 @@ public class Paper {
     private Double plagiarism_score;
     private String status;
     private Long submitted_by;
+    // Set by Hibernate: it writes every column, so the database's DEFAULT CURRENT_TIMESTAMP never applies
+    @CreationTimestamp
     private Timestamp submitted_at;
+    @UpdateTimestamp
     private Timestamp last_updated;
 
     // Getters and Setters

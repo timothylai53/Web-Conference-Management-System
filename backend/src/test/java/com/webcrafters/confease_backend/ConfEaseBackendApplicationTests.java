@@ -1,8 +1,10 @@
 package com.webcrafters.confease_backend;
 
 import com.webcrafters.confease_backend.model.Discussion;
+import com.webcrafters.confease_backend.model.Paper;
 import com.webcrafters.confease_backend.model.Session;
 import com.webcrafters.confease_backend.repository.DiscussionRepository;
+import com.webcrafters.confease_backend.repository.PaperRepository;
 import com.webcrafters.confease_backend.repository.SessionRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +39,9 @@ class ConfEaseBackendApplicationTests {
 	@Autowired
 	private SessionRepository sessionRepository;
 
+	@Autowired
+	private PaperRepository paperRepository;
+
 	@Test
 	void contextLoads() {
 		assertThat(discussionRepository).isNotNull();
@@ -69,6 +74,39 @@ class ConfEaseBackendApplicationTests {
 	@Test
 	void apiNeedsALogin() throws Exception {
 		mockMvc.perform(get("/api/registrations")).andExpect(status().isUnauthorized());
+	}
+
+	// Hibernate writes every column, so MySQL's DEFAULT CURRENT_TIMESTAMP never applied: new papers had no dates
+	@Test
+	void aNewPaperGetsItsSubmissionTimeFromTheServer() {
+		Paper paper = paper("Draft");
+		paper.setSubmitted_at(ts("2001-01-01 00:00:00"));
+
+		Paper saved = paperRepository.saveAndFlush(paper);
+
+		assertThat(saved.getSubmitted_at()).isAfter(ts("2020-01-01 00:00:00"));
+		assertThat(saved.getLast_updated()).isNotNull();
+	}
+
+	@Test
+	void editingAPaperMovesLastUpdatedAndKeepsTheSubmissionTime() throws InterruptedException {
+		Paper saved = paperRepository.saveAndFlush(paper("Draft"));
+		Timestamp submitted = saved.getSubmitted_at();
+		Timestamp updated = saved.getLast_updated();
+		Thread.sleep(20);
+
+		saved.setTitle("Final");
+		Paper edited = paperRepository.saveAndFlush(saved);
+
+		assertThat(edited.getSubmitted_at()).isEqualTo(submitted);
+		assertThat(edited.getLast_updated()).isAfter(updated);
+	}
+
+	private static Paper paper(String title) {
+		Paper paper = new Paper();
+		paper.setTitle(title);
+		paper.setSubmitted_by(3L);
+		return paper;
 	}
 
 	private static Timestamp ts(String value) {
