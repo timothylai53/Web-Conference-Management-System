@@ -1,6 +1,10 @@
-<div class="review-setup-container">
-  <h3>Review Setup (Chair/Admin)</h3>
-  <p>Assign papers to reviewers for evaluation</p>
+<div class="ui-page">
+  <div class="ui-page-header">
+    <div>
+      <h1 class="ui-page-title">Review Setup (Chair/Admin)</h1>
+      <p class="ui-page-subtitle">Assign papers to reviewers for evaluation</p>
+    </div>
+  </div>
 
   <!-- Sticky, so it's seen from a row far down the list -->
   <div class="page-messages">
@@ -12,12 +16,12 @@
     }
   </div>
 
-  <!-- Submitted Papers List -->
-  <div class="section">
-    <h5>Submitted Papers ({{ papers.length }})</h5>
-    <div class="table-responsive">
-      <table class="table table-bordered table-hover">
-        <thead class="thead-light">
+  <!-- Submitted papers -->
+  <section class="ui-section">
+    <h2 class="ui-section-title">Submitted Papers ({{ papers.length }})</h2>
+    <div class="ui-table-wrap">
+      <table class="ui-table">
+        <thead>
           <tr>
             <th>ID</th>
             <th>Title</th>
@@ -30,23 +34,15 @@
         <tbody>
           @for (p of papers; track p) {
             <tr>
-              <td>{{ p.paper_id }}</td>
-              <td>{{ p.title }}</td>
-              <td>
-              <span class="badge" [ngClass]="{
-                'badge-success': isStatus(p.status, PaperStatus.SUBMITTED),
-                'badge-info': isStatus(p.status, PaperStatus.UNDER_REVIEW)
-              }">
-                  {{ statusLabel(p.status) }}
-                </span>
-              </td>
-              <td>{{ p.submitted_at | date:'short' }}</td>
-              <td>
-                <span class="text-muted">{{ getAssignmentCount(p.paper_id) }} assigned</span>
-              </td>
+              <td class="id-cell">{{ p.paper_id }}</td>
+              <td class="title-cell">{{ p.title }}</td>
+              <td><span [class]="'ui-badge ui-badge-' + tone(p.status)">{{ statusLabel(p.status) }}</span></td>
+              <td class="date-cell">{{ p.submitted_at | date:'short' }}</td>
+              <td class="muted-cell">{{ getAssignmentCount(p.paper_id) }} assigned</td>
               <td>
                 <div class="assign-reviewer-inline">
-                  <select class="form-control form-control-sm"
+                  <label [attr.for]="'assign-reviewer-' + p.paper_id" class="visually-hidden">Reviewer for {{ p.title }}</label>
+                  <select [id]="'assign-reviewer-' + p.paper_id" class="ui-input reviewer-select"
                     [(ngModel)]="p.selectedReviewerId"
                     [disabled]="reviewers.length === 0">
                     <option [ngValue]="null">-- Select Reviewer --</option>
@@ -55,14 +51,11 @@
                         [ngValue]="r.reviewer_id"
                         [disabled]="isReviewerOverloaded(r) || isAlreadyAssigned(p.paper_id, r.reviewer_id)">
                         {{ r.user?.first_name }} {{ r.user?.last_name }}
-                        ({{ getReviewerAssignmentCount(r.reviewer_id) }}/{{ r.max_papers }})
-                        @if (isAlreadyAssigned(p.paper_id, r.reviewer_id)) {
-                          <span> - Already Assigned</span>
-                        }
+                        ({{ getReviewerAssignmentCount(r.reviewer_id) }}/{{ r.max_papers }})@if (isAlreadyAssigned(p.paper_id, r.reviewer_id)) { - Already Assigned}
                       </option>
                     }
                   </select>
-                  <button class="btn btn-sm btn-primary ml-2"
+                  <button type="button" class="ui-btn ui-btn-primary ui-btn-sm"
                     (click)="assignReviewerToPaper(p)"
                     [disabled]="!p.selectedReviewerId">
                     Assign
@@ -73,107 +66,93 @@
           }
           @if (papers.length === 0) {
             <tr>
-              <td colspan="6" class="text-center text-muted">No papers submitted yet</td>
+              <td colspan="6" class="ui-empty">No papers submitted yet</td>
             </tr>
           }
         </tbody>
       </table>
     </div>
-  </div>
+  </section>
 
-  <hr>
-
-    <!-- Reviewer Pool -->
-    <div class="section">
-      <h5>Available Reviewers ({{ reviewers.length }})</h5>
-      <table class="table table-bordered">
+  <!-- Reviewer pool -->
+  <section class="ui-section">
+    <h2 class="ui-section-title">Available Reviewers ({{ reviewers.length }})</h2>
+    <div class="ui-table-wrap">
+      <table class="ui-table">
         <thead>
           <tr>
             <th>ID</th>
             <th>Name</th>
             <th>Email</th>
             <th>Expertise</th>
-            <th>Max Papers</th>
-            <th>Assigned</th>
+            <th class="ui-num">Max Papers</th>
+            <th class="ui-num">Assigned</th>
           </tr>
         </thead>
         <tbody>
           @for (r of reviewers; track r) {
             <tr>
-              <td>{{ r.reviewer_id }}</td>
-              <td>{{ r.user?.first_name || 'N/A' }} {{ r.user?.last_name || '' }}</td>
-              <td>{{ r.user?.email || 'N/A' }}</td>
-              <td>{{ r.expertise_area }}</td>
-              <td>{{ r.max_papers }}</td>
-              <td>
-            <span class="badge" [ngClass]="{
-              'badge-info': getReviewerAssignmentCount(r.reviewer_id) < r.max_papers,
-              'badge-danger': getReviewerAssignmentCount(r.reviewer_id) >= r.max_papers
-            }">
-                  {{ getReviewerAssignmentCount(r.reviewer_id) }}
-                </span>
+              <td class="id-cell">{{ r.reviewer_id }}</td>
+              <td class="name-cell">{{ r.user?.first_name || 'N/A' }} {{ r.user?.last_name || '' }}</td>
+              <td class="muted-cell">{{ r.user?.email || 'N/A' }}</td>
+              <td class="muted-cell">{{ r.expertise_area }}</td>
+              <td class="ui-num">{{ r.max_papers }}</td>
+              <td class="ui-num">
+                <span class="ui-badge" [class.ui-badge-danger]="getReviewerAssignmentCount(r.reviewer_id) >= r.max_papers"
+                  [class.ui-badge-info]="getReviewerAssignmentCount(r.reviewer_id) < r.max_papers">{{ getReviewerAssignmentCount(r.reviewer_id) }}</span>
               </td>
             </tr>
           }
           @if (reviewers.length === 0) {
             <tr>
-              <td colspan="6" class="text-center">No reviewers found</td>
+              <td colspan="6" class="ui-empty">No reviewers found</td>
             </tr>
           }
         </tbody>
       </table>
     </div>
+  </section>
 
-    <hr>
-
-      <!-- Current Assignments -->
-      <div class="section mt-4">
-        <h5>Current Review Assignments ({{ assignments.length }})</h5>
-        <table class="table table-sm table-bordered">
-          <thead>
+  <!-- Current assignments -->
+  <section class="ui-section">
+    <h2 class="ui-section-title">Current Review Assignments ({{ assignments.length }})</h2>
+    <div class="ui-table-wrap">
+      <table class="ui-table">
+        <thead>
+          <tr>
+            <th>Assignment ID</th>
+            <th>Paper</th>
+            <th>Reviewer</th>
+            <th>Assigned Date</th>
+            <th>Due Date</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of assignments; track a) {
             <tr>
-              <th>Assignment ID</th>
-              <th>Paper</th>
-              <th>Reviewer</th>
-              <th>Assigned Date</th>
-              <th>Due Date</th>
-              <th>Status</th>
-              <th>Actions</th>
+              <td class="id-cell">{{ a.assignment_id }}</td>
+              <td class="title-cell">{{ getPaperTitle(a.paper_id) }}</td>
+              <td class="name-cell">{{ getReviewerName(a.reviewer_id) }}</td>
+              <td class="date-cell">{{ a.assigned_at | date:'short' }}</td>
+              <td class="date-cell">{{ a.due_date | date:'short' }}</td>
+              <td><span [class]="'ui-badge ui-badge-' + tone(a.status)">{{ statusLabel(a.status) }}</span></td>
+              <td>
+                <div class="row-actions">
+                  <a class="ui-btn ui-btn-secondary ui-btn-sm" [routerLink]="['/review-execution/discussion', a.paper_id]">Discussion</a>
+                  <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm btn-remove" (click)="removeAssignment(a.assignment_id)">Remove</button>
+                </div>
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            @for (a of assignments; track a) {
-              <tr>
-                <td>{{ a.assignment_id }}</td>
-                <td>{{ getPaperTitle(a.paper_id) }}</td>
-                <td>{{ getReviewerName(a.reviewer_id) }}</td>
-                <td>{{ a.assigned_at | date:'short' }}</td>
-                <td>{{ a.due_date | date:'short' }}</td>
-                <td>
-            <span class="badge" [ngClass]="{
-              'badge-warning': isStatus(a.status, AssignmentStatus.PENDING),
-              'badge-success': isStatus(a.status, AssignmentStatus.REVIEWED),
-              'badge-danger': isStatus(a.status, AssignmentStatus.CONFLICT)
-            }">
-                    {{ statusLabel(a.status) }}
-                  </span>
-                </td>
-                <td>
-                  <a class="btn btn-sm btn-secondary" [routerLink]="['/review-execution/discussion', a.paper_id]">
-                    Discussion
-                  </a>
-                  <button class="btn btn-sm btn-danger" (click)="removeAssignment(a.assignment_id)">
-                    Remove
-                  </button>
-                </td>
-              </tr>
-            }
-            @if (assignments.length === 0) {
-              <tr>
-                <td colspan="7" class="text-center text-muted">No assignments yet</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+          }
+          @if (assignments.length === 0) {
+            <tr>
+              <td colspan="7" class="ui-empty">No assignments yet</td>
+            </tr>
+          }
+        </tbody>
+      </table>
     </div>
+  </section>
+</div>

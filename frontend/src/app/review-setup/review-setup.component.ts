@@ -4,7 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { environment } from '../../environments/environment';
-import { AssignmentStatus, PaperStatus, isStatus, statusLabel } from '../shared/status';
+import { AssignmentStatus, PaperStatus, isStatus, statusLabel, statusTone } from '../shared/status';
 import { Paper } from '../paper-submission/paper-submission.service';
 import { serverMessage } from '../shared/server-message';
 
@@ -38,10 +38,8 @@ type SetupPaper = Paper & { paper_id: number; selectedReviewerId?: number | null
 export class ReviewSetupComponent implements OnInit {
   private http = inject(HttpClient);
 
-  readonly PaperStatus = PaperStatus;
-  readonly AssignmentStatus = AssignmentStatus;
-  readonly isStatus = isStatus;
   readonly statusLabel = statusLabel;
+  readonly tone = statusTone;
 
   /** What the last action did, or why it didn't happen, shown at the top of the page. */
   message = '';

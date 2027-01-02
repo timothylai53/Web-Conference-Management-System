@@ -1,36 +1,28 @@
-<div class="page-container">
+<div class="ui-page">
 
-  <div class="page-header">
+  <div class="ui-page-header">
     <div>
-      <h1 class="page-title">Tracks Management</h1>
+      <h1 class="ui-page-title">Tracks Management</h1>
       @if (authService.getCurrentUser()) {
-        <p class="page-subtitle">Organize submission categories for your events</p>
-      }
-      @if (!authService.getCurrentUser()) {
-        <p class="page-subtitle">View submission categories for conferences</p>
+        <p class="ui-page-subtitle">Organize submission categories for your events</p>
+      } @else {
+        <p class="ui-page-subtitle">View submission categories for conferences</p>
       }
     </div>
 
-    <div class="header-actions" style="display: flex; gap: 10px; align-items: center;">
-
-      <select
-        [(ngModel)]="selectedConferenceId"
-        (change)="applyFilter()"
-        class="form-control"
-        style="width: 250px; cursor: pointer;">
-
+    <div class="header-actions">
+      <label for="tracks-filter" class="visually-hidden">Conference</label>
+      <select id="tracks-filter" [(ngModel)]="selectedConferenceId" (change)="applyFilter()" class="ui-input filter-select">
         <option value="all">Show All Conferences</option>
         @for (c of conferencesList; track c) {
-          <option [value]="c.conference_id">
-            Filter: {{ c.acronym }}
-          </option>
+          <option [value]="c.conference_id">Filter: {{ c.acronym }}</option>
         }
-
       </select>
 
       @if (authService.getCurrentUser()) {
-        <a routerLink="/tracks/form" class="btn btn-primary">
-          <span class="icon">+</span> Create Track
+        <a routerLink="/tracks/form" class="ui-btn ui-btn-primary">
+          <span class="material-icons" aria-hidden="true">add</span>
+          Create Track
         </a>
       }
     </div>
@@ -40,66 +32,52 @@
     <p class="form-error" role="alert">{{ errorMessage }}</p>
   }
 
-  <div class="card">
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th style="width: 20%;">Track Name</th>
-          <th style="width: 30%;">Conference</th>
-          <th style="width: 35%;">Description</th>
-          <th style="width: 15%; text-align: right;">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-
-        @for (track of displayedTracks; track track) {
+  @if (displayedTracks.length > 0) {
+    <div class="ui-table-wrap">
+      <table class="ui-table tracks-table">
+        <thead>
           <tr>
-            <td class="font-bold text-navy">{{ track.name }}</td>
-            <td>
-              <span class="status-badge"
-                [ngClass]="selectedConferenceId !== 'all' ? 'status-ongoing' : 'status-upcoming'">
-                {{ getConferenceName(track.conference_id) }}
-              </span>
-            </td>
-            <td class="text-secondary">{{ track.description }}</td>
-            <td class="actions-cell">
-              @if (authService.getCurrentUser()) {
-                <div class="action-buttons-wrapper">
-                  <a [routerLink]="['/tracks/form', track.track_id]" class="action-btn edit" title="Edit">
-                    ✎
-                  </a>
-                  <button (click)="deleteTrack(track.track_id!)" class="action-btn delete" title="Delete">
-                    &times;
-                  </button>
-                </div>
-              }
-              @if (!authService.getCurrentUser()) {
-                <span class="text-secondary" style="font-size: 0.85rem;">
-                  Login to manage
-                </span>
-              }
-            </td>
+            <th>Track Name</th>
+            <th>Conference</th>
+            <th>Description</th>
+            <th class="actions-head">Actions</th>
           </tr>
-        }
-      </tbody>
-    </table>
-
-    @if (displayedTracks.length === 0) {
-      <div class="empty-state">
-        <div class="empty-icon">📂</div>
-        @if (selectedConferenceId === 'all') {
-          <div>
-            <h3>No tracks defined</h3>
-            <p>Create tracks so authors know where to submit their papers.</p>
-          </div>
-        }
-        @if (selectedConferenceId !== 'all') {
-          <div>
-            <h3>No tracks for this conference</h3>
-            <p>Select a different conference or create a track now.</p>
-          </div>
-        }
-      </div>
-    }
-  </div>
+        </thead>
+        <tbody>
+          @for (track of displayedTracks; track track) {
+            <tr>
+              <td class="name-cell">{{ track.name }}</td>
+              <td class="conference-cell">{{ getConferenceName(track.conference_id) }}</td>
+              <td class="description-cell">{{ track.description }}</td>
+              <td>
+                @if (authService.getCurrentUser()) {
+                  <div class="row-actions">
+                    <a [routerLink]="['/tracks/form', track.track_id]" class="ui-icon-btn" title="Edit" aria-label="Edit">
+                      <span class="material-icons" aria-hidden="true">edit</span>
+                    </a>
+                    <button type="button" (click)="deleteTrack(track.track_id!)" class="ui-icon-btn icon-btn-danger" title="Delete" aria-label="Delete">
+                      <span class="material-icons" aria-hidden="true">delete</span>
+                    </button>
+                  </div>
+                } @else {
+                  <span class="ui-help">Login to manage</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <div class="ui-card ui-empty">
+      <span class="material-icons empty-icon" aria-hidden="true">folder_open</span>
+      @if (selectedConferenceId === 'all') {
+        <h2 class="empty-title">No tracks defined</h2>
+        <p>Create tracks so authors know where to submit their papers.</p>
+      } @else {
+        <h2 class="empty-title">No tracks for this conference</h2>
+        <p>Select a different conference or create a track now.</p>
+      }
+    </div>
+  }
 </div>

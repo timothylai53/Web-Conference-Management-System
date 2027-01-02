@@ -1,18 +1,18 @@
-<div class="page-container">
+<div class="ui-page">
 
-  <div class="page-header">
+  <div class="ui-page-header">
     <div>
-      <h1 class="page-title">Conferences</h1>
+      <h1 class="ui-page-title">Conferences</h1>
       @if (authService.getCurrentUser()) {
-        <p class="page-subtitle">Manage your upcoming and past events</p>
-      }
-      @if (!authService.getCurrentUser()) {
-        <p class="page-subtitle">Browse upcoming and past academic events</p>
+        <p class="ui-page-subtitle">Manage your upcoming and past events</p>
+      } @else {
+        <p class="ui-page-subtitle">Browse upcoming and past academic events</p>
       }
     </div>
     @if (authService.getCurrentUser()) {
-      <a routerLink="/conference/form" class="btn btn-primary">
-        <span class="icon">+</span> Create Conference
+      <a routerLink="/conference/form" class="ui-btn ui-btn-primary">
+        <span class="material-icons" aria-hidden="true">add</span>
+        Create Conference
       </a>
     }
   </div>
@@ -21,192 +21,157 @@
     <p class="form-error" role="alert">{{ errorMessage }}</p>
   }
 
-  <div class="card">
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th style="width: 8%;">Acronym</th>
-          <th style="width: 22%;">Conference Name</th>
-          <th style="width: 15%;">Location</th>
-          <th style="width: 18%;">Dates</th>
-          <th style="width: 10%;">Status</th>
-          <th style="width: 12%; text-align: center;">Tracks</th>
-          <th style="width: 15%; text-align: right;">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-
-        @for (conf of conferences; track conf) {
+  @if (conferences.length > 0) {
+    <div class="ui-table-wrap">
+      <table class="ui-table conference-table">
+        <thead>
           <tr>
-            <td class="font-bold text-navy">{{ conf.acronym }}</td>
-            <td>
-              <div class="conf-title clickable-title" role="button" tabindex="0" (click)="viewDetails(conf)" (keydown.enter)="viewDetails(conf)" (keydown.space)="viewDetails(conf); $event.preventDefault()" title="Click to view full details">
-                {{ conf.title }}
-              </div>
-              @if (conf.website_url) {
-                <a [href]="conf.website_url" target="_blank" class="link-subtle">
-                  Visit Website &nearr;
-                </a>
-              }
-            </td>
-            <td class="text-secondary">{{ conf.location }}</td>
-            <td>
-              <div class="date-range">
-                <span>{{ conf.start_date | date:'mediumDate' }}</span>
-                @if (conf.end_date) {
-                  <span class="arrow">&rarr;</span>
-                }
-                @if (conf.end_date) {
-                  <span>{{ conf.end_date | date:'mediumDate' }}</span>
-                }
-              </div>
-            </td>
-            <td>
-            <span class="status-badge" [ngClass]="{
-              'status-upcoming': conf.status === 'upcoming',
-              'status-ongoing': conf.status === 'ongoing',
-              'status-completed': conf.status === 'completed'
-            }">
-                {{ conf.status | titlecase }}
-              </span>
-            </td>
-            <td style="text-align: center;">
-              <button
-                [routerLink]="['/tracks']"
-                [queryParams]="{ conference_id: conf.conference_id }"
-                class="btn-track-badge"
-                title="Manage Tracks">
-                <span class="icon-folder">📂</span> View Tracks
-              </button>
-            </td>
-            <td class="actions-cell">
-              @if (authService.getCurrentUser()) {
-                <div class="action-buttons-wrapper">
-                  <a [routerLink]="['/conference/form', conf.conference_id]" class="action-btn edit" title="Edit Details">
-                    ✎
-                  </a>
-                  <button (click)="deleteConference(conf.conference_id!)" class="action-btn delete" title="Delete Conference">
-                    &times;
-                  </button>
-                </div>
-              }
-              @if (!authService.getCurrentUser()) {
-                <span class="text-secondary" style="font-size: 0.85rem;">
-                  Login to manage
-                </span>
-              }
-            </td>
+            <th>Acronym</th>
+            <th>Conference Name</th>
+            <th>Location</th>
+            <th>Dates</th>
+            <th>Status</th>
+            <th>Tracks</th>
+            <th class="actions-head">Actions</th>
           </tr>
-        }
-      </tbody>
-    </table>
-
-    @if (conferences.length === 0) {
-      <div class="empty-state">
-        <div class="empty-icon">📅</div>
-        <h2>No conferences found</h2>
-        <p>Get started by creating your first conference event.</p>
-        <button routerLink="/conference/new" class="btn btn-secondary mt-3">Create New</button>
-      </div>
-    }
-  </div>
+        </thead>
+        <tbody>
+          @for (conf of conferences; track conf) {
+            <tr>
+              <td class="acronym-cell">{{ conf.acronym }}</td>
+              <td class="title-cell">
+                <div class="conf-title" role="button" tabindex="0" (click)="viewDetails(conf)" (keydown.enter)="viewDetails(conf)" (keydown.space)="viewDetails(conf); $event.preventDefault()" title="Click to view full details">
+                  {{ conf.title }}
+                </div>
+                @if (conf.website_url) {
+                  <a [href]="conf.website_url" target="_blank" rel="noopener" class="website-link">
+                    Visit Website
+                    <span class="material-icons" aria-hidden="true">open_in_new</span>
+                  </a>
+                }
+              </td>
+              <td class="muted-cell">{{ conf.location }}</td>
+              <td class="date-cell">
+                {{ conf.start_date | date:'mediumDate' }}
+                @if (conf.end_date) {
+                  <span class="date-sep" aria-hidden="true">&rarr;</span>
+                  <span class="visually-hidden">to</span>
+                  {{ conf.end_date | date:'mediumDate' }}
+                }
+              </td>
+              <td>
+                <span [class]="'ui-badge ui-badge-' + tone(conf.status)">{{ conf.status | titlecase }}</span>
+              </td>
+              <td>
+                <a [routerLink]="['/tracks']" [queryParams]="{ conference_id: conf.conference_id }" class="ui-btn ui-btn-secondary ui-btn-sm">
+                  <span class="material-icons" aria-hidden="true">folder_open</span>
+                  View Tracks
+                </a>
+              </td>
+              <td>
+                @if (authService.getCurrentUser()) {
+                  <div class="row-actions">
+                    <a [routerLink]="['/conference/form', conf.conference_id]" class="ui-icon-btn" title="Edit Details" aria-label="Edit Details">
+                      <span class="material-icons" aria-hidden="true">edit</span>
+                    </a>
+                    <button type="button" (click)="deleteConference(conf.conference_id!)" class="ui-icon-btn icon-btn-danger" title="Delete Conference" aria-label="Delete Conference">
+                      <span class="material-icons" aria-hidden="true">delete</span>
+                    </button>
+                  </div>
+                } @else {
+                  <span class="ui-help">Login to manage</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <div class="ui-card ui-empty">
+      <span class="material-icons empty-icon" aria-hidden="true">event</span>
+      <h2 class="empty-title">No conferences found</h2>
+      <p>Get started by creating your first conference event.</p>
+      <a routerLink="/conference/form" class="ui-btn ui-btn-secondary">Create New</a>
+    </div>
+  }
 </div>
 
 @if (selectedConference) {
-  <div class="modal-backdrop" tabindex="-1" (click)="$event.target === $event.currentTarget && closeDetails()" (keydown.escape)="closeDetails()">
-    <div class="modal-content" role="dialog" aria-modal="true">
-      <div class="modal-header">
-        <div>
-          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 5px;">
-            <span class="status-badge status-{{ selectedConference.status }}">
-              {{ selectedConference.status | uppercase }}
-            </span>
-          </div>
-          <h2 style="margin: 0; color: #0f172a;">
-            {{ selectedConference.title }} ({{ selectedConference.acronym }})
-          </h2>
+  <div class="ui-backdrop modal-backdrop" tabindex="-1" (click)="$event.target === $event.currentTarget && closeDetails()" (keydown.escape)="closeDetails()">
+    <div class="ui-dialog details-dialog" role="dialog" aria-modal="true" aria-labelledby="conf-details-title">
+      <div class="dialog-header">
+        <div class="dialog-heading">
+          <span [class]="'ui-badge ui-badge-' + tone(selectedConference.status)">{{ selectedConference.status | titlecase }}</span>
+          <h2 id="conf-details-title" class="dialog-title">{{ selectedConference.title }} ({{ selectedConference.acronym }})</h2>
         </div>
-        <button class="btn-close" (click)="closeDetails()" title="Close">&times;</button>
+        <button type="button" class="ui-icon-btn" (click)="closeDetails()" title="Close" aria-label="Close">
+          <span class="material-icons" aria-hidden="true">close</span>
+        </button>
       </div>
-      <div class="modal-body">
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 25px;">
-          <div>
-            <span style="color: #666; font-size: 0.9rem; font-weight: 600; display: block; margin-bottom: 4px;">Location</span>
-            <div>{{ selectedConference.location }}</div>
-          </div>
-          <div>
-            <span style="color: #666; font-size: 0.9rem; font-weight: 600; display: block; margin-bottom: 4px;">Event Dates</span>
-            <div>
-              {{ selectedConference.start_date | date:'mediumDate' }}
-              @if (selectedConference.end_date) {
-                <span> - {{ selectedConference.end_date | date:'mediumDate' }}</span>
-              }
-            </div>
-          </div>
+
+      <dl class="details-grid">
+        <div>
+          <dt>Location</dt>
+          <dd>{{ selectedConference.location }}</dd>
         </div>
-        <div style="margin-bottom: 25px;">
-          <span style="color: #666; font-size: 0.9rem; font-weight: 600; display: block; margin-bottom: 4px;">Description</span>
-          <div style="background: #f8fafc; padding: 15px; border-radius: 6px; border: 1px solid #e2e8f0; line-height: 1.5;">
-            {{ selectedConference.description || 'No description provided.' }}
-          </div>
+        <div>
+          <dt>Event Dates</dt>
+          <dd>
+            {{ selectedConference.start_date | date:'mediumDate' }}
+            @if (selectedConference.end_date) {
+              <span> - {{ selectedConference.end_date | date:'mediumDate' }}</span>
+            }
+          </dd>
+        </div>
+        <div class="details-wide">
+          <dt>Description</dt>
+          <dd class="description">{{ selectedConference.description || 'No description provided.' }}</dd>
         </div>
         @if (selectedConference.website_url) {
-          <div style="margin-bottom: 25px;">
-            <span style="color: #666; font-size: 0.9rem; font-weight: 600; display: block; margin-bottom: 4px;">Website</span>
-            <a [href]="selectedConference.website_url" target="_blank" style="color: #2563eb; text-decoration: underline;">
-              {{ selectedConference.website_url }}
-            </a>
+          <div class="details-wide">
+            <dt>Website</dt>
+            <dd><a [href]="selectedConference.website_url" target="_blank" rel="noopener">{{ selectedConference.website_url }}</a></dd>
           </div>
         }
-        <div style="background-color: #f9f9f9; padding: 20px; border-radius: 8px; border: 1px solid #ddd;">
-          <h3 style="margin-top: 0; margin-bottom: 15px; font-size: 1.1rem; border-bottom: 1px solid #eee; padding-bottom: 10px;">
-            ⏳ Critical Deadlines
-          </h3>
-          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;">
-            <div>
-              <span style="color: #666; font-size: 0.85rem; display: block;">Paper Submission</span>
-              <div style="font-weight: bold; color: #d32f2f;">
-                {{ selectedConference.submission_deadline ? (selectedConference.submission_deadline | date:'mediumDate') : 'Not Set' }}
-              </div>
-            </div>
-            <div>
-              <span style="color: #666; font-size: 0.85rem; display: block;">Late Submission</span>
-              <div style="font-weight: bold; color: #c62828;">
-                {{ selectedConference.late_submission_deadline ? (selectedConference.late_submission_deadline | date:'mediumDate') : 'Not Set' }}
-              </div>
-            </div>
-            <div>
-              <span style="color: #666; font-size: 0.85rem; display: block;">Review Deadline</span>
-              <div style="font-weight: bold;">
-                {{ selectedConference.review_deadline ? (selectedConference.review_deadline | date:'mediumDate') : 'Not Set' }}
-              </div>
-            </div>
-            <div>
-              <span style="color: #666; font-size: 0.85rem; display: block;">Rebuttal Deadline</span>
-              <div style="font-weight: bold;">
-                {{ selectedConference.rebuttal_deadline ? (selectedConference.rebuttal_deadline | date:'mediumDate') : 'Not Set' }}
-              </div>
-            </div>
-            <div>
-              <span style="color: #666; font-size: 0.85rem; display: block;">Camera Ready Due</span>
-              <div style="font-weight: bold;">
-                {{ selectedConference.camera_ready_deadline ? (selectedConference.camera_ready_deadline | date:'mediumDate') : 'Not Set' }}
-              </div>
-            </div>
-            <div>
-              <span style="color: #666; font-size: 0.85rem; display: block;">Registration Deadline</span>
-              <div style="font-weight: bold; color: #2e7d32;">
-                {{ selectedConference.registration_deadline ? (selectedConference.registration_deadline | date:'mediumDate') : 'Not Set' }}
-              </div>
-            </div>
+      </dl>
+
+      <section class="deadlines">
+        <h3 class="deadlines-title">
+          <span class="material-icons" aria-hidden="true">schedule</span>
+          Critical Deadlines
+        </h3>
+        <dl class="deadline-grid">
+          <div>
+            <dt>Paper Submission</dt>
+            <dd class="deadline-key">{{ selectedConference.submission_deadline ? (selectedConference.submission_deadline | date:'mediumDate') : 'Not Set' }}</dd>
           </div>
-        </div>
-        <div style="margin-top: 25px; padding-top: 20px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 10px;">
-          <button class="btn btn-ghost" (click)="closeDetails()">Close</button>
-          <button [routerLink]="['/conference/edit', selectedConference.conference_id]" class="btn btn-primary">
-            Edit Details
-          </button>
-        </div>
+          <div>
+            <dt>Late Submission</dt>
+            <dd class="deadline-key">{{ selectedConference.late_submission_deadline ? (selectedConference.late_submission_deadline | date:'mediumDate') : 'Not Set' }}</dd>
+          </div>
+          <div>
+            <dt>Review Deadline</dt>
+            <dd>{{ selectedConference.review_deadline ? (selectedConference.review_deadline | date:'mediumDate') : 'Not Set' }}</dd>
+          </div>
+          <div>
+            <dt>Rebuttal Deadline</dt>
+            <dd>{{ selectedConference.rebuttal_deadline ? (selectedConference.rebuttal_deadline | date:'mediumDate') : 'Not Set' }}</dd>
+          </div>
+          <div>
+            <dt>Camera Ready Due</dt>
+            <dd>{{ selectedConference.camera_ready_deadline ? (selectedConference.camera_ready_deadline | date:'mediumDate') : 'Not Set' }}</dd>
+          </div>
+          <div>
+            <dt>Registration Deadline</dt>
+            <dd>{{ selectedConference.registration_deadline ? (selectedConference.registration_deadline | date:'mediumDate') : 'Not Set' }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <div class="dialog-actions">
+        <button type="button" class="ui-btn ui-btn-ghost" (click)="closeDetails()">Close</button>
+        <a [routerLink]="['/conference/form', selectedConference.conference_id]" class="ui-btn ui-btn-primary">Edit Details</a>
       </div>
     </div>
   </div>

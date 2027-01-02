@@ -212,7 +212,10 @@ input, textarea, select {
 }
 
 /* ---------- Tables ---------- */
+/* position: relative so absolutely placed bits (screen-reader text) scroll with the table
+   instead of widening the page */
 .ui-table-wrap {
+  position: relative;
   overflow-x: auto;
   background: var(--color-canvas);
   border: 1px solid var(--color-hairline);
