@@ -2,6 +2,7 @@ package com.webcrafters.confease_backend.controller;
 
 import com.webcrafters.confease_backend.security.Ownership;
 import com.webcrafters.confease_backend.security.AuthUser;
+import com.webcrafters.confease_backend.model.Conference;
 import com.webcrafters.confease_backend.model.Registration;
 import com.webcrafters.confease_backend.repository.ConferenceRepository;
 import com.webcrafters.confease_backend.repository.RegistrationRepository;
@@ -15,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.sql.Timestamp;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 @RestController
@@ -47,10 +49,39 @@ public class RegistrationController {
         }
     }
 
-    private boolean earlyBirdFor(Registration registration, Boolean requested) {
-        return Boolean.TRUE.equals(requested) && pricing.earlyBirdAllowed(
-                registration.getConference_id() == null ? null
-                        : conferenceRepository.findById(registration.getConference_id()).orElse(null));
+    private boolean earlyBirdFor(Conference conference, Boolean requested) {
+        return Boolean.TRUE.equals(requested) && pricing.earlyBirdAllowed(conference);
+    }
+
+    private Conference conference(Long conferenceId) {
+        return conferenceId == null ? null : conferenceRepository.findById(conferenceId).orElse(null);
+    }
+
+    /** The conference exists and still takes registrations (deadline not passed, not finished). */
+    private Conference openConference(Long conferenceId) {
+        Conference conference = conference(conferenceId);
+        if (conference == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please choose a conference");
+        }
+        if (!pricing.registrationOpen(conference)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Registration for this conference has closed");
+        }
+        return conference;
+    }
+
+    // A second registration for the same conference would mean a second fee
+    private void checkNotRegisteredAlready(Long userId, Long conferenceId, Long exceptRegistrationId) {
+        boolean already = registrationRepository.findByUser_id(userId).stream()
+                .anyMatch(r -> conferenceId.equals(r.getConference_id())
+                        && !"cancelled".equals(r.getPayment_status())
+                        && !Objects.equals(r.getRegistration_id(), exceptRegistrationId));
+        if (already) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You're already registered for this conference");
+        }
+    }
+
+    private static boolean changes(Object requested, Object current) {
+        return requested != null && !requested.equals(current);
     }
 
     // Get all registrations
@@ -85,10 +116,12 @@ public class RegistrationController {
     public ResponseEntity<Registration> createRegistration(@RequestBody Registration registration, AuthUser currentUser) {
         registration.setUser_id(currentUser.userId());
         checkDietaryRequirements(registration.getDietary_requirements());
+        Conference conference = openConference(registration.getConference_id());
+        checkNotRegisteredAlready(currentUser.userId(), conference.getConference_id(), null);
         // Paying is the only way to become paid, and early bird depends on the conference date
         registration.setPayment_status("pending");
         registration.setRegistered_at(new Timestamp(System.currentTimeMillis()));
-        registration.setEarly_bird(earlyBirdFor(registration, registration.getEarly_bird()));
+        registration.setEarly_bird(earlyBirdFor(conference, registration.getEarly_bird()));
         Registration savedRegistration = registrationRepository.save(registration);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedRegistration);
     }
@@ -100,15 +133,28 @@ public class RegistrationController {
         Optional<Registration> optionalRegistration = registrationRepository.findById(id);
         if (optionalRegistration.isPresent()) {
             Registration registration = optionalRegistration.get();
+            boolean newConference = changes(registrationDetails.getConference_id(), registration.getConference_id());
+            boolean newType = changes(registrationDetails.getRegistration_type(), registration.getRegistration_type());
+            boolean newEarlyBird = changes(registrationDetails.getEarly_bird(), registration.getEarly_bird());
+            // What was paid for stays as it was; the dietary requirements can still change
+            if ("paid".equals(registration.getPayment_status()) && (newConference || newType || newEarlyBird)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "A paid registration can't change its conference, type or early bird. Please contact the conference chair.");
+            }
             // Update only non-null fields to allow partial updates
-            if (registrationDetails.getConference_id() != null) {
+            if (newConference) {
+                openConference(registrationDetails.getConference_id());
+                checkNotRegisteredAlready(registration.getUser_id(), registrationDetails.getConference_id(), id);
                 registration.setConference_id(registrationDetails.getConference_id());
             }
-            if (registrationDetails.getRegistration_type() != null) {
+            if (newType) {
                 registration.setRegistration_type(registrationDetails.getRegistration_type());
             }
-            if (registrationDetails.getEarly_bird() != null) {
-                registration.setEarly_bird(earlyBirdFor(registration, registrationDetails.getEarly_bird()));
+            // Early bird depends on the conference, so it is checked again when that changes
+            if (newEarlyBird || newConference) {
+                Boolean requested = registrationDetails.getEarly_bird() != null
+                        ? registrationDetails.getEarly_bird() : registration.getEarly_bird();
+                registration.setEarly_bird(earlyBirdFor(conference(registration.getConference_id()), requested));
             }
             if (registrationDetails.getDietary_requirements() != null) {
                 checkDietaryRequirements(registrationDetails.getDietary_requirements());

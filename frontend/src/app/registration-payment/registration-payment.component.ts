@@ -12,9 +12,17 @@ import { statusTone } from '../shared/status';
 interface Conference {
   conference_id: number;
   title: string;
-  location: string;
-  date: string;
+  location?: string;
+  start_date?: string | null;
+  registration_deadline?: string | null;
+  status?: string | null;
   description?: string;
+}
+
+/** Today in the user's time zone, as the API writes dates (YYYY-MM-DD). */
+function today(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 interface Registration {
@@ -65,6 +73,7 @@ export class RegistrationPaymentComponent implements OnInit {
 
   conferences: Conference[] = [];
   invoices: InvoiceDisplay[] = [];
+  private registrations: Registration[] = [];
 
   selectedConferenceId: number | string | null = null;
   registrationType: 'student' | 'attendee' = 'student';
@@ -121,6 +130,7 @@ export class RegistrationPaymentComponent implements OnInit {
         // Load only current user's registrations
         this.http.get<Registration[]>(`${this.API_BASE_URL}/registrations/user/${userId}`).subscribe({
           next: (registrations) => {
+            this.registrations = registrations || [];
 
             this.http.get<Payment[]>(`${this.API_BASE_URL}/payments`).subscribe({
               next: (payments) => {
@@ -248,22 +258,28 @@ export class RegistrationPaymentComponent implements OnInit {
     }
   }
 
+  /** The same rules the server applies: not finished, deadline not passed, not registered already. */
+  openConferences(): Conference[] {
+    const registered = new Set(this.registrations
+      .filter(r => r.payment_status !== 'cancelled')
+      .map(r => Number(r.conference_id)));
+    return this.conferences.filter(c =>
+      c.status !== 'completed'
+      && !(c.registration_deadline && c.registration_deadline.slice(0, 10) < today())
+      && !registered.has(Number(c.conference_id)));
+  }
+
   getSelectedConferenceDate(): string {
     if (!this.selectedConferenceId) return '';
 
     const conferenceId = Number(this.selectedConferenceId);
-    const conference = this.conferences.find(c => c.conference_id === conferenceId);
-    if (!conference?.date) return '';
+    const start = this.conferences.find(c => c.conference_id === conferenceId)?.start_date;
+    if (!start) return '';
 
-    try {
-      const date = new Date(conference.date);
-      if (isNaN(date.getTime())) {
-        return conference.date;
-      }
-      return this.formatDate(date);
-    } catch {
-      return conference.date;
-    }
+    // Read as a calendar day, so no time zone moves it to the day before
+    const [year, month, day] = start.slice(0, 10).split('-').map(Number);
+    const date = new Date(year, month - 1, day);
+    return isNaN(date.getTime()) ? '' : `Starts ${this.formatDate(date)}`;
   }
 
   submitRegistration(): void {
@@ -330,6 +346,7 @@ export class RegistrationPaymentComponent implements OnInit {
           };
 
           this.invoices.unshift(newInvoice);
+          this.registrations.push(response);
           this.selectedInvoiceId = response.registration_id;
           this.selectedInvoiceAmount = amount;
 
@@ -433,6 +450,7 @@ export class RegistrationPaymentComponent implements OnInit {
     this.http.delete(`${this.API_BASE_URL}/registrations/${invoiceId}`).subscribe({
       next: () => {
         this.invoices = this.invoices.filter(i => i.id !== invoiceId);
+        this.registrations = this.registrations.filter(r => r.registration_id !== invoiceId);
         this.isProcessing = false;
         this.showSuccess('Registration cancelled successfully.');
         this.cdr.detectChanges();

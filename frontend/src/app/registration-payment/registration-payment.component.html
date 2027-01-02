@@ -29,7 +29,7 @@
             (change)="onConferenceSelect()"
             required>
             <option [value]="null">Choose a conference...</option>
-            @for (conference of conferences; track conference) {
+            @for (conference of openConferences(); track conference.conference_id) {
               <option [value]="conference.conference_id">{{ conference.title }}</option>
             }
           </select>
