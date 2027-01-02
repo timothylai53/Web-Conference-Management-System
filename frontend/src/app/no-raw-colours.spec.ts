@@ -3,11 +3,13 @@
 import appCss from './app.css' with { loader: 'text' };
 import headerCss from './layout/header/header.component.css' with { loader: 'text' };
 import footerCss from './layout/footer/footer.component.css' with { loader: 'text' };
+import paperSubmissionCss from './paper-submission/paper-submission-material.css' with { loader: 'text' };
 
 const CONVERTED: { name: string; css: string }[] = [
   { name: 'app/app.css', css: appCss },
   { name: 'layout/header', css: headerCss },
   { name: 'layout/footer', css: footerCss },
+  { name: 'paper-submission', css: paperSubmissionCss },
 ];
 
 const RAW = [

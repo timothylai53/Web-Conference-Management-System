@@ -252,7 +252,8 @@ input, textarea, select {
   background: var(--color-canvas-soft);
 }
 
-.ui-num {
+.ui-num,
+.ui-table .ui-num {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
