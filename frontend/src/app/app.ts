@@ -4,6 +4,7 @@ import { NavigationEnd, NavigationError, Router, RouterOutlet } from '@angular/r
 import { filter, map, take } from 'rxjs';
 import { HeaderComponent } from './layout/header/header.component';
 import { FooterComponent } from './layout/footer/footer.component';
+import { AuthService } from './services/auth.service';
 
 @Component({
   selector: 'app-root',
@@ -27,4 +28,14 @@ export class App {
     ),
     { initialValue: false }
   );
+
+  private readonly auth = inject(AuthService);
+
+  constructor() {
+    // The role saved at login may have changed since; the server knows the current one.
+    // A rejected token logs out through authInterceptor; otherwise the saved user stays.
+    if (this.auth.getToken()) {
+      this.auth.refreshUser().subscribe({ error: () => undefined });
+    }
+  }
 }
