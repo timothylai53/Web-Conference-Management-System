@@ -7,6 +7,7 @@ import { ActivityLog, AdminSummary, ApplicationDecision, DashboardNotification, 
 import { AuthService } from '../services/auth.service';
 import { environment } from '../../environments/environment';
 import { serverMessage } from '../shared/server-message';
+import { statusTone } from '../shared/status';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -37,6 +38,8 @@ export class AdminDashboard implements OnInit {
   errorMessage = '';
   /** The application whose reject form is open. */
   rejectingId: number | null = null;
+
+  readonly tone = statusTone;
 
   ngOnInit(): void {
     this.loadSummary();

@@ -1,283 +1,228 @@
-<!DOCTYPE html>
-<html lang="id">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>Admin Dashboard - Conference</title>
+<div class="ui-page">
 
-    <!-- CSS -->
-    <link rel="stylesheet" href="admin-dashboard.css">
+  <div class="ui-page-header">
+    <div>
+      <h1 class="ui-page-title">Dashboard Overview</h1>
+      <p class="ui-page-subtitle">Monitor and manage your conference system</p>
+    </div>
+  </div>
 
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-  </head>
-  <body class="bg-gray-900 text-white">
-
-    <!-- HEADER -->
-    <header class="bg-gray-800 p-4">
-
-      <div class="flex justify-between items-center max-w-screen-xl mx-auto">
-        <i data-lucide="layout-dashboard" aria-hidden="true"></i>
-
+  <!-- STATS: live counts from /api/admin/summary; a dash until they arrive or if they can't be loaded -->
+  <section class="stats-grid" aria-label="System totals">
+    <div class="ui-stat stat-card">
+      <div class="stat-head">
+        <span class="ui-stat-label stat-label">Total Users</span>
+        <span class="material-icons stat-icon" aria-hidden="true">group</span>
       </div>
-    </header>
+      <div class="ui-stat-value stat-value">{{ (summary?.users | number) ?? '—' }}</div>
+    </div>
 
-    <!-- MAIN -->
-    <main class="layout max-w-screen-xl mx-auto p-6">
+    <div class="ui-stat stat-card">
+      <div class="stat-head">
+        <span class="ui-stat-label stat-label">Total Papers</span>
+        <span class="material-icons stat-icon" aria-hidden="true">description</span>
+      </div>
+      <div class="ui-stat-value stat-value">{{ (summary?.papers | number) ?? '—' }}</div>
+    </div>
 
-      <!-- PAGE HEADER -->
-      <section class="page-header mb-8">
-        <h1 class="text-4xl font-bold text-gray-100">Dashboard Overview</h1>
-        <p class="text-lg text-gray-400 mt-2">Monitor and manage your conference system</p>
-      </section>
+    <div class="ui-stat stat-card">
+      <div class="stat-head">
+        <span class="ui-stat-label stat-label">Pending Reviews</span>
+        <span class="material-icons stat-icon" aria-hidden="true">schedule</span>
+      </div>
+      <div class="ui-stat-value stat-value">{{ (summary?.pendingReviews | number) ?? '—' }}</div>
+    </div>
 
-      <!-- STATS: live counts from /api/admin/summary; a dash until they arrive or if they can't be loaded -->
-      <section class="stats-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <div class="stat-card bg-gray-800 p-6 rounded-lg shadow-lg hover:shadow-2xl transition-shadow">
-          <div class="flex justify-between items-center">
-            <span class="stat-label text-gray-400 text-sm uppercase">Total Users</span>
-            <i class="stat-icon text-blue-500 text-xl" data-lucide="users"></i>
+    <div class="ui-stat stat-card">
+      <div class="stat-head">
+        <span class="ui-stat-label stat-label">Active Conferences</span>
+        <span class="material-icons stat-icon" aria-hidden="true">event_available</span>
+      </div>
+      <div class="ui-stat-value stat-value">{{ (summary?.activeConferences | number) ?? '—' }}</div>
+    </div>
+  </section>
+
+  <!-- RESULT OF THE LAST APPROVE / REJECT -->
+  @if (message) {
+    <p class="form-success" role="status">{{ message }}</p>
+  }
+  @if (errorMessage) {
+    <p class="form-error" role="alert">{{ errorMessage }}</p>
+  }
+
+  <!-- PENDING REVIEWER APPLICATIONS -->
+  @if (pendingApplications.length > 0) {
+    <section class="ui-section">
+      <div class="section-head">
+        <h2 class="ui-section-title">Pending Reviewer Applications</h2>
+        <span class="ui-badge ui-badge-warning">{{ pendingApplications.length }} Pending</span>
+      </div>
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>Applicant</th>
+              <th>Expertise</th>
+              <th>Affiliation</th>
+              <th class="ui-num">Max Papers</th>
+              <th>Bio</th>
+              <th>Submitted</th>
+              <th class="actions-head">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (app of pendingApplications; track app) {
+              <tr>
+                <td class="applicant-cell">
+                  <span class="applicant-name">{{ app.first_name }} {{ app.last_name }}</span>
+                  <span class="cell-sub">{{ app.email }}</span>
+                </td>
+                <td class="muted-cell wide-cell">{{ app.expertise_area }}</td>
+                <td class="wide-cell">
+                  {{ app.affiliation || 'N/A' }}
+                  <span class="cell-sub">{{ app.country || 'N/A' }}</span>
+                </td>
+                <td class="ui-num">{{ app.max_papers }}</td>
+                <td class="muted-cell"><div class="bio-cell" [title]="app.bio">{{ app.bio || 'N/A' }}</div></td>
+                <td class="muted-cell nowrap-cell">{{ app.submitted_at | date:'short' }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button type="button" class="ui-btn ui-btn-secondary ui-btn-sm" (click)="approveApplication(app.application_id)">
+                      Approve
+                    </button>
+                    <button type="button" class="ui-btn ui-btn-ghost ui-btn-sm btn-reject" (click)="rejectApplication(app.application_id)">
+                      Reject
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Reason for the application being rejected (outside the table so it isn't scrolled sideways) -->
+      @for (app of pendingApplications; track app) {
+        @if (rejectingId === app.application_id) {
+          <div class="ui-card reject-panel">
+            <div class="ui-field">
+              <label class="ui-label" for="reject-reason">Why is {{ app.first_name }} {{ app.last_name }}'s application rejected?</label>
+              <textarea #reason id="reject-reason" name="rejectReason" rows="3" class="ui-input"></textarea>
+            </div>
+            <div class="reject-actions">
+              <button type="button" class="ui-btn ui-btn-ghost" (click)="cancelReject()">Cancel</button>
+              <button type="button" class="ui-btn ui-btn-danger" (click)="confirmReject(app.application_id, reason.value)">
+                Confirm reject
+              </button>
+            </div>
           </div>
-          <div class="stat-value text-3xl font-semibold mt-2">{{ (summary?.users | number) ?? '—' }}</div>
-        </div>
-
-        <div class="stat-card bg-gray-800 p-6 rounded-lg shadow-lg hover:shadow-2xl transition-shadow">
-          <div class="flex justify-between items-center">
-            <span class="stat-label text-gray-400 text-sm uppercase">Total Papers</span>
-            <i class="stat-icon text-blue-500 text-xl" data-lucide="file-text"></i>
-          </div>
-          <div class="stat-value text-3xl font-semibold mt-2">{{ (summary?.papers | number) ?? '—' }}</div>
-        </div>
-
-        <div class="stat-card bg-gray-800 p-6 rounded-lg shadow-lg hover:shadow-2xl transition-shadow">
-          <div class="flex justify-between items-center">
-            <span class="stat-label text-gray-400 text-sm uppercase">Pending Reviews</span>
-            <i class="stat-icon text-blue-500 text-xl" data-lucide="clock"></i>
-          </div>
-          <div class="stat-value text-3xl font-semibold mt-2">{{ (summary?.pendingReviews | number) ?? '—' }}</div>
-        </div>
-
-        <div class="stat-card bg-gray-800 p-6 rounded-lg shadow-lg hover:shadow-2xl transition-shadow">
-          <div class="flex justify-between items-center">
-            <span class="stat-label text-gray-400 text-sm uppercase">Active Conferences</span>
-            <i class="stat-icon text-blue-500 text-xl" data-lucide="target"></i>
-          </div>
-          <div class="stat-value text-3xl font-semibold mt-2">{{ (summary?.activeConferences | number) ?? '—' }}</div>
-        </div>
-      </section>
-
-      <!-- RESULT OF THE LAST APPROVE / REJECT -->
-      @if (message) {
-        <p class="form-success" role="status">{{ message }}</p>
+        }
       }
-      @if (errorMessage) {
-        <p class="form-error" role="alert">{{ errorMessage }}</p>
-      }
+    </section>
+  }
 
-      <!-- PENDING REVIEWER APPLICATIONS -->
-      @if (pendingApplications.length > 0) {
-        <section class="section mb-8">
-          <div class="section-header flex justify-between items-center mb-4">
-            <h2 class="section-title text-2xl font-semibold">Pending Reviewer Applications</h2>
-            <span class="badge bg-yellow-600 text-white px-3 py-1 rounded-full">
-              {{ pendingApplications.length }} Pending
-            </span>
-          </div>
-          <div class="overflow-x-auto bg-gray-800 rounded-lg shadow-lg">
-            <table class="min-w-full divide-y divide-gray-700">
-              <thead class="bg-gray-900">
-                <tr>
-                  <th class="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">Name</th>
-                  <th class="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">Email</th>
-                  <th class="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">Expertise</th>
-                  <th class="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">Affiliation</th>
-                  <th class="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">Country</th>
-                  <th class="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">Max Papers</th>
-                  <th class="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">Bio</th>
-                  <th class="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">Submitted</th>
-                  <th class="px-6 py-4 text-center text-xs font-semibold text-gray-300 uppercase tracking-wider">Actions</th>
-                </tr>
-              </thead>
-              <tbody class="bg-gray-800 divide-y divide-gray-700">
-                @for (app of pendingApplications; track app) {
-                  <tr class="hover:bg-gray-750 transition-colors">
-                    <td class="px-6 py-4 whitespace-nowrap">
-                      <div class="text-sm font-semibold text-white">{{ app.first_name }} {{ app.last_name }}</div>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                      <div class="text-sm text-cyan-400">{{ app.email }}</div>
-                    </td>
-                    <td class="px-6 py-4">
-                      <div class="text-sm text-gray-300">{{ app.expertise_area }}</div>
-                    </td>
-                    <td class="px-6 py-4">
-                      <div class="text-sm text-gray-300">{{ app.affiliation || 'N/A' }}</div>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                      <div class="text-sm text-gray-300">{{ app.country || 'N/A' }}</div>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-center">
-                      <div class="text-sm text-gray-300">{{ app.max_papers }}</div>
-                    </td>
-                    <td class="px-6 py-4">
-                      <div class="text-sm text-gray-300 max-w-xs truncate" [title]="app.bio">{{ app.bio || 'N/A' }}</div>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                      <div class="text-sm text-gray-400">{{ app.submitted_at | date:'short' }}</div>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-center">
-                      <div class="flex gap-3 justify-center">
-                        <button
-                          (click)="approveApplication(app.application_id)"
-                          style="background-color: #16a34a; color: white; padding: 8px 20px; border-radius: 6px; font-weight: 600; border: none; cursor: pointer; min-width: 100px;">
-                          Approve
-                        </button>
-                        <button
-                          (click)="rejectApplication(app.application_id)"
-                          style="background-color: #dc2626; color: white; padding: 8px 20px; border-radius: 6px; font-weight: 600; border: none; cursor: pointer; min-width: 100px;">
-                          Reject
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+  <!-- NOTIFICATIONS: newest first from /api/notifications -->
+  <section class="ui-section notifications-panel">
+    <h2 class="ui-section-title">Notifications</h2>
+
+    @if (notificationsError) {
+      <p class="form-error" role="alert">{{ notificationsError }}</p>
+    } @else if (notifications) {
+      <div class="ui-card notification-list">
+        @for (notification of notifications; track notification.notification_id) {
+          <div class="notification">
+            <span class="material-icons notification-icon" aria-hidden="true">notifications</span>
+            <div>
+              <strong>{{ notification.message }}</strong>
+              <span class="notification-meta">
+                {{ notification.type }} · {{ (notification.sent_at | date:'medium') ?? 'time unknown' }}
+                @if (notification.is_read === false) {
+                  <span class="ui-badge ui-badge-info">Unread</span>
                 }
-              </tbody>
-            </table>
+              </span>
+            </div>
           </div>
+        } @empty {
+          <p class="ui-empty">No notifications yet.</p>
+        }
+      </div>
+    }
+  </section>
 
-          <!-- Reason for the application being rejected (outside the table so it isn't scrolled sideways) -->
-          @for (app of pendingApplications; track app) {
-            @if (rejectingId === app.application_id) {
-              <div class="reject-panel">
-                <label for="reject-reason">Why is {{ app.first_name }} {{ app.last_name }}'s application rejected?</label>
-                <textarea #reason id="reject-reason" name="rejectReason" rows="3"></textarea>
-                <div class="reject-actions">
-                  <button type="button" class="reject-confirm" (click)="confirmReject(app.application_id, reason.value)">
-                    Confirm reject
-                  </button>
-                  <button type="button" class="reject-cancel" (click)="cancelReject()">Cancel</button>
-                </div>
-              </div>
-            }
-          }
-        </section>
-      }
+  <!-- ACTIVITY TABLE: newest first from /api/log-activities -->
+  <section class="ui-section activity-logs-panel">
+    <h2 class="ui-section-title">Activity Logs</h2>
 
-      <!-- NOTIFICATIONS: newest first from /api/notifications -->
-      <section class="section notifications-panel mb-8">
-        <div class="section-header flex justify-between items-center mb-4">
-          <h2 class="section-title text-2xl font-semibold">Notifications</h2>
-        </div>
-
-        @if (notificationsError) {
-          <p class="form-error" role="alert">{{ notificationsError }}</p>
-        } @else if (notifications) {
-          <div class="notification-list space-y-4">
-            @for (notification of notifications; track notification.notification_id) {
-              <div class="notification p-4 bg-gray-700 rounded-lg hover:bg-gray-600 transition">
-                <div>
-                  <strong>{{ notification.message }}</strong>
-                  <span class="notification-meta">
-                    {{ notification.type }} · {{ (notification.sent_at | date:'medium') ?? 'time unknown' }}
-                    @if (notification.is_read === false) {
-                      · <span class="notification-unread">Unread</span>
-                    }
-                  </span>
-                </div>
-              </div>
+    @if (activityLogsError) {
+      <p class="form-error" role="alert">{{ activityLogsError }}</p>
+    } @else if (activityLogs) {
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>User ID</th>
+              <th>Action</th>
+              <th>Details</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (log of activityLogs; track log.log_id) {
+              <tr>
+                <td class="muted-cell">{{ log.user_id ?? '—' }}</td>
+                <td class="nowrap-cell">{{ log.action }}</td>
+                <td class="details-cell">{{ log.details }}</td>
+                <td class="muted-cell nowrap-cell">{{ (log.login_time | date:'medium') ?? '—' }}</td>
+              </tr>
             } @empty {
-              <div class="empty-notifications-banner p-6 bg-gray-800 text-center text-gray-400 rounded-lg shadow-lg">
-                <p class="text-xl font-semibold">No notifications yet.</p>
-              </div>
+              <tr>
+                <td class="ui-empty" colspan="4">No activity yet.</td>
+              </tr>
             }
-          </div>
-        }
-      </section>
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
 
+  <!-- EMAIL LOG TABLE: newest first from /api/email-logs -->
+  <section class="ui-section email-logs-panel">
+    <h2 class="ui-section-title">Email Logs</h2>
 
-      <!-- ACTIVITY TABLE: newest first from /api/log-activities -->
-      <section class="section activity-logs-panel mb-8">
-        <h2 class="section-title text-2xl font-semibold mb-4">Activity Logs</h2>
-
-        @if (activityLogsError) {
-          <p class="form-error" role="alert">{{ activityLogsError }}</p>
-        } @else if (activityLogs) {
-        <div class="table-container overflow-x-auto">
-          <table class="min-w-full bg-gray-800 text-sm rounded-lg">
-            <thead>
+    @if (emailLogsError) {
+      <p class="form-error" role="alert">{{ emailLogsError }}</p>
+    } @else if (emailLogs) {
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>Recipient Email</th>
+              <th>Subject</th>
+              <th>Status</th>
+              <th>Sent At</th>
+              <th>Delivered At</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (email of emailLogs; track email.email_id) {
               <tr>
-                <th class="py-3 px-4 text-left text-gray-400 uppercase">User ID</th>
-                <th class="py-3 px-4 text-left text-gray-400 uppercase">Action</th>
-                <th class="py-3 px-4 text-left text-gray-400 uppercase">Details</th>
-                <th class="py-3 px-4 text-left text-gray-400 uppercase">Time</th>
+                <td class="nowrap-cell">{{ email.recipient_email }}</td>
+                <td class="details-cell">{{ email.subject }}</td>
+                <td>
+                  <span [class]="'ui-badge ui-badge-' + tone(email.status)"
+                    [class.email-failed]="email.status === 'failed'" [class.email-sent]="email.status === 'sent'">{{ email.status | titlecase }}</span>
+                </td>
+                <td class="muted-cell nowrap-cell">{{ (email.sent_at | date:'medium') ?? '—' }}</td>
+                <td class="muted-cell nowrap-cell">{{ (email.delivered_at | date:'medium') ?? '—' }}</td>
               </tr>
-            </thead>
-            <tbody>
-              @for (log of activityLogs; track log.log_id) {
-                <tr class="hover:bg-gray-700">
-                  <td class="py-3 px-4">{{ log.user_id ?? '—' }}</td>
-                  <td class="py-3 px-4">{{ log.action }}</td>
-                  <td class="py-3 px-4">{{ log.details }}</td>
-                  <td class="py-3 px-4">{{ (log.login_time | date:'medium') ?? '—' }}</td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td class="py-3 px-4 activity-logs-empty" colspan="4">No activity yet.</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        }
-      </section>
-      <!-- EMAIL LOG TABLE: newest first from /api/email-logs -->
-      <section class="section email-logs-panel mb-8">
-        <h2 class="section-title text-2xl font-semibold mb-4">Email Logs</h2>
-
-        @if (emailLogsError) {
-          <p class="form-error" role="alert">{{ emailLogsError }}</p>
-        } @else if (emailLogs) {
-        <div class="table-container overflow-x-auto">
-          <table class="min-w-full bg-gray-800 text-sm rounded-lg">
-            <thead>
+            } @empty {
               <tr>
-                <th class="py-3 px-4 text-left text-gray-400 uppercase">Recipient Email</th>
-                <th class="py-3 px-4 text-left text-gray-400 uppercase">Subject</th>
-                <th class="py-3 px-4 text-left text-gray-400 uppercase">Status</th>
-                <th class="py-3 px-4 text-left text-gray-400 uppercase">Sent At</th>
-                <th class="py-3 px-4 text-left text-gray-400 uppercase">Delivered At</th>
+                <td class="ui-empty" colspan="5">No emails logged yet.</td>
               </tr>
-            </thead>
-            <tbody>
-              @for (email of emailLogs; track email.email_id) {
-                <tr class="hover:bg-gray-700">
-                  <td class="py-3 px-4">{{ email.recipient_email }}</td>
-                  <td class="py-3 px-4">{{ email.subject }}</td>
-                  <td class="py-3 px-4">
-                    <span [class.email-failed]="email.status === 'failed'" [class.email-sent]="email.status === 'sent'">
-                      {{ email.status | titlecase }}
-                    </span>
-                  </td>
-                  <td class="py-3 px-4">{{ (email.sent_at | date:'medium') ?? '—' }}</td>
-                  <td class="py-3 px-4">{{ (email.delivered_at | date:'medium') ?? '—' }}</td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td class="py-3 px-4 email-logs-empty" colspan="5">No emails logged yet.</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        }
-      </section>
-
-    </main>
-
-
-
-    <script>
-      lucide.createIcons();
-    </script>
-  </body>
-</html>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>
