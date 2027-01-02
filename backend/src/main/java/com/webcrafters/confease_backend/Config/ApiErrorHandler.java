@@ -1,5 +1,6 @@
 package com.webcrafters.confease_backend.config;
 
+import com.webcrafters.confease_backend.security.ForbiddenException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.NestedExceptionUtils;
@@ -15,9 +16,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Sends the reason of a ResponseStatusException as {"message": "..."} so the pages can show it.
- * Only these deliberate errors are covered; other exceptions keep Spring's default body,
- * which doesn't expose internal messages.
+ * Sends the reason of a ResponseStatusException or ForbiddenException as {"message": "..."} so the
+ * pages can show it. Only these deliberate errors are covered; other exceptions keep Spring's
+ * default body, which doesn't expose internal messages.
  */
 @RestControllerAdvice
 public class ApiErrorHandler {
@@ -33,6 +34,12 @@ public class ApiErrorHandler {
     public ResponseEntity<Map<String, String>> handle(ResponseStatusException e) {
         String message = e.getReason() != null ? e.getReason() : e.getStatusCode().toString();
         return ResponseEntity.status(e.getStatusCode()).body(Map.of("message", message));
+    }
+
+    /** Someone else's data: the fixed reason, the same one the access rules give for a wrong role. */
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<Map<String, String>> handle(ForbiddenException e) {
+        return answer(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
     /**

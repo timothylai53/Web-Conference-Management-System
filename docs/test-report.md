@@ -4,7 +4,7 @@ Run on 2027-01-02 on `main`, Windows 11, JDK 25 building for Java 21, Node 22.
 
 | Suite | Command | Tests | Passed | Failed |
 |-------|---------|-------|--------|--------|
-| Backend unit, API and full-context tests (JUnit 5, MockMvc, H2) | `cd backend && ./mvnw test` | 243 | 243 | 0 |
+| Backend unit, API and full-context tests (JUnit 5, MockMvc, H2) | `cd backend && ./mvnw test` | 244 | 244 | 0 |
 | Frontend unit tests (Vitest) | `cd frontend && npm run test:ci` | 194 | 194 | 0 |
 | Frontend lint (ESLint, incl. accessibility rules) | `cd frontend && npm run lint` | 0 errors | | 0 warnings * |
 | Backend E2E (Playwright) against the Docker stack | `cd backend && ./mvnw test -Pe2e` † | 4 | 4 | 0 |
@@ -27,7 +27,9 @@ The upload take-back was checked the same way (local backend, seed data, in-memo
 
 The registration page's receipts were checked the same way (local backend, seed data, in-memory H2, an empty upload folder). A receipt uploaded by the seed author1 for their already paid registration (409) was refused to author2 (403), then taken back by author1 (204) and gone from the upload folder. A receipt author2 uploaded for author1's registration (403) was taken back the same way. A receipt author2 uploaded for their own pending registration was saved with the payment (201); a take-back sent afterwards, as the page does when the payment's answer is lost, answered 204 and left the file in place, still named by the payment. Sending the take-back when the payment fails is covered by `registration-payment.spec.ts`, not by a browser run.
 
-## Backend (243)
+Error replies were checked for stack traces on a Docker image built from `backend/Dockerfile` unchanged, with a throwaway MySQL 8.1 seeded by the six scripts. The jar holds no `spring-boot-devtools`, and the replies (403, 400, 405, 415 and a real 500) had no `trace`, `exception` or internal message; only a local `spring-boot:run`, where devtools is on, added a trace. A 403 for someone else's data (`ForbiddenException`) used to get Spring's bare body, so the pages couldn't say why. It now answers `{"message":"You do not have access to this"}`, the same reason the access rules give for a wrong role. On the local backend, paying author1's registration, listing their registrations and fetching a file as author2 each answered that way.
+
+## Backend (244)
 
 The API tests start the Spring MVC layer with mocked repositories, so they need no database. `ConfEaseBackendApplicationTests` starts the whole application against an in-memory H2 database (`src/test/resources/application-test.properties`), so it needs no MySQL server either.
 
@@ -52,7 +54,7 @@ The API tests start the Spring MVC layer with mocked repositories, so they need 
 | `controller.AdminSummaryControllerTest` | 2 | The admin dashboard's counts: all users, all papers, review assignments still pending and conferences not yet completed (upcoming, ongoing or without a status); Admin only (401 without a login, 403 for the Chair or an author) |
 | `controller.ReviewDecisionTest` | 5 | Submitting a review marks the assignment reviewed; the paper is accepted when most reviewers accept; a tie leaves it under review; a review belongs to the round of the paper's current version, and a resubmitted paper is decided by the new round's reviews only |
 | `controller.ReviewAssignmentRulesTest` | 7 | An assignment needs a paper and a reviewer that exist; a reviewer can't be given their own paper, or the same paper again while the first review is still open (after finishing, they can get the amended paper); a new assignment is always pending; an open assignment can be removed, one with a review can't (409 with the reason) |
-| `controller.RegistrationPaymentAccessTest` | 6 | A registration is always for the logged-in user; users list, change and pay only their own registrations and see only their own payments; an Admin sees all payments |
+| `controller.RegistrationPaymentAccessTest` | 7 | A registration is always for the logged-in user; users list, change and pay only their own registrations and see only their own payments; an Admin sees all payments; a refused payment says why (`{"message"}`, no stack trace) |
 | `controller.RegistrationPricingFlowTest` | 20 | Anyone logged in can see the price list; a new registration is pending and dated by the server; early bird is refused close to the conference; the payment amount comes from the server; an attendee can't mark their own registration paid; no second payment; dietary requirements are saved trimmed, kept on update and limited to 255 characters; a paid registration can't be cancelled (409 with a message); registration needs a conference that exists and is refused after its registration deadline or once it has finished; one registration per user and conference (a cancelled one doesn't count); a registration can't move to a conference whose registration has closed; a paid registration keeps its conference, type and early bird but can still change its dietary requirements |
 | `controller.ReviewerApplicationControllerTest` | 8 | Applications store a hash and never return it; only Admins see or approve them; approving creates the user; a rejection records the logged-in admin; a rejected applicant can apply again on the same application; approving someone who already has an account says so and creates nothing; an unexpected error doesn't show the database message |
 | `security.AccessRulesTest` | 11 | Which role may call which endpoint; public conference info, login and sign-up; uploaded files are not public; CORS preflight is never blocked; anything unlisted is Admin only |
