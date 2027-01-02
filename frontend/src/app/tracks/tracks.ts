@@ -15,7 +15,7 @@ import { serverMessage } from '../shared/server-message';
   standalone: true,
   imports: [CommonModule, RouterModule, FormsModule],
   templateUrl: './tracks.html',
-  styleUrl: '../conference/conference.css',
+  styleUrl: './tracks.css',
   providers: [TrackService, ConferenceService]
 })
 export class TracksComponent implements OnInit {

@@ -10,6 +10,7 @@ import reviewerDashboardCss from './review-execution/reviewer-dashboard/reviewer
 import gradingCss from './review-execution/grading/grading.css' with { loader: 'text' };
 import discussionCss from './review-execution/discussion/discussion.css' with { loader: 'text' };
 import conferenceCss from './conference/conference.css' with { loader: 'text' };
+import tracksCss from './tracks/tracks.css' with { loader: 'text' };
 
 const CONVERTED: { name: string; css: string }[] = [
   { name: 'app/app.css', css: appCss },
@@ -22,6 +23,7 @@ const CONVERTED: { name: string; css: string }[] = [
   { name: 'grading', css: gradingCss },
   { name: 'discussion', css: discussionCss },
   { name: 'conference', css: conferenceCss },
+  { name: 'tracks', css: tracksCss },
 ];
 
 const RAW = [
