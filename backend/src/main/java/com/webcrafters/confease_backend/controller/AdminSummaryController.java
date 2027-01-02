@@ -16,7 +16,7 @@ import static com.webcrafters.confease_backend.model.Status.Assignment;
 @CrossOrigin(origins = "http://localhost:4200")
 public class AdminSummaryController {
 
-    /** Active conferences are the ones not yet completed (upcoming or ongoing). */
+    /** Active conferences are the ones not yet completed (upcoming, ongoing or without a status). */
     public record Summary(long users, long papers, long pendingReviews, long activeConferences) {
     }
 
@@ -38,6 +38,6 @@ public class AdminSummaryController {
                 userRepository.count(),
                 paperRepository.count(),
                 reviewAssignmentRepository.countByStatus(Assignment.PENDING),
-                conferenceRepository.countByStatusNot("completed")));
+                conferenceRepository.countActive()));
     }
 }

@@ -1,8 +1,11 @@
 package com.webcrafters.confease_backend;
 
+import com.webcrafters.confease_backend.controller.AdminSummaryController;
+import com.webcrafters.confease_backend.model.Conference;
 import com.webcrafters.confease_backend.model.Discussion;
 import com.webcrafters.confease_backend.model.Paper;
 import com.webcrafters.confease_backend.model.Session;
+import com.webcrafters.confease_backend.repository.ConferenceRepository;
 import com.webcrafters.confease_backend.repository.DiscussionRepository;
 import com.webcrafters.confease_backend.repository.PaperRepository;
 import com.webcrafters.confease_backend.repository.SessionRepository;
@@ -41,6 +44,12 @@ class ConfEaseBackendApplicationTests {
 
 	@Autowired
 	private PaperRepository paperRepository;
+
+	@Autowired
+	private ConferenceRepository conferenceRepository;
+
+	@Autowired
+	private AdminSummaryController adminSummaryController;
 
 	@Test
 	void contextLoads() {
@@ -100,6 +109,26 @@ class ConfEaseBackendApplicationTests {
 
 		assertThat(edited.getSubmitted_at()).isEqualTo(submitted);
 		assertThat(edited.getLast_updated()).isAfter(updated);
+	}
+
+	// SQL's "status <> 'completed'" is unknown for NULL, so a conference without a status wasn't counted
+	@Test
+	void theAdminCountsAConferenceWithoutAStatusAsActive() {
+		long before = adminSummaryController.getSummary().getBody().activeConferences();
+		conferenceRepository.save(conference("upcoming"));
+		conferenceRepository.save(conference("completed"));
+		conferenceRepository.save(conference(null));
+
+		long after = adminSummaryController.getSummary().getBody().activeConferences();
+
+		assertThat(after - before).isEqualTo(2);
+	}
+
+	private static Conference conference(String status) {
+		Conference conference = new Conference();
+		conference.setTitle("Conference " + status);
+		conference.setStatus(status);
+		return conference;
 	}
 
 	private static Paper paper(String title) {
