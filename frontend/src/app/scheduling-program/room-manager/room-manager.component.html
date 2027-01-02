@@ -1,112 +1,114 @@
-<div class="page-container">
+<div class="ui-page">
 
-  <div class="page-header">
+  <div class="ui-page-header">
     <div>
-      <h1 class="page-title">Room Management</h1>
-      <p class="page-subtitle">Create and manage conference rooms and venues</p>
+      <h1 class="ui-page-title">Room Management</h1>
+      <p class="ui-page-subtitle">Create and manage conference rooms and venues</p>
     </div>
-    <button routerLink="/scheduling-program" class="btn btn-secondary">
-      <span class="icon">←</span> Back to Schedule
-    </button>
+    <a routerLink="/scheduling-program" class="ui-btn ui-btn-secondary">
+      <span class="material-icons" aria-hidden="true">arrow_back</span>
+      Back to Schedule
+    </a>
   </div>
 
   <!-- Create Room Form -->
-  <div class="card form-card">
-    <h2 class="section-title">{{ room.room_id ? 'Edit Room' : 'Add New Room' }}</h2>
+  <section class="ui-card form-card">
+    <h2 class="ui-card-title">{{ room.room_id ? 'Edit Room' : 'Add New Room' }}</h2>
 
     @if (errorMessage) {
       <p class="form-error" role="alert">{{ errorMessage }}</p>
     }
 
-    <form (ngSubmit)="saveRoom()" class="session-form">
+    <form (ngSubmit)="saveRoom()">
       <div class="form-row">
-        <div class="form-group">
-          <label for="room-name">Room Name *</label>
+        <div class="ui-field">
+          <label class="ui-label" for="room-name">Room Name *</label>
           <input id="room-name"
             type="text"
             [(ngModel)]="room.name"
             name="name"
-            class="form-control"
+            class="ui-input"
             placeholder="Enter room name"
-            required
-            >
-          </div>
-
-          <div class="form-group">
-            <label for="room-capacity">Capacity *</label>
-            <input id="room-capacity"
-              type="number"
-              [(ngModel)]="room.capacity"
-              name="capacity"
-              class="form-control"
-              placeholder="Enter capacity"
-              min="1"
-              required
-              >
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label for="room-location">Location *</label>
-            <input id="room-location"
-              type="text"
-              [(ngModel)]="room.location"
-              name="location"
-              class="form-control"
-              placeholder="Enter location/building"
-              required
-              >
-            </div>
-
-            <button type="submit" class="btn btn-primary">
-              <span class="icon">{{ room.room_id ? '✓' : '+' }}</span> {{ room.room_id ? 'Update Room' : 'Add Room' }}
-            </button>
-          </form>
+            required>
         </div>
 
-        <!-- Rooms List -->
-        <div class="card">
-          <h2 class="section-title">Existing Rooms</h2>
-
-          @if (rooms.length === 0) {
-            <div class="empty-state">
-              <div class="empty-icon">🏢</div>
-              <h3>No rooms created yet</h3>
-              <p>Add your first room using the form above</p>
-            </div>
-          }
-
-          @if (rooms.length > 0) {
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th style="width: 25%;">Room Name</th>
-                  <th style="width: 20%;">Capacity</th>
-                  <th style="width: 40%;">Location</th>
-                  <th style="width: 15%; text-align: right;">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (r of rooms; track r) {
-                  <tr>
-                    <td class="font-bold text-navy">{{ r.name }}</td>
-                    <td class="text-secondary">{{ r.capacity }} people</td>
-                    <td class="text-secondary">{{ r.location }}</td>
-                    <td class="actions-cell">
-                      <div class="action-buttons-wrapper">
-                        <button (click)="editRoom(r)" class="action-btn edit" title="Edit Room">
-                          ✎
-                        </button>
-                        <button (click)="deleteRoom(r.room_id)" class="action-btn delete" title="Delete Room">
-                          &times;
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          }
+        <div class="ui-field">
+          <label class="ui-label" for="room-capacity">Capacity *</label>
+          <input id="room-capacity"
+            type="number"
+            [(ngModel)]="room.capacity"
+            name="capacity"
+            class="ui-input"
+            placeholder="Enter capacity"
+            min="1"
+            required>
         </div>
-
       </div>
+
+      <div class="ui-field">
+        <label class="ui-label" for="room-location">Location *</label>
+        <input id="room-location"
+          type="text"
+          [(ngModel)]="room.location"
+          name="location"
+          class="ui-input"
+          placeholder="Enter location/building"
+          required>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="ui-btn ui-btn-primary">
+          <span class="material-icons" aria-hidden="true">{{ room.room_id ? 'check' : 'add' }}</span>
+          {{ room.room_id ? 'Update Room' : 'Add Room' }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Rooms List -->
+  <section class="ui-section">
+    <h2 class="ui-section-title">Existing Rooms</h2>
+
+    @if (rooms.length === 0) {
+      <div class="ui-card ui-empty">
+        <span class="material-icons empty-icon" aria-hidden="true">meeting_room</span>
+        <h3 class="empty-title">No rooms created yet</h3>
+        <p>Add your first room using the form above</p>
+      </div>
+    }
+
+    @if (rooms.length > 0) {
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>Room Name</th>
+              <th class="ui-num">Capacity</th>
+              <th>Location</th>
+              <th class="actions-head">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of rooms; track r) {
+              <tr>
+                <td class="name-cell">{{ r.name }}</td>
+                <td class="ui-num nowrap-cell">{{ r.capacity }} people</td>
+                <td class="muted-cell">{{ r.location }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button type="button" (click)="editRoom(r)" class="ui-icon-btn" title="Edit Room" [attr.aria-label]="'Edit ' + r.name">
+                      <span class="material-icons" aria-hidden="true">edit</span>
+                    </button>
+                    <button type="button" (click)="deleteRoom(r.room_id)" class="ui-icon-btn icon-btn-danger" title="Delete Room" [attr.aria-label]="'Delete ' + r.name">
+                      <span class="material-icons" aria-hidden="true">delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>

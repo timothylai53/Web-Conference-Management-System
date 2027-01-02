@@ -1,72 +1,74 @@
-<div class="page-container">
+<div class="ui-page">
 
-  <div class="page-header">
+  <div class="ui-page-header">
     <div>
-      <h1 class="page-title">Conference Schedule</h1>
-      <p class="page-subtitle">Manage sessions, rooms, and program schedule</p>
+      <h1 class="ui-page-title">Conference Schedule</h1>
+      <p class="ui-page-subtitle">Manage sessions, rooms, and program schedule</p>
     </div>
-    <div class="action-buttons">
-      <button routerLink="/scheduling-program/sessions" class="btn btn-secondary">
-        <span class="icon">+</span> Create Session
-      </button>
-      <button routerLink="/scheduling-program/rooms" class="btn btn-primary">
-        <span class="icon">🏢</span> Manage Rooms
-      </button>
+    <div class="header-actions">
+      <a routerLink="/scheduling-program/sessions" class="ui-btn ui-btn-secondary">
+        <span class="material-icons" aria-hidden="true">add</span>
+        Create Session
+      </a>
+      <a routerLink="/scheduling-program/rooms" class="ui-btn ui-btn-primary">
+        <span class="material-icons" aria-hidden="true">meeting_room</span>
+        Manage Rooms
+      </a>
     </div>
   </div>
 
-  <div class="card">
-    <div class="calendar-container">
-      <!-- Calendar Header -->
-      <div class="calendar-header">
-        <button class="nav-btn" (click)="previousWeek()">‹</button>
-        <h2 class="calendar-title">{{ getWeekRange() }}</h2>
-        <button class="nav-btn" (click)="nextWeek()">›</button>
-      </div>
+  <div class="ui-card">
+    <div class="calendar-header">
+      <button type="button" class="ui-icon-btn" (click)="previousWeek()" title="Previous week" aria-label="Previous week">
+        <span class="material-icons" aria-hidden="true">chevron_left</span>
+      </button>
+      <h2 class="calendar-title">{{ getWeekRange() }}</h2>
+      <button type="button" class="ui-icon-btn" (click)="nextWeek()" title="Next week" aria-label="Next week">
+        <span class="material-icons" aria-hidden="true">chevron_right</span>
+      </button>
+    </div>
 
-      <!-- Calendar Grid -->
-      <div class="calendar-grid">
-        <!-- Day Columns -->
-        @for (day of weekDays; track day) {
-          <div class="day-column">
-            <div class="day-header">
-              <div class="day-name">{{ day.name }}</div>
-              <div class="day-date">{{ day.date }}</div>
-            </div>
-            <div class="sessions-container">
-              @for (session of getSessionsForDay(day.fullDate); track session) {
-                <div class="session-card">
-                  <div class="session-card-time">{{ formatTime(session.start_time) }} - {{ formatTime(session.end_time) }}</div>
-                  <div class="session-card-title">{{ session.title }}</div>
-                  <div class="session-card-room">📍 {{ getRoomName(session.room_id) }}</div>
-                </div>
-              }
-              @if (getSessionsForDay(day.fullDate).length === 0) {
-                <div class="no-sessions">
-                  No sessions
-                </div>
-              }
-            </div>
+    <div class="calendar-grid">
+      @for (day of weekDays; track day) {
+        <div class="day-column">
+          <div class="day-header">
+            <span class="day-name">{{ day.name }}</span>
+            <span class="day-date">{{ day.date }}</span>
           </div>
-        }
-      </div>
+          <div class="sessions-container">
+            @for (session of getSessionsForDay(day.fullDate); track session) {
+              <div class="session-card">
+                <div class="session-card-time">{{ formatTime(session.start_time) }} - {{ formatTime(session.end_time) }}</div>
+                <div class="session-card-title">{{ session.title }}</div>
+                <div class="session-card-room">
+                  <span class="material-icons" aria-hidden="true">place</span>
+                  {{ getRoomName(session.room_id) }}
+                </div>
+              </div>
+            }
+            @if (getSessionsForDay(day.fullDate).length === 0) {
+              <div class="no-sessions">No sessions</div>
+            }
+          </div>
+        </div>
+      }
     </div>
 
     @if (rooms.length === 0) {
-      <div class="empty-state">
-        <div class="empty-icon">🏢</div>
-        <h3>No rooms available</h3>
+      <div class="ui-empty">
+        <span class="material-icons empty-icon" aria-hidden="true">meeting_room</span>
+        <h3 class="empty-title">No rooms available</h3>
         <p>Get started by adding rooms to your conference schedule.</p>
-        <button routerLink="/scheduling-program/rooms" class="btn btn-secondary mt-3">Add Room</button>
+        <a routerLink="/scheduling-program/rooms" class="ui-btn ui-btn-secondary">Add Room</a>
       </div>
     }
 
     @if (rooms.length > 0 && sessions.length === 0) {
-      <div class="empty-state">
-        <div class="empty-icon">📅</div>
-        <h3>No sessions scheduled</h3>
+      <div class="ui-empty">
+        <span class="material-icons empty-icon" aria-hidden="true">event</span>
+        <h3 class="empty-title">No sessions scheduled</h3>
         <p>Create sessions to populate your conference schedule.</p>
-        <button routerLink="/scheduling-program/sessions" class="btn btn-primary mt-3">Create Session</button>
+        <a routerLink="/scheduling-program/sessions" class="ui-btn ui-btn-secondary">Create Session</a>
       </div>
     }
   </div>

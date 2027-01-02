@@ -1,125 +1,125 @@
-<div class="page-container">
+<div class="ui-page">
 
-  <div class="page-header">
+  <div class="ui-page-header">
     <div>
-      <h1 class="page-title">Session Management</h1>
-      <p class="page-subtitle">Create and manage conference sessions</p>
+      <h1 class="ui-page-title">Session Management</h1>
+      <p class="ui-page-subtitle">Create and manage conference sessions</p>
     </div>
-    <button routerLink="/scheduling-program" class="btn btn-secondary">
-      <span class="icon">←</span> Back to Schedule
-    </button>
+    <a routerLink="/scheduling-program" class="ui-btn ui-btn-secondary">
+      <span class="material-icons" aria-hidden="true">arrow_back</span>
+      Back to Schedule
+    </a>
   </div>
 
   <!-- Create Session Form -->
-  <div class="card form-card">
-    <h2 class="section-title">{{ session.session_id ? 'Edit Session' : 'Create New Session' }}</h2>
+  <section class="ui-card form-card">
+    <h2 class="ui-card-title">{{ session.session_id ? 'Edit Session' : 'Create New Session' }}</h2>
 
     @if (errorMessage) {
       <p class="form-error" role="alert">{{ errorMessage }}</p>
     }
 
-    <form (ngSubmit)="saveSession()" class="session-form">
+    <form (ngSubmit)="saveSession()">
       <div class="form-row">
-        <div class="form-group">
-          <label for="session-title">Session Title *</label>
+        <div class="ui-field">
+          <label class="ui-label" for="session-title">Session Title *</label>
           <input id="session-title"
             type="text"
             [(ngModel)]="session.title"
             name="title"
-            class="form-control"
+            class="ui-input"
             placeholder="Enter session title"
-            required
-            >
-          </div>
-
-          <div class="form-group">
-            <label for="session-room-id">Room *</label>
-            <select id="session-room-id" [(ngModel)]="session.room_id" name="room_id" class="form-control" required>
-              <option value="">Select a room</option>
-              @for (r of rooms; track r) {
-                <option [value]="r.room_id">
-                  {{ r.name }}
-                </option>
-              }
-            </select>
-          </div>
+            required>
         </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label for="session-start-time">Start Time *</label>
-            <input id="session-start-time"
-              type="datetime-local"
-              [(ngModel)]="session.start_time"
-              name="start_time"
-              class="form-control"
-              required
-              >
-            </div>
-
-            <div class="form-group">
-              <label for="session-end-time">End Time *</label>
-              <input id="session-end-time"
-                type="datetime-local"
-                [(ngModel)]="session.end_time"
-                name="end_time"
-                class="form-control"
-                required
-                >
-              </div>
-            </div>
-
-            <button type="submit" class="btn btn-primary">
-              <span class="icon">{{ session.session_id ? '✓' : '+' }}</span> {{ session.session_id ? 'Update Session' : 'Create Session' }}
-            </button>
-          </form>
+        <div class="ui-field">
+          <label class="ui-label" for="session-room-id">Room *</label>
+          <select id="session-room-id" [(ngModel)]="session.room_id" name="room_id" class="ui-input" required>
+            <option value="">Select a room</option>
+            @for (r of rooms; track r) {
+              <option [value]="r.room_id">{{ r.name }}</option>
+            }
+          </select>
         </div>
-
-        <!-- Sessions List -->
-        <div class="card">
-          <h2 class="section-title">Existing Sessions</h2>
-
-          @if (sessions.length === 0) {
-            <div class="empty-state">
-              <div class="empty-icon">📅</div>
-              <h3>No sessions created yet</h3>
-              <p>Create your first session using the form above</p>
-            </div>
-          }
-
-          @if (sessions.length > 0) {
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Session Title</th>
-                  <th>Room</th>
-                  <th>Start Time</th>
-                  <th>End Time</th>
-                  <th style="text-align: right;">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (s of sessions; track s) {
-                  <tr>
-                    <td class="font-bold text-navy">{{ s.title }}</td>
-                    <td class="text-secondary">{{ getRoomName(s.room_id) }}</td>
-                    <td>{{ formatDateTime(s.start_time) }}</td>
-                    <td>{{ formatDateTime(s.end_time) }}</td>
-                    <td class="actions-cell">
-                      <div class="action-buttons-wrapper">
-                        <button (click)="editSession(s)" class="action-btn edit" title="Edit Session">
-                          ✎
-                        </button>
-                        <button (click)="deleteSession(s.session_id)" class="action-btn delete" title="Delete Session">
-                          &times;
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          }
-        </div>
-
       </div>
+
+      <div class="form-row">
+        <div class="ui-field">
+          <label class="ui-label" for="session-start-time">Start Time *</label>
+          <input id="session-start-time"
+            type="datetime-local"
+            [(ngModel)]="session.start_time"
+            name="start_time"
+            class="ui-input"
+            required>
+        </div>
+
+        <div class="ui-field">
+          <label class="ui-label" for="session-end-time">End Time *</label>
+          <input id="session-end-time"
+            type="datetime-local"
+            [(ngModel)]="session.end_time"
+            name="end_time"
+            class="ui-input"
+            required>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="ui-btn ui-btn-primary">
+          <span class="material-icons" aria-hidden="true">{{ session.session_id ? 'check' : 'add' }}</span>
+          {{ session.session_id ? 'Update Session' : 'Create Session' }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Sessions List -->
+  <section class="ui-section">
+    <h2 class="ui-section-title">Existing Sessions</h2>
+
+    @if (sessions.length === 0) {
+      <div class="ui-card ui-empty">
+        <span class="material-icons empty-icon" aria-hidden="true">event</span>
+        <h3 class="empty-title">No sessions created yet</h3>
+        <p>Create your first session using the form above</p>
+      </div>
+    }
+
+    @if (sessions.length > 0) {
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>Session Title</th>
+              <th>Room</th>
+              <th>Start Time</th>
+              <th>End Time</th>
+              <th class="actions-head">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of sessions; track s) {
+              <tr>
+                <td class="name-cell">{{ s.title }}</td>
+                <td class="muted-cell">{{ getRoomName(s.room_id) }}</td>
+                <td class="nowrap-cell">{{ formatDateTime(s.start_time) }}</td>
+                <td class="nowrap-cell">{{ formatDateTime(s.end_time) }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button type="button" (click)="editSession(s)" class="ui-icon-btn" title="Edit Session" [attr.aria-label]="'Edit ' + s.title">
+                      <span class="material-icons" aria-hidden="true">edit</span>
+                    </button>
+                    <button type="button" (click)="deleteSession(s.session_id)" class="ui-icon-btn icon-btn-danger" title="Delete Session" [attr.aria-label]="'Delete ' + s.title">
+                      <span class="material-icons" aria-hidden="true">delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>

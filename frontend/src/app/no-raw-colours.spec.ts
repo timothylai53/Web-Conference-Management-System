@@ -12,6 +12,7 @@ import discussionCss from './review-execution/discussion/discussion.css' with { 
 import conferenceCss from './conference/conference.css' with { loader: 'text' };
 import tracksCss from './tracks/tracks.css' with { loader: 'text' };
 import reviewSetupCss from './review-setup/review-setup.component.css' with { loader: 'text' };
+import scheduleCss from './scheduling-program/schedule-view/schedule-view.component.css' with { loader: 'text' };
 
 const CONVERTED: { name: string; css: string }[] = [
   { name: 'app/app.css', css: appCss },
@@ -26,6 +27,7 @@ const CONVERTED: { name: string; css: string }[] = [
   { name: 'conference', css: conferenceCss },
   { name: 'tracks', css: tracksCss },
   { name: 'review-setup', css: reviewSetupCss },
+  { name: 'scheduling', css: scheduleCss },
 ];
 
 const RAW = [
