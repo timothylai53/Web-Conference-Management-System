@@ -38,3 +38,20 @@ export function statusLabel(value: string | null | undefined): string {
     .map(word => word[0].toUpperCase() + word.slice(1))
     .join(' ');
 }
+
+/** The colour family a status badge uses (the `.ui-badge-*` classes in styles.css). */
+export type Tone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
+
+const TONES: Record<string, Tone> = {
+  accepted: 'success', reviewed: 'success', paid: 'success', sent: 'success',
+  ongoing: 'success', approved: 'success', accept: 'success',
+  under_review: 'warning', pending: 'warning', queued: 'warning',
+  minor_revision: 'warning', major_revision: 'warning',
+  rejected: 'danger', conflict: 'danger', failed: 'danger', cancelled: 'danger', reject: 'danger',
+  submitted: 'info', upcoming: 'info'
+};
+
+/** 'Under Review' -> 'warning'; anything unknown (or completed) is 'neutral' */
+export function statusTone(value: string | null | undefined): Tone {
+  return TONES[normalise(value)] ?? 'neutral';
+}

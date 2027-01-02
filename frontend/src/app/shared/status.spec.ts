@@ -1,4 +1,4 @@
-import { AssignmentStatus, PaperStatus, isStatus, statusLabel } from './status';
+import { AssignmentStatus, PaperStatus, isStatus, statusLabel, statusTone } from './status';
 
 describe('status helpers', () => {
   it('uses the database values', () => {
@@ -18,5 +18,28 @@ describe('status helpers', () => {
     expect(statusLabel('under_review')).toBe('Under Review');
     expect(statusLabel('minor_revision')).toBe('Minor Revision');
     expect(statusLabel('')).toBe('');
+  });
+});
+
+describe('statusTone', () => {
+  it('maps stored statuses to a tone', () => {
+    for (const s of ['accepted', 'reviewed', 'paid', 'sent', 'ongoing', 'approved', 'accept']) expect(statusTone(s)).toBe('success');
+    for (const s of ['under_review', 'pending', 'queued', 'minor_revision', 'major_revision']) expect(statusTone(s)).toBe('warning');
+    for (const s of ['rejected', 'conflict', 'failed', 'cancelled', 'reject']) expect(statusTone(s)).toBe('danger');
+    for (const s of ['submitted', 'upcoming']) expect(statusTone(s)).toBe('info');
+    expect(statusTone('completed')).toBe('neutral');
+  });
+
+  it('ignores case and spaces', () => {
+    expect(statusTone('Under Review')).toBe('warning');
+    expect(statusTone('UNDER_REVIEW')).toBe('warning');
+    expect(statusTone(' under-review ')).toBe('warning');
+  });
+
+  it('falls back to neutral', () => {
+    expect(statusTone(null)).toBe('neutral');
+    expect(statusTone(undefined)).toBe('neutral');
+    expect(statusTone('')).toBe('neutral');
+    expect(statusTone('archived')).toBe('neutral');
   });
 });

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, HostListener, OnInit, inject } from '@angular/core';
 
 import { RouterModule, Router } from '@angular/router';
 import { AuthService, User } from '../../services/auth.service';
@@ -20,6 +20,8 @@ export class HeaderComponent implements OnInit {
   isChair = false;
   userRole = 'User';
   userName = '';
+  /** On narrow screens the links sit behind a menu button. */
+  menuOpen = false;
 
   ngOnInit() {
     // Subscribe to auth changes
@@ -39,6 +41,15 @@ export class HeaderComponent implements OnInit {
         this.isChair = false;
       }
     });
+  }
+
+  toggleMenu() {
+    this.menuOpen = !this.menuOpen;
+  }
+
+  @HostListener('document:keydown.escape')
+  closeMenu() {
+    this.menuOpen = false;
   }
 
   logout() {

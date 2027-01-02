@@ -21,49 +21,54 @@
   </div>
 
   @if (isLoggedIn) {
-    <nav class="main-nav">
+    <button type="button" class="menu-toggle" aria-label="Menu" aria-controls="main-nav"
+      [attr.aria-expanded]="menuOpen" (click)="toggleMenu()">
+      <span class="material-icons" aria-hidden="true">{{ menuOpen ? 'close' : 'menu' }}</span>
+    </button>
+
+    <nav id="main-nav" class="main-nav" [class.open]="menuOpen">
       <!-- Admin sees all navigation items -->
       @if (isAdmin) {
-        <a routerLink="/conference" routerLinkActive="active" class="nav-item">
+        <a routerLink="/conference" routerLinkActive="active" class="nav-item" (click)="closeMenu()">
           <span>Conferences</span>
         </a>
-        <a routerLink="/scheduling-program" routerLinkActive="active" class="nav-item">
+        <a routerLink="/scheduling-program" routerLinkActive="active" class="nav-item" (click)="closeMenu()">
           <span>Schedule</span>
         </a>
-        <a routerLink="/paper-submission" routerLinkActive="active" class="nav-item">
+        <a routerLink="/paper-submission" routerLinkActive="active" class="nav-item" (click)="closeMenu()">
           <span>Submission</span>
         </a>
-        <a routerLink="/registration-payment" routerLinkActive="active" class="nav-item">
+        <a routerLink="/registration-payment" routerLinkActive="active" class="nav-item" (click)="closeMenu()">
           <span>Registration</span>
         </a>
-        <a routerLink="/review-execution" routerLinkActive="active" class="nav-item">
+        <a routerLink="/review-execution" routerLinkActive="active" class="nav-item" (click)="closeMenu()">
           <span>Reviews</span>
         </a>
       }
       <!-- Reviewers only see Reviews -->
       @if (isReviewer) {
-        <a routerLink="/review-execution" routerLinkActive="active" class="nav-item">
+        <a routerLink="/review-execution" routerLinkActive="active" class="nav-item" (click)="closeMenu()">
           <span>Reviews</span>
         </a>
       }
       <!-- Chairs only see Conference and Schedule -->
       @if (isChair) {
-        <a routerLink="/conference" routerLinkActive="active" class="nav-item">
+        <a routerLink="/conference" routerLinkActive="active" class="nav-item" (click)="closeMenu()">
           <span>Conferences</span>
         </a>
-        <a routerLink="/scheduling-program" routerLinkActive="active" class="nav-item">
+        <a routerLink="/scheduling-program" routerLinkActive="active" class="nav-item" (click)="closeMenu()">
           <span>Schedule</span>
         </a>
-        <a routerLink="/review-setup" routerLinkActive="active" class="nav-item">
+        <a routerLink="/review-setup" routerLinkActive="active" class="nav-item" (click)="closeMenu()">
           <span>Review Setup</span>
         </a>
       }
       <!-- Regular users (authors) only see Submission and Registration -->
       @if (!isAdmin && !isReviewer && !isChair) {
-        <a routerLink="/paper-submission" routerLinkActive="active" class="nav-item">
+        <a routerLink="/paper-submission" routerLinkActive="active" class="nav-item" (click)="closeMenu()">
           <span>Submission</span>
         </a>
-        <a routerLink="/registration-payment" routerLinkActive="active" class="nav-item">
+        <a routerLink="/registration-payment" routerLinkActive="active" class="nav-item" (click)="closeMenu()">
           <span>Registration</span>
         </a>
       }
@@ -91,8 +96,8 @@
             <span class="user-role">{{ userRole }}</span>
           </div>
         </a>
-        <button (click)="logout()" class="btn-logout" title="Logout">
-          <span class="icon-logout">➜</span>
+        <button type="button" (click)="logout()" class="btn-logout" title="Logout" aria-label="Logout">
+          <span class="material-icons" aria-hidden="true">logout</span>
         </button>
       </div>
     } @else {
