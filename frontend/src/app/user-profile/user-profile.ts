@@ -46,6 +46,8 @@ export class UserProfileComponent implements OnInit {
       country: [this.currentUser?.country || ''],
       orcid: [this.currentUser?.orcid || '']
     });
+    // "Up to date" stops being true as soon as something is edited again
+    this.profileForm.valueChanges.subscribe(() => this.showSuccess = false);
   }
 
   public onUpdate(): void {

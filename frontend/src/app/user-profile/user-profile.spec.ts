@@ -82,6 +82,18 @@ describe('UserProfileComponent', () => {
     }
   });
 
+  it('drops the saved message once the profile is edited again', () => {
+    saveFirstName('New').flush({ ...loggedInUser, first_name: 'New' });
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('[role="status"]')).not.toBeNull();
+
+    component.profileForm.patchValue({ country: 'Japan' });
+    fixture.detectChanges();
+
+    expect(page.querySelector('[role="status"]')).toBeNull();
+  });
+
   it("shows the server's reason on the page when saving fails", () => {
     const alert = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
     saveFirstName('New').flush({ message: 'Only the owner can change this profile' }, { status: 403, statusText: 'Forbidden' });
