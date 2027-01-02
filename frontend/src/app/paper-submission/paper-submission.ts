@@ -9,23 +9,14 @@ import { PaperSubmissionService, Paper as PaperAPI, Track, Keyword, Author } fro
 import { FileDownloadService } from '../services/file-download.service';
 import { Conference } from '../conference/conference.model';
 import { serverMessage } from '../shared/server-message';
-import { PaperStatus, isStatus, statusLabel } from '../shared/status';
+import { PaperStatus, isStatus, statusLabel, statusTone } from '../shared/status';
 
 // Angular Material imports
-import { MatCardModule } from '@angular/material/card';
-import { MatButtonModule } from '@angular/material/button';
-import { MatInputModule } from '@angular/material/input';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatStepperModule } from '@angular/material/stepper';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatBadgeModule } from '@angular/material/badge';
-import { MatDividerModule } from '@angular/material/divider';
 
 interface AuthorRow {
   first_name: string;
@@ -58,20 +49,11 @@ interface PaperDisplay {
   imports: [
     CommonModule,
     FormsModule,
-    MatCardModule,
-    MatButtonModule,
-    MatInputModule,
-    MatFormFieldModule,
-    MatSelectModule,
     MatTableModule,
-    MatChipsModule,
     MatStepperModule,
     MatIconModule,
     MatProgressSpinnerModule,
-    MatCheckboxModule,
-    MatTooltipModule,
-    MatBadgeModule,
-    MatDividerModule
+    MatTooltipModule
   ],
   providers: [PaperSubmissionService],
   templateUrl: './paper-submission.html',
@@ -597,10 +579,7 @@ export class PaperSubmission implements OnInit {
   readonly PaperStatus = PaperStatus;
   readonly isStatus = isStatus;
   readonly statusLabel = statusLabel;
-
-  getStatusClass(status: string): string {
-    return 'status-' + (status || '').toLowerCase().replace(/[\s_]+/g, '-');
-  }
+  readonly tone = statusTone;
 
   getConferenceName(conferenceId?: number): string {
 
