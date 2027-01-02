@@ -136,4 +136,17 @@ class RegistrationPaymentAccessTest {
                 .andExpect(status().isForbidden());
         verify(paymentRepository, never()).save(any());
     }
+
+    // The 403 had Spring's bare body, so the page could only show "Http failure response ... 403"
+    @Test
+    void aRefusedPaymentSaysWhy() throws Exception {
+        when(registrationRepository.findById(11L)).thenReturn(Optional.of(registration(11L, 5L)));
+
+        mvc.perform(post("/api/payments").header("Authorization", as(4, "Author"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"registration_id\":11}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("You do not have access to this"))
+                .andExpect(jsonPath("$.trace").doesNotExist());
+    }
 }
