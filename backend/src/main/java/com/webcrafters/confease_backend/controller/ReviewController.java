@@ -65,6 +65,11 @@ public class ReviewController {
         }
     }
 
+    /** The review round is the paper's version: an amended paper is reviewed afresh. */
+    private static int round(Integer number) {
+        return number == null ? 1 : number;
+    }
+
     // Get all reviews
     // Reviewers see only their own reviews; the Chair sees every one
     @GetMapping
@@ -93,9 +98,15 @@ public class ReviewController {
     public ResponseEntity<Review> createReview(@RequestBody Review review, AuthUser currentUser) {
         Ownership.require(ownership.ownsAssignment(currentUser, review.getAssignment_id()));
         checkScores(review);
+        Optional<ReviewAssignment> forAssignment = reviewAssignmentRepository.findById(review.getAssignment_id());
+        // A second review would count twice in the decision below
+        if (forAssignment.isPresent() && Status.Assignment.REVIEWED.equals(forAssignment.get().getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already sent your review for this paper");
+        }
         // The review belongs to the reviewer of the assignment, whatever the body says
-        reviewAssignmentRepository.findById(review.getAssignment_id())
-                .ifPresent(a -> review.setReviewer_id(a.getReviewer_id()));
+        forAssignment.ifPresent(a -> review.setReviewer_id(a.getReviewer_id()));
+        forAssignment.flatMap(a -> paperRepository.findById(a.getPaper_id()))
+                .ifPresent(p -> review.setRound_number(round(p.getVersion())));
         List<ReviewScore> scores = review.getScores();
         Review savedReview = reviewRepository.save(review);
         if (scores != null) {
@@ -129,12 +140,14 @@ public class ReviewController {
                 if (paperOpt.isPresent()) {
                     Paper paper = paperOpt.get();
                     
-                    // Get all reviews for this paper to determine final status
+                    // This round's reviews decide; an amended paper's earlier verdicts were for the old version
                     List<Review> paperReviews = reviewRepository.findByAssignmentIdIn(
                         paperAssignments.stream()
                             .map(ReviewAssignment::getAssignment_id)
                             .collect(java.util.stream.Collectors.toList())
-                    );
+                    ).stream()
+                        .filter(r -> round(r.getRound_number()) == round(paper.getVersion()))
+                        .toList();
                     
                     // Count accepted vs rejected recommendations
                     long acceptedCount = paperReviews.stream()
@@ -199,6 +212,14 @@ public class ReviewController {
             // The criterion scores belong to the review
             reviewScoreRepository.deleteByReviewId(id);
             reviewRepository.deleteById(id);
+            // The reviewer can send a new one
+            Long assignmentId = review.get().getAssignment_id();
+            if (assignmentId != null) {
+                reviewAssignmentRepository.findById(assignmentId).ifPresent(a -> {
+                    a.setStatus(Status.Assignment.PENDING);
+                    reviewAssignmentRepository.save(a);
+                });
+            }
             return ResponseEntity.noContent().build();
         } else {
             return ResponseEntity.notFound().build();

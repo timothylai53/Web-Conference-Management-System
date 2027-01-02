@@ -48,6 +48,8 @@ export class ReviewSetupComponent implements OnInit {
   reviewers: ReviewerProfile[] = [];
   papers: SetupPaper[] = [];
   assignments: Assignment[] = [];
+  /** Every paper, so assignments of papers already decided still show their title. */
+  private allPapers: SetupPaper[] = [];
 
   ngOnInit(): void {
     this.loadReviewers();
@@ -69,6 +71,7 @@ export class ReviewSetupComponent implements OnInit {
     this.http.get<SetupPaper[]>(`${environment.apiUrl}/papers`)
       .subscribe({
         next: (data) => {
+          this.allPapers = data;
           // Filter only submitted papers
           this.papers = data.filter(p => isStatus(p.status, PaperStatus.SUBMITTED) || isStatus(p.status, PaperStatus.UNDER_REVIEW));
         },
@@ -100,7 +103,7 @@ export class ReviewSetupComponent implements OnInit {
   }
 
   getPaperTitle(paperId: number): string {
-    const paper = this.papers.find(p => p.paper_id === paperId);
+    const paper = this.allPapers.find(p => p.paper_id === paperId) ?? this.papers.find(p => p.paper_id === paperId);
     return paper ? paper.title : `Paper #${paperId}`;
   }
 
@@ -110,6 +113,16 @@ export class ReviewSetupComponent implements OnInit {
       return `${reviewer.user.first_name} ${reviewer.user.last_name}`;
     }
     return `Reviewer #${reviewerId}`;
+  }
+
+  /** Nobody reviews their own paper (the server refuses it too). */
+  reviewersFor(paper: SetupPaper): ReviewerProfile[] {
+    return this.reviewers.filter(r => r.user_id == null || r.user_id !== paper.submitted_by);
+  }
+
+  /** Once the review is in, the assignment stays: the review belongs to it. */
+  canRemove(assignment: Assignment): boolean {
+    return !isStatus(assignment.status, AssignmentStatus.REVIEWED);
   }
 
   isAlreadyAssigned(paperId: number, reviewerId: number): boolean {

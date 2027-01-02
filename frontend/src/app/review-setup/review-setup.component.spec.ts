@@ -97,6 +97,39 @@ describe('ReviewSetupComponent', () => {
     expect(window.alert).not.toHaveBeenCalled();
   });
 
+  // The server refuses it: nobody reviews their own paper
+  it("doesn't offer a paper to the reviewer who wrote it", () => {
+    component.reviewers = [
+      { reviewer_id: 2, user_id: 7, max_papers: 2, user: { first_name: 'Jane', last_name: 'Reviewer' } },
+      { reviewer_id: 3, user_id: 8, max_papers: 2, user: { first_name: 'Rob', last_name: 'Smith' } }
+    ];
+    component.papers = [{ paper_id: 2, title: 'New paper', status: 'submitted', submitted_by: 8 } as never];
+    fixture.detectChanges();
+
+    const offered = Array.from(page().querySelectorAll('#assign-reviewer-2 option')).map(o => o.textContent!.trim());
+    expect(offered.some(o => o.startsWith('Jane'))).toBe(true);
+    expect(offered.some(o => o.startsWith('Rob'))).toBe(false);
+  });
+
+  // The review points at its assignment, so removing it only ever failed
+  it('offers Remove only while the review is still to come', () => {
+    component.assignments = [
+      { assignment_id: 10, paper_id: 1, reviewer_id: 2, status: 'pending' },
+      { assignment_id: 12, paper_id: 2, reviewer_id: 3, status: 'reviewed' }
+    ];
+    fixture.detectChanges();
+
+    const rows = Array.from(page().querySelectorAll('tbody tr'));
+    const removeIn = (id: number) => rows.find(r => r.querySelector('.id-cell')?.textContent?.trim() === String(id))!
+      .querySelector('.btn-remove');
+    expect(removeIn(10)).not.toBeNull();
+    expect(removeIn(12)).toBeNull();
+  });
+
+  it('names the paper of every assignment, decided papers too', () => {
+    expect(component.getPaperTitle(3)).toBe('Done');
+  });
+
   it("won't assign the same reviewer twice or a reviewer who is full", () => {
     const alreadyAssigned = component.papers[0];
     alreadyAssigned.selectedReviewerId = 2;
