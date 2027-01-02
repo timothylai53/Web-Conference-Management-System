@@ -26,6 +26,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -168,5 +169,41 @@ class ReviewSubmissionTest {
 
         assertThat(assignment.getStatus()).isEqualTo("pending");
         verify(reviewAssignmentRepository).save(assignment);
+    }
+
+    private Review existingReview() {
+        Review review = new Review();
+        review.setReview_id(7L);
+        review.setAssignment_id(100L);
+        review.setReviewer_id(30L);
+        review.setRound_number(1);
+        review.setRecommendation("reject");
+        when(reviewRepository.findById(7L)).thenReturn(Optional.of(review));
+        return review;
+    }
+
+    // Editing let the body name another reviewer and skipped the score checks
+    @Test
+    void editingAReviewKeepsItsReviewerAssignmentAndRound() throws Exception {
+        Review review = existingReview();
+
+        mvc.perform(put("/api/reviews/7").header("Authorization", reviewer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"assignment_id\":100,\"reviewer_id\":99,\"round_number\":5,\"overall_score\":80,\"recommendation\":\"accept\"}"))
+                .andExpect(status().isOk());
+
+        assertThat(review.getReviewer_id()).isEqualTo(30L);
+        assertThat(review.getAssignment_id()).isEqualTo(100L);
+        assertThat(review.getRound_number()).isEqualTo(1);
+        assertThat(review.getRecommendation()).isEqualTo("accept");
+    }
+
+    @Test
+    void editingAReviewChecksItsScores() throws Exception {
+        existingReview();
+
+        mvc.perform(put("/api/reviews/7").header("Authorization", reviewer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"assignment_id\":100,\"overall_score\":120,\"recommendation\":\"accept\"}"))
+                .andExpect(status().isBadRequest());
+        verify(reviewRepository, never()).save(any());
     }
 }

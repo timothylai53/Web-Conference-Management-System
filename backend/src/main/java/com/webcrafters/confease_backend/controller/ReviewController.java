@@ -182,16 +182,13 @@ public class ReviewController {
         if (optionalReview.isPresent()) {
             Review review = optionalReview.get();
             Ownership.require(ownership.ownsAssignment(currentUser, review.getAssignment_id()));
-            Ownership.require(ownership.ownsAssignment(currentUser, reviewDetails.getAssignment_id()));
-            // Update fields
-            review.setAssignment_id(reviewDetails.getAssignment_id());
-            review.setReviewer_id(reviewDetails.getReviewer_id());
+            checkScores(reviewDetails);
+            // The review stays with its assignment, reviewer and round; only what it says changes
             review.setOverall_score(reviewDetails.getOverall_score());
+            review.setConfidence(reviewDetails.getConfidence());
             review.setComments_to_author(reviewDetails.getComments_to_author());
             review.setComments_to_chair(reviewDetails.getComments_to_chair());
             review.setRecommendation(reviewDetails.getRecommendation());
-            review.setRound_number(reviewDetails.getRound_number());
-            review.setDue_date(reviewDetails.getDue_date());
             review.setAttachment(reviewDetails.getAttachment());
             // Note: reviewed_at is typically not updated, as it's a timestamp for when the review was submitted
 
