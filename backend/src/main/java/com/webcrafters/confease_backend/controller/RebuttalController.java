@@ -1,11 +1,14 @@
 package com.webcrafters.confease_backend.controller;
 
+import com.webcrafters.confease_backend.model.Conference;
 import com.webcrafters.confease_backend.model.Paper;
 import com.webcrafters.confease_backend.model.Rebuttal;
+import com.webcrafters.confease_backend.repository.ConferenceRepository;
 import com.webcrafters.confease_backend.repository.PaperRepository;
 import com.webcrafters.confease_backend.repository.RebuttalRepository;
 import com.webcrafters.confease_backend.security.AuthUser;
 import com.webcrafters.confease_backend.security.Ownership;
+import com.webcrafters.confease_backend.service.ConferenceDeadlines;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -27,11 +30,28 @@ public class RebuttalController {
     private final RebuttalRepository rebuttalRepository;
     private final PaperRepository paperRepository;
     private final Ownership ownership;
+    private final ConferenceRepository conferenceRepository;
+    private final ConferenceDeadlines conferenceDeadlines;
 
-    public RebuttalController(RebuttalRepository rebuttalRepository, PaperRepository paperRepository, Ownership ownership) {
+    public RebuttalController(RebuttalRepository rebuttalRepository, PaperRepository paperRepository, Ownership ownership,
+                              ConferenceRepository conferenceRepository, ConferenceDeadlines conferenceDeadlines) {
         this.rebuttalRepository = rebuttalRepository;
         this.paperRepository = paperRepository;
         this.ownership = ownership;
+        this.conferenceRepository = conferenceRepository;
+        this.conferenceDeadlines = conferenceDeadlines;
+    }
+
+    /** Rebuttals are taken until the end of the paper's conference's rebuttal deadline. */
+    private void checkRebuttalDeadline(Long paperId) {
+        Conference conference = Optional.ofNullable(paperId)
+                .flatMap(paperRepository::findById)
+                .map(Paper::getConference_id)
+                .flatMap(conferenceRepository::findById)
+                .orElse(null);
+        if (!conferenceDeadlines.rebuttalsOpen(conference)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The rebuttal deadline for this conference has passed");
+        }
     }
 
     private boolean canRead(AuthUser user, Rebuttal rebuttal) {
@@ -68,6 +88,7 @@ public class RebuttalController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown paper");
         }
         Ownership.require(ownership.ownsPaper(currentUser, paper));
+        checkRebuttalDeadline(paper.getPaper_id());
         rebuttal.setRebuttal_id(null);
         rebuttal.setAuthor_id(currentUser.userId());
         rebuttal.setSubmitted_at(new Timestamp(System.currentTimeMillis()));
@@ -83,6 +104,7 @@ public class RebuttalController {
         }
         Rebuttal rebuttal = optionalRebuttal.get();
         Ownership.require(currentUser.isSelfOr(rebuttal.getAuthor_id()));
+        checkRebuttalDeadline(rebuttal.getPaper_id());
         if (rebuttalDetails.getReview_round() != null) {
             rebuttal.setReview_round(rebuttalDetails.getReview_round());
         }

@@ -1,6 +1,9 @@
 package com.webcrafters.confease_backend.controller;
 
+import com.webcrafters.confease_backend.service.ConferenceDeadlines;
+import com.webcrafters.confease_backend.model.Conference;
 import com.webcrafters.confease_backend.model.Rebuttal;
+import com.webcrafters.confease_backend.repository.ConferenceRepository;
 import com.webcrafters.confease_backend.repository.RebuttalRepository;
 import com.webcrafters.confease_backend.security.Ownership;
 import com.webcrafters.confease_backend.security.TokenService;
@@ -12,18 +15,23 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import java.sql.Date;
+import java.time.LocalDate;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(RebuttalController.class)
-@Import({TokenService.class, Ownership.class})
+@Import({TokenService.class, Ownership.class, ConferenceDeadlines.class})
 class RebuttalAccessTest extends PaperAccessFixture {
 
+    @MockitoBean
+    ConferenceRepository conferenceRepository;
     @MockitoBean
     RebuttalRepository rebuttalRepository;
 
@@ -108,5 +116,34 @@ class RebuttalAccessTest extends PaperAccessFixture {
 
         mvc.perform(delete("/api/rebuttals/7").header("Authorization", author(OWNER))).andExpect(status().isNoContent());
         verify(rebuttalRepository).deleteById(7L);
+    }
+
+    @Test
+    void noRebuttalsAfterTheConferencesRebuttalDeadline() throws Exception {
+        paperRepository.findById(1L).orElseThrow().setConference_id(2L);
+        Conference conference = new Conference();
+        conference.setRebuttal_deadline(Date.valueOf(LocalDate.now().minusDays(1)));
+        when(conferenceRepository.findById(2L)).thenReturn(Optional.of(conference));
+
+        mvc.perform(post("/api/rebuttals").header("Authorization", author(OWNER))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"paper_id\":1,\"content\":\"Thanks\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("The rebuttal deadline for this conference has passed"));
+        mvc.perform(put("/api/rebuttals/7").header("Authorization", author(OWNER))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"Updated\"}"))
+                .andExpect(status().isConflict());
+        verify(rebuttalRepository, never()).save(any());
+    }
+
+    @Test
+    void rebuttalsAreTakenOnTheDeadlineDay() throws Exception {
+        paperRepository.findById(1L).orElseThrow().setConference_id(2L);
+        Conference conference = new Conference();
+        conference.setRebuttal_deadline(Date.valueOf(LocalDate.now()));
+        when(conferenceRepository.findById(2L)).thenReturn(Optional.of(conference));
+
+        mvc.perform(post("/api/rebuttals").header("Authorization", author(OWNER))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"paper_id\":1,\"content\":\"Thanks\"}"))
+                .andExpect(status().isCreated());
     }
 }

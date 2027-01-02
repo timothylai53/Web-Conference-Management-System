@@ -2,16 +2,19 @@ package com.webcrafters.confease_backend.controller;
 
 import com.webcrafters.confease_backend.security.Ownership;
 import com.webcrafters.confease_backend.security.AuthUser;
+import com.webcrafters.confease_backend.model.Conference;
 import com.webcrafters.confease_backend.model.Review;
 import com.webcrafters.confease_backend.model.ReviewScore;
 import com.webcrafters.confease_backend.model.ReviewAssignment;
 import com.webcrafters.confease_backend.model.Paper;
 import com.webcrafters.confease_backend.model.Status;
+import com.webcrafters.confease_backend.repository.ConferenceRepository;
 import com.webcrafters.confease_backend.repository.ReviewRepository;
 import com.webcrafters.confease_backend.repository.ReviewAssignmentRepository;
 import com.webcrafters.confease_backend.repository.PaperRepository;
 import com.webcrafters.confease_backend.repository.ReviewScoreRepository;
 import com.webcrafters.confease_backend.repository.ScoreCriterionRepository;
+import com.webcrafters.confease_backend.service.ConferenceDeadlines;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -45,6 +48,12 @@ public class ReviewController {
     @Autowired
     private ScoreCriterionRepository scoreCriterionRepository;
 
+    @Autowired
+    private ConferenceRepository conferenceRepository;
+
+    @Autowired
+    private ConferenceDeadlines conferenceDeadlines;
+
     private static void require(boolean ok, String message) {
         if (!ok) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
@@ -62,6 +71,18 @@ public class ReviewController {
                 require(s.getScore() != null && s.getScore() >= 0 && s.getScore() <= 10, "Each criterion is scored from 0 to 10");
                 require(s.getCriterion_id() != null && scoreCriterionRepository.existsById(s.getCriterion_id()), "Unknown score criterion");
             }
+        }
+    }
+
+    /** Reviews are taken until the assignment's due date, or the conference's review deadline when it has none. */
+    private void checkReviewDeadline(ReviewAssignment assignment) {
+        Conference conference = Optional.ofNullable(assignment.getPaper_id())
+                .flatMap(paperRepository::findById)
+                .map(Paper::getConference_id)
+                .flatMap(conferenceRepository::findById)
+                .orElse(null);
+        if (!conferenceDeadlines.reviewsOpen(conference, assignment.getDue_date())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The review deadline for this paper has passed");
         }
     }
 
@@ -103,6 +124,7 @@ public class ReviewController {
         if (forAssignment.isPresent() && Status.Assignment.REVIEWED.equals(forAssignment.get().getStatus())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already sent your review for this paper");
         }
+        forAssignment.ifPresent(this::checkReviewDeadline);
         // The review belongs to the reviewer of the assignment, whatever the body says
         forAssignment.ifPresent(a -> review.setReviewer_id(a.getReviewer_id()));
         forAssignment.flatMap(a -> paperRepository.findById(a.getPaper_id()))
@@ -183,6 +205,9 @@ public class ReviewController {
             Review review = optionalReview.get();
             Ownership.require(ownership.ownsAssignment(currentUser, review.getAssignment_id()));
             checkScores(reviewDetails);
+            if (review.getAssignment_id() != null) {
+                reviewAssignmentRepository.findById(review.getAssignment_id()).ifPresent(this::checkReviewDeadline);
+            }
             // The review stays with its assignment, reviewer and round; only what it says changes
             review.setOverall_score(reviewDetails.getOverall_score());
             review.setConfidence(reviewDetails.getConfidence());

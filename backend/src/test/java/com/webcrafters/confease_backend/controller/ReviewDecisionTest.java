@@ -1,5 +1,6 @@
 package com.webcrafters.confease_backend.controller;
 
+import com.webcrafters.confease_backend.service.ConferenceDeadlines;
 import com.webcrafters.confease_backend.model.Paper;
 import com.webcrafters.confease_backend.model.Review;
 import com.webcrafters.confease_backend.model.ReviewAssignment;
@@ -28,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 // Paper 1 has two assignments: 100 (being reviewed now) and 101
 @WebMvcTest(ReviewController.class)
-@Import({TokenService.class, Ownership.class})
+@Import({TokenService.class, Ownership.class, ConferenceDeadlines.class})
 class ReviewDecisionTest {
 
     @Autowired
@@ -36,6 +37,8 @@ class ReviewDecisionTest {
     @Autowired
     private TokenService tokens;
 
+    @MockitoBean
+    private ConferenceRepository conferenceRepository;
     @MockitoBean
     private ReviewRepository reviewRepository;
     @MockitoBean

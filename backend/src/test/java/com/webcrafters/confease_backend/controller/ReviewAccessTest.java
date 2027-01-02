@@ -1,5 +1,6 @@
 package com.webcrafters.confease_backend.controller;
 
+import com.webcrafters.confease_backend.service.ConferenceDeadlines;
 import com.webcrafters.confease_backend.model.Review;
 import com.webcrafters.confease_backend.model.ReviewAssignment;
 import com.webcrafters.confease_backend.model.Reviewer;
@@ -28,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest({ReviewController.class, ReviewerController.class, ReviewAssignmentController.class})
-@Import({TokenService.class, Ownership.class})
+@Import({TokenService.class, Ownership.class, ConferenceDeadlines.class})
 class ReviewAccessTest {
 
     // Reviewer 30 belongs to user 3; assignment 100 gives reviewer 30 paper 1
@@ -40,6 +41,8 @@ class ReviewAccessTest {
     @Autowired
     private TokenService tokens;
 
+    @MockitoBean
+    private ConferenceRepository conferenceRepository;
     @MockitoBean
     private ReviewRepository reviewRepository;
     @MockitoBean

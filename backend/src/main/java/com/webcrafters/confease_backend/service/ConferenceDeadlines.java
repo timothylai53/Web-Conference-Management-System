@@ -7,7 +7,7 @@ import java.sql.Date;
 import java.time.Clock;
 import java.time.LocalDate;
 
-/** The Chair's conference dates, checked when authors act on them. */
+/** The Chair's conference dates, checked when authors and reviewers act on them. */
 @Component
 public class ConferenceDeadlines {
 
@@ -31,10 +31,40 @@ public class ConferenceDeadlines {
         }
         java.util.Date last = conference.getLate_submission_deadline() != null
                 ? conference.getLate_submission_deadline() : conference.getSubmission_deadline();
-        if (last == null) {
+        return notPast(last);
+    }
+
+    /**
+     * A review is taken until the end of the due date the Chair gave its assignment, or, when the
+     * assignment has none, the conference's review deadline. A finished conference takes none.
+     */
+    public boolean reviewsOpen(Conference conference, java.util.Date assignmentDueDate) {
+        if (finished(conference)) {
+            return false;
+        }
+        if (assignmentDueDate != null) {
+            return notPast(assignmentDueDate);
+        }
+        return conference == null || notPast(conference.getReview_deadline());
+    }
+
+    /** Rebuttals are taken until the end of the conference's rebuttal deadline; a finished conference takes none. */
+    public boolean rebuttalsOpen(Conference conference) {
+        if (finished(conference)) {
+            return false;
+        }
+        return conference == null || notPast(conference.getRebuttal_deadline());
+    }
+
+    private static boolean finished(Conference conference) {
+        return conference != null && "completed".equals(conference.getStatus());
+    }
+
+    /** No date means no deadline; otherwise the whole last day still counts. */
+    private boolean notPast(java.util.Date lastDay) {
+        if (lastDay == null) {
             return true;
         }
-        LocalDate lastDay = new Date(last.getTime()).toLocalDate();
-        return !LocalDate.now(clock).isAfter(lastDay);
+        return !LocalDate.now(clock).isAfter(new Date(lastDay.getTime()).toLocalDate());
     }
 }
