@@ -1,188 +1,82 @@
-.reviewer-registration-container {
-  min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 40px 20px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
+/* Reviewer application: one form card in three sections, or the confirmation once sent.
+   Fields, buttons and messages come from styles.css; this file lays out the form. */
+:host {
+  display: block;
 }
 
-.registration-card {
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-  max-width: 800px;
-  width: 100%;
-  padding: 40px;
+.form-page {
+  max-width: 760px;
 }
 
-.card-header {
-  text-align: center;
-  margin-bottom: 30px;
-}
-
-.card-header h1 {
-  font-size: 32px;
-  color: #333;
-  margin-bottom: 10px;
-}
-
-.subtitle {
-  color: #666;
-  font-size: 16px;
-}
-
-.error-banner {
-  background: #fee;
-  border: 1px solid #fcc;
-  color: #c00;
-  padding: 12px;
-  border-radius: 8px;
-  margin-bottom: 20px;
-  text-align: center;
-}
-
-.registration-form {
-  display: flex;
-  flex-direction: column;
-  gap: 30px;
-}
-
-.form-section {
-  border-bottom: 1px solid #eee;
-  padding-bottom: 20px;
-}
-
-.form-section:last-of-type {
-  border-bottom: none;
-}
-
-.form-section h2 {
-  font-size: 20px;
-  color: #667eea;
-  margin-bottom: 20px;
+.form-section + .form-section {
+  margin-top: var(--space-4);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-hairline);
 }
 
 .form-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-4);
 }
 
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.form-group label {
-  font-weight: 600;
-  color: #333;
-  font-size: 14px;
+.max-papers-field .ui-input {
+  max-width: 160px;
 }
 
 .required {
-  color: #f00;
+  color: var(--tone-danger-fg);
 }
 
-.form-group input,
-.form-group textarea {
-  padding: 12px;
-  border: 2px solid #ddd;
-  border-radius: 8px;
+.info-note {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--tone-info-border);
+  border-radius: var(--radius-input);
+  background: var(--tone-info-bg);
+  color: var(--tone-info-fg);
   font-size: 14px;
-  transition: border-color 0.3s;
+  line-height: 1.5;
 }
 
-.form-group input:focus,
-.form-group textarea:focus {
-  outline: none;
-  border-color: #667eea;
-}
-
-.form-group small {
-  color: #666;
-  font-size: 12px;
+.info-note .material-icons {
+  font-size: 20px;
 }
 
 .form-actions {
   display: flex;
-  gap: 15px;
   justify-content: flex-end;
-  margin-top: 20px;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-hairline);
 }
 
-.btn-primary, .btn-secondary {
-  padding: 12px 30px;
-  border: none;
-  border-radius: 8px;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s;
-}
-
-.btn-primary {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-}
-
-.btn-primary:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
-}
-
-.btn-primary:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.btn-secondary {
-  background: #f5f5f5;
-  color: #333;
-}
-
-.btn-secondary:hover:not(:disabled) {
-  background: #e0e0e0;
-}
-
-.info-note {
-  background: #f0f4ff;
-  border-left: 4px solid #667eea;
-  padding: 15px;
-  border-radius: 4px;
-  font-size: 14px;
-  color: #555;
-}
-
-@media (max-width: 768px) {
-  .form-row {
-    grid-template-columns: 1fr;
-  }
-
-  .registration-card {
-    padding: 20px;
-  }
-
-  .card-header h1 {
-    font-size: 24px;
-  }
-
-  .form-actions {
-    flex-direction: column;
-  }
-
-  .btn-primary, .btn-secondary {
-    width: 100%;
-  }
-}
-
+/* --- Sent --- */
 .submitted {
-  padding: 24px 0 8px;
   text-align: center;
 }
 
+.submitted-icon {
+  color: var(--tone-success-fg);
+  font-size: 40px;
+}
+
 .submitted p {
-  margin: 12px auto 24px;
-  max-width: 480px;
+  max-width: 520px;
+  margin: 0 auto var(--space-5);
+  color: var(--color-muted);
+  line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+  .form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .form-actions {
+    flex-direction: column-reverse;
+  }
 }

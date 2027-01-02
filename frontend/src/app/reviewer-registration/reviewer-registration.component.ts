@@ -56,6 +56,7 @@ export class ReviewerRegistrationComponent {
       return;
     }
 
+    this.showError = false;
     this.isSubmitting = true;
 
     // Prepare data (remove confirmPassword)
@@ -75,12 +76,10 @@ export class ReviewerRegistrationComponent {
       });
   }
 
+  /** Shows the reason above the form until the next try (it used to vanish after 5 s). */
   private showErrorMsg(msg: string): void {
     this.errorMessage = msg;
     this.showError = true;
-    setTimeout(() => {
-      this.showError = false;
-    }, 5000);
   }
 
   goBack(): void {

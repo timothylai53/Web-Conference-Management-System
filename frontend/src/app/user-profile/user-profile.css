@@ -1,256 +1,119 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-
+/* Profile: one card with the user's initials and name over the editable fields.
+   Fields, buttons and messages come from styles.css; this file lays out the card. */
 :host {
   display: block;
-  font-family: 'Plus Jakarta Sans', sans-serif;
 }
 
-/* --- 1. Viewport and background --- */
-.profile-viewport {
-  position: relative;
-  min-height: 100vh;
-  background-color: #0f172a;
-  overflow: hidden;
+.profile-page {
+  max-width: 760px;
+}
+
+.profile-card {
+  padding: var(--space-6);
+}
+
+.profile-identity {
   display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.avatar {
+  display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-}
-
-/* Moving background glow */
-.background-blob {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(80px);
-  opacity: 0.6;
-  z-index: 0;
-}
-.blob-1 {
-  width: 400px; height: 400px;
-  background: #3b82f6;
-  top: -100px; left: -100px;
-}
-.blob-2 {
-  width: 300px; height: 300px;
-  background: #8b5cf6;
-  bottom: -50px; right: -50px;
-}
-
-/* --- 2. Glass card --- */
-.glass-container {
-  position: relative;
-  z-index: 10;
-  width: 100%;
-  max-width: 600px;
-}
-
-.glass-card {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(20px);
-  border-radius: 40px;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-/* --- 3. Header banner --- */
-.card-visual-header {
-  height: 140px;
-  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-  position: relative;
-}
-
-.header-pattern {
-  position: absolute;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background-image: radial-gradient(circle at 2px 2px, rgba(255,255,255,0.15) 1px, transparent 0);
-  background-size: 20px 20px;
-  opacity: 0.5;
-}
-
-/* --- 4. Avatar and identity --- */
-.profile-identity {
-  margin-top: -60px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  position: relative;
-  z-index: 20;
-}
-
-.avatar-floating {
-  width: 110px; height: 110px;
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-  color: white;
-  border-radius: 35px;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 2.5rem; font-weight: 800;
-  border: 6px solid #ffffff;
-  box-shadow: 0 10px 25px rgba(37, 99, 235, 0.3);
-  transform: rotate(-3deg);
-  transition: transform 0.3s ease;
-}
-
-.avatar-floating:hover {
-  transform: rotate(0deg) scale(1.05);
-}
-
-.identity-text {
-  text-align: center;
-  margin-top: 15px;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-on-dark);
+  font-size: 24px;
+  font-weight: 500;
+  text-transform: uppercase;
 }
 
 .user-name {
-  font-size: 1.5rem; font-weight: 800; color: #1e293b;
-  margin: 0; letter-spacing: -0.02em;
+  margin: 0 0 var(--space-2);
+  color: var(--color-ink);
+  font-size: 26px;
+  font-weight: 300;
+  letter-spacing: -0.4px;
+  overflow-wrap: anywhere;
 }
-
-.user-badge {
-  display: inline-flex; align-items: center; gap: 6px;
-  margin-top: 5px;
-  padding: 4px 12px;
-  background: #f1f5f9; color: #64748b;
-  border-radius: 20px; font-size: 0.75rem; font-weight: 700;
-  letter-spacing: 0.5px;
-}
-
-/* --- 5. Form --- */
-.profile-body { padding: 30px 40px 40px; }
 
 .form-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-4);
 }
 
-.span-full { grid-column: span 2; }
-.span-half { grid-column: span 1; }
-
-.form-group label {
-  display: block; font-size: 0.8rem; font-weight: 700;
-  color: #64748b; margin-bottom: 8px; margin-left: 4px;
+.span-full {
+  grid-column: 1 / -1;
 }
 
-/* --- Inputs with icons --- */
+/* Icon inside the start of each input */
 .input-wrapper {
-  position: relative; /* the icon is positioned against this */
-  width: 100%;
+  position: relative;
+}
+
+.input-wrapper .icon,
+.lock-indicator {
+  position: absolute;
+  top: 50%;
+  color: var(--color-muted);
+  font-size: 20px;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 
 .input-wrapper .icon {
-  position: absolute;
-  left: 16px;        /* icon 16px from the left */
-  top: 50%;
-  transform: translateY(-50%); /* vertically centred */
-  color: #94a3b8;    /* icon colour */
-  font-size: 1.1rem;
-  z-index: 5;
-  pointer-events: none; /* clicks go through the icon to the input */
+  left: var(--space-3);
 }
 
-.form-group input {
-  width: 100%;
-  box-sizing: border-box; /* padding doesn't widen the input */
-  padding: 14px 16px;
-  padding-left: 48px;     /* 48px on the left for the icon so text doesn't overlap it */
-  background: #f8fafc;
-  border: 2px solid transparent;
-  border-radius: 16px;
-  font-size: 0.95rem; font-weight: 600; color: #0f172a;
-  transition: all 0.2s;
+.input-wrapper .ui-input {
+  padding-left: 40px;
 }
 
-.form-group input:focus {
-  background: #fff;
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
-  outline: none;
-}
-
-/* The icon brightens on focus */
-.input-wrapper:focus-within .icon {
-  color: #3b82f6;
-}
-
-/* Locked / read-only */
-.input-wrapper.locked input {
-  background-color: #f1f5f9; color: #94a3b8; cursor: not-allowed;
-}
 .lock-indicator {
-  position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
-  color: #cbd5e1;
+  right: var(--space-3);
+  font-size: 18px;
 }
 
-/* Divider */
-.divider {
-  display: flex; align-items: center;
-  margin: 30px 0; color: #cbd5e1;
-}
-.divider::before, .divider::after {
-  content: ''; flex: 1; height: 1px; background: #e2e8f0;
-}
-.divider span {
-  padding: 0 15px; font-size: 0.75rem; font-weight: 700;
-  text-transform: uppercase; letter-spacing: 1px; color: #94a3b8;
+.locked .ui-input {
+  padding-right: 40px;
+  background: var(--color-canvas-soft);
+  color: var(--color-ink-2);
 }
 
-/* --- 6. Buttons --- */
-.form-actions { margin-top: 30px; }
-
-.btn-update {
-  width: 100%;
-  padding: 18px;
-  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-  color: white;
-  border: none;
-  border-radius: 20px;
-  font-size: 1rem; font-weight: 700;
-  display: flex; align-items: center; justify-content: center; gap: 10px;
-  cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 10px 20px -5px rgba(15, 23, 42, 0.3);
+.section-label {
+  margin: var(--space-4) 0 var(--space-4);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-hairline);
+  color: var(--color-ink);
+  font-size: 18px;
+  font-weight: 400;
 }
 
-.btn-update:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 15px 25px -5px rgba(15, 23, 42, 0.4);
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-2);
 }
 
-.btn-update:disabled {
-  background: #cbd5e1; cursor: default; box-shadow: none; transform: none;
-}
+@media (max-width: 640px) {
+  .profile-card {
+    padding: var(--space-5) var(--space-4);
+  }
 
-/* --- 7. Success message --- */
-.success-overlay {
-  position: fixed; inset: 0;
-  background: rgba(15, 23, 42, 0.6);
-  backdrop-filter: blur(8px);
-  display: flex; justify-content: center; align-items: center;
-  z-index: 9999; animation: fadeIn 0.2s ease-out;
-}
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-.success-card {
-  background: white; padding: 40px; border-radius: 30px;
-  text-align: center; width: 300px;
-  animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-.success-icon {
-  width: 60px; height: 60px; background: #dcfce7; color: #16a34a;
-  border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  margin: 0 auto 20px; font-size: 1.8rem;
-}
-
-.success-card h4 { margin: 0 0 10px; color: #0f172a; font-weight: 800; }
-.success-card p { margin: 0; color: #64748b; font-size: 0.9rem; }
-
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-
-/* Small screens */
-@media (max-width: 600px) {
-  .profile-viewport { padding: 10px; align-items: flex-start; padding-top: 40px; }
-  .form-grid { grid-template-columns: 1fr; gap: 15px; }
-  .span-half { grid-column: span 1; }
-  .span-full { grid-column: span 1; }
+  .form-actions .ui-btn {
+    width: 100%;
+  }
 }

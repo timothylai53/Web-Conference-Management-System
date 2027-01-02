@@ -67,18 +67,13 @@ export class UserProfileComponent implements OnInit {
         this.currentUser = savedUser;
         this.errorMessage = '';
 
-        // 3. Show the success message
+        // 3. Say so next to the Save button, until the next save
         this.showSuccess = true;
         this.cd.detectChanges(); // show it straight away
-
-        // 4. Hide it again after 2.5 seconds
-        setTimeout(() => {
-          this.showSuccess = false;
-          this.cd.detectChanges();
-        }, 2500);
       },
       error: (err: HttpErrorResponse) => {
         this.errorMessage = serverMessage(err, 'Update failed; check your connection.');
+        this.showSuccess = false;
         this.cd.detectChanges();
       }
     });
